@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Sporée</title>
+<meta name="claude:search" content="Sporée, jeu de stratégie en 3D dans le navigateur, à la façon des god games de la fin des années 90 comme Populous. On guide une chamane et sa tribu de champignons sur une petite planète : construire des huttes, entraîner des guerriers, lancer des sorts qui déforment le terrain (volcan, pont de terre, séisme) et vaincre la tribu rivale.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#231226;--panel:#38203bea;--edge:#5f3d5d;--ink:#fff3df;--dim:#d9bfc4;--sun:#ffcb4d;--mint:#8ff0dc;--red:#ff6a5e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.4 Figtree,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--edge);border-radius:12px;cursor:pointer;padding:0;touch-action:manipulation}
+button:hover{border-color:var(--sun)}button:focus-visible{outline:3px solid var(--mint);outline-offset:1px}
+h1,h2{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#c.aim{cursor:crosshair}
+#box{position:fixed;border:2px solid var(--mint);background:#8ff0dc22;pointer-events:none}
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud>*{pointer-events:auto}
+#left{position:absolute;left:12px;top:12px;width:160px;display:grid;gap:8px}
+#map{width:148px;height:148px;border-radius:50%;border:3px solid var(--edge);cursor:pointer;background:#14506a}
+#folk{display:grid;gap:5px}
+#folk button{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 10px 0 6px;text-align:left}
+#folk b{margin-left:auto;font-size:17px}#folk svg{width:28px;height:28px;flex:none}
+#folk button[data-zero="1"]{opacity:.5}
+#top{position:absolute;right:12px;top:12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 180px)}
+#top button{min-width:44px;height:40px;padding:0 10px}
+#stat{background:var(--panel);border:2px solid var(--edge);border-radius:12px;padding:0 12px;height:40px;display:flex;gap:14px;align-items:center;white-space:nowrap}
+#hint{position:absolute;left:50%;top:62px;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - 340px));background:var(--ink);color:#3a1f33;border-radius:12px;padding:8px 14px;font-weight:700;text-align:center}
+#hint small{display:block;font-weight:500;font-size:13px}
+#bot{position:absolute;left:0;right:0;bottom:0;padding:0 12px 12px;display:grid;gap:8px;justify-items:center;pointer-events:none}
+#bot>*{pointer-events:auto;max-width:100%}
+#msg{background:var(--panel);border-radius:10px;padding:5px 12px;min-height:31px;text-align:center}
+#msg:empty{visibility:hidden}
+.bar{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.bar button{position:relative;flex:none;width:62px;height:66px;overflow:hidden}
+.bar svg{position:absolute;left:50%;top:7px;width:32px;height:32px;margin-left:-16px}
+.bar .n{position:absolute;left:0;right:0;bottom:3px;font-size:13px;font-weight:700;height:18px;line-height:18px}
+.bar .k{position:absolute;left:5px;top:2px;font-size:13px;color:var(--dim)}
+.bar .f{position:absolute;left:0;bottom:0;height:100%;width:100%;background:#8a4f7a;transform-origin:bottom;transform:scaleY(0)}
+.bar button.no svg{opacity:.45}.bar button.off .f{background:#555}.bar button.off svg{opacity:.25}
+.bar button.on{border-color:var(--sun);background:#6d3f2b}
+#rows{display:flex;gap:16px;align-items:end;flex-wrap:wrap;justify-content:center}
+@media(max-width:1130px){#rows{gap:4px}}
+@media(max-width:700px){#left{width:96px;left:8px;top:8px}#map{width:96px;height:96px}#folk button{min-height:44px;padding:0 6px 0 2px}#folk span{display:none}#top{right:8px;top:8px;max-width:calc(100% - 118px)}#stat{gap:9px;padding:0 9px;font-size:14px}#hint{left:112px;right:8px;top:106px;transform:none;max-width:none;width:auto;font-size:14px}#bot{padding:0 6px 8px}#rows{flex-wrap:nowrap;flex-direction:column-reverse;align-items:center;width:100%}.bar button{width:56px;height:60px}.desk{display:none}}
+@media(max-height:560px){#hint small{display:none}#folk button{min-height:32px}#map{width:84px;height:84px}.bar button{height:56px}}
+</style>
+<canvas id="c" aria-label="Planète de jeu"></canvas><div id="box" hidden></div>
+<div id="hud" hidden>
+  <div id="left"><canvas id="map" width="296" height="296" aria-label="Carte du monde"></canvas><div id="folk"></div></div>
+  <div id="top"><div id="stat"></div><button id="spd" title="Vitesse">x1</button><button id="pause" title="Pause (P)">Pause</button><button id="snd" title="Son">Son</button><button id="menu" title="Règles et nouvelle partie">Aide</button></div>
+  <div id="hint"></div>
+  <div id="bot"><div id="msg" role="status"></div><div id="rows"><div class="bar" id="build"></div><div class="bar" id="spells"></div></div></div>
+</div>
+<style>
+#intro,#end{position:fixed;inset:0;overflow:auto;display:grid;align-items:center;padding:24px clamp(16px,6vw,90px);background:linear-gradient(90deg,#231226 0,#231226d9 38%,#23122600 75%)}
+#intro>div,#end>div{max-width:470px}
+#intro h1,#end h1{font-size:clamp(56px,11vw,120px);color:var(--sun)}
+#intro p,#end p{font-size:17px;margin:12px 0}
+.lv{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+.lv button,.go{min-height:48px;padding:0 18px;font-weight:700}
+.lv button[aria-pressed=true]{border-color:var(--sun);background:#6d3f2b}
+.go{background:var(--sun);border-color:var(--sun);color:#3a1f1a;font-size:18px;padding:0 28px;min-height:54px}
+#intro dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:20px 0 0;color:var(--dim)}
+#intro dt{color:var(--ink);font-weight:700}#intro dd{margin:0}
+@media(max-width:700px){#intro,#end{background:#231226cc}}
+</style>
+<div id="intro"><div>
+  <h1>Sporée</h1>
+  <p>Guide la chamane des Lactaires bleus. Convertis les sauvages, fais grandir ta colonie, puis noie, brûle ou engloutis la tribu des Amanites.</p>
+  <div class="lv" id="lv" role="group" aria-label="Difficulté"></div>
+  <button class="go" id="go">Commencer</button>
+  <dl>
+    <dt>Sélectionner</dt><dd>clic, ou cadre avec le bouton gauche</dd>
+    <dt>Ordonner</dt><dd>clic droit : aller, attaquer, construire, entraîner, prier</dd>
+    <dt>Se déplacer</dt><dd>ZQSD ou flèches, molette pour zoomer, A et E pour tourner</dd>
+    <dt>Lancer un sort</dt><dd>touches 1 à 0, puis clic. Clic droit sur un sort : arrêter sa recharge</dd>
+    <dt>Sur mobile</dt><dd>touche pour choisir puis pour ordonner, glisse pour te déplacer, pince pour zoomer</dd>
+  </dl>
+</div></div>
+<div id="end" hidden><div><h1 id="et"></h1><p id="ep"></p><button class="go" id="again">Rejouer</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="sim.js"></script><script src="render.js"></script><script src="ui.js"></script>
+</body></html>
