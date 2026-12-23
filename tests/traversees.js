@@ -1,0 +1,4 @@
+// 24 unités traversent chaque carte, de la base du joueur à chaque base rivale
+require('../jeu/sim.js');const S=globalThis.Sim;for(let m=0;m<9;m++){const g=S.newGame({map:m,posts:false}),N=g.N,c=p=>g.comp[(Math.round(p.z)&(N-1))*N+(Math.round(p.x)&(N-1))];for(const t of g.tribes)t.ai=false;const src=g.units.find(u=>u.k=='brave'&&u.t==0),A=g.tribes[0].base;const r=[];
+for(const T of g.tribes.slice(1)){if(c(T.base)!==c(A))continue;const l=[];for(let i=0;i<24;i++){const u=Object.assign({},src,{id:7000+T.id*100+i,k:'spy',x:A.x+(i%6)-3,z:A.z+3+(i/6|0)});g.units.push(u);l.push(u)}S.step(g,.05);const d=S.dist(A,T.base);S.order(g,l,'move',{x:T.base.x,z:T.base.z+4,calm:1});let t=0;for(;t<20*150;t++){S.step(g,.05);g.fx.length=0;if(l.every(u=>S.dist(u,T.base)<9))break}r.push((t/20|0)+'s '+l.filter(u=>S.dist(u,T.base)<9).length+'/24')}
+console.log(m,S.MAPS[m].nom,r.join(' | '))}

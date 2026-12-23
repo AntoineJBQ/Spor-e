@@ -38,7 +38,7 @@ h1,h2{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;margi
 #foes{display:flex;gap:10px}#foes i{font-style:normal;font-weight:700;display:flex;align-items:center;gap:5px}#foes i::before{content:"";flex:none;width:14px;height:14px;border-radius:50% 50% 30% 30%;background:var(--c)}#foes .out{opacity:.4;text-decoration:line-through}
 #hint{position:absolute;left:50%;top:64px;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - 430px));background:var(--ink);color:#3a1f33;border-radius:12px;padding:8px 14px;font-weight:700;text-align:center}
 #hint small{display:block;font-weight:500;font-size:14px}
-#hint.alarm{background:var(--red);color:#2b0d0d;cursor:pointer}
+#hint{cursor:pointer}#hint .go2{display:flex;gap:6px;justify-content:center;margin-top:6px}#hint .go2 button{background:#3a1f33;color:var(--ink);border-color:#3a1f33;min-height:30px;padding:0 12px;font-size:14px;font-weight:700}#hint .go2 button:hover{border-color:#b0761c}#hint.alarm{background:var(--red);color:#2b0d0d;cursor:pointer}
 #bot{position:absolute;left:0;right:0;bottom:0;padding:0 12px 12px;display:grid;gap:8px;justify-items:center;pointer-events:none}
 #bot>*{pointer-events:auto;max-width:100%}
 #msg{background:var(--panel);border-radius:10px;padding:5px 12px;min-height:31px;text-align:center}
@@ -76,14 +76,13 @@ h1,h2{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;margi
 #build{width:max-content;max-width:260px}#build{align-self:end}
 #spells section{flex:none}
 @media(max-width:1000px){.bar button{width:43px;height:52px}.bar .n{letter-spacing:-.3px}#spells{gap:4px}#spells section{padding:2px 3px 4px}#spells button{width:54px;height:58px}#spells button>svg{width:26px;height:26px;margin-left:-13px}#spells .n{letter-spacing:-.6px}#rows{gap:6px}#build{max-width:230px}#build button{width:51px}}
-@media(max-width:760px){#left{width:116px;left:8px;top:8px}#folk [data-i]{width:32px;min-height:40px}#grp{display:none!important}#map{width:92px;height:92px}#folk button{min-height:40px;padding:0 6px 0 2px}#folk span{display:none}#top{right:8px;top:8px;max-width:calc(100% - 136px)}#stat{gap:9px;padding:0 9px;font-size:14px}#hint{left:132px;right:8px;top:150px;transform:none;max-width:none;width:auto;font-size:14px}#bot{padding:0 6px 8px}#rows{flex-direction:column-reverse;align-items:center;width:100%;gap:4px}.bar{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;max-width:100%!important;scrollbar-width:none}#spells section{flex:none}#spells button{width:60px;height:60px}#mana .rows>div{grid-template-columns:26px minmax(0,1fr) auto auto auto}#mana .rows i{display:none}#mana button{padding:0 7px}#spells section>div{grid-template-columns:none;grid-auto-flow:column}.bar button{width:54px;height:56px}.desk{display:none}}
 @media(max-height:620px){#hint small{display:none}#folk button{min-height:30px}#map{width:90px;height:90px}.bar button{height:50px;width:46px}.bar svg{top:3px;width:26px;height:26px}}
 </style>
 <canvas id="c" aria-label="Planète de jeu"></canvas><div id="box" hidden></div>
 <div id="hud" hidden>
   <div id="left"><canvas id="map" width="296" height="296" aria-label="Carte du monde"></canvas><div id="folk"></div></div>
-  <div id="top"><div id="stat"><span title="Population et places de logement"><span class="desk">Tribu </span><b id="sp"></b></span><span title="Mana produit par seconde"><span class="desk">Mana </span><b id="sm"></b></span><span id="foes" title="Population de chaque rivale"></span></div><button id="spd" title="Vitesse du jeu">x1</button><button id="pause" title="Pause (P)">Pause</button><button id="menub" title="Menu (Échap)">Menu</button></div>
-  <button id="hint" hidden></button><div id="tip" hidden></div>
+  <div id="top"><div id="stat"><span title="Population et places de logement"><span class="desk">Tribu </span><b id="sp"></b></span><span title="Mana produit par seconde"><span class="desk">Mana </span><b id="sm"></b></span><span id="foes" title="Population de chaque rivale"></span></div><button id="spd" title="Vitesse du jeu">x1</button><button id="planb" title="Carte stratégique et conseils (Tab)">Plan</button><button id="pause" title="Pause (P)">Pause</button><button id="menub" title="Menu (Échap)">Menu</button></div>
+  <div id="hint" role="status" hidden></div><div id="tip" hidden></div>
   <div id="bot"><div id="mana" hidden></div><div id="sinfo" hidden></div><div id="msg" role="status"></div><div id="card" hidden></div><div id="rows"><div class="bar" id="build"></div><div class="bar" id="spells"></div></div></div>
 </div>
 <style>
@@ -112,9 +111,10 @@ h1,h2{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;margi
 #ui .new{display:flex;gap:6px;flex-wrap:wrap}#ui .new span{display:flex;gap:6px;align-items:center;background:var(--panel);border-radius:10px;padding:4px 10px 4px 6px;font-size:14px}#ui .new svg{width:24px;height:24px}
 #book{display:grid;gap:2px}#book div{display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px 10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--edge)}#book svg{width:32px;height:32px}#book b{display:block}
 #ui dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px;margin:0}#ui dt{font-weight:700}#ui dd{margin:0;color:var(--dim)}
-@media(max-width:760px){#ui{background:#231226cc;padding:20px 16px}#pl{grid-template-columns:repeat(3,minmax(0,1fr))}#ui dl{grid-template-columns:minmax(0,1fr);gap:2px}#ui dd{margin-bottom:8px}}
+#ui>div.wide{width:min(1240px,100%)}.plan{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,1fr);gap:28px;align-items:start}.plan canvas{width:100%;max-height:calc(100vh - 60px);object-fit:contain;aspect-ratio:1;border-radius:20px;cursor:pointer}.plan>div{display:grid;gap:10px}.plan h3{margin:8px 0 0;font:400 21px/1.1 Caprasimo,Georgia,serif;color:var(--mint)}#ui .plan p{font-size:15px;max-width:none}.plan .out{opacity:.5}.plan ol{margin:0;padding:0 0 0 26px;display:grid;gap:4px;color:var(--dim)}.plan li.ok{text-decoration:line-through;opacity:.55}.plan li.now{color:var(--sun);font-weight:700}.plan li small{display:block;font-weight:500;font-size:14px;color:var(--ink)}
+@media(max-width:900px){.plan{grid-template-columns:minmax(0,1fr)}}
 </style>
 <div id="ui"><div id="scr"><h1>Sporée</h1><p>Chargement de la planète…</p></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="sim.js"></script><script src="render.js"></script><script src="ui.js"></script>
+<script src="sim.js"></script><script src="render.js"></script><script src="guide.js"></script><script src="ui.js"></script>
 </body></html>

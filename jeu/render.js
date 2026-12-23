@@ -107,13 +107,15 @@ vec3 sph(vec2 l, float h){ float d=length(l), t=d/uR, r=uR+h; float k=d>1e-4?sin
 function patch(mat, vert, frag, extra) {
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, uni); s.vertexShader = SPH + s.vertexShader.replace('#include <begin_vertex>', `vLoc=position.xz-uFrac; ivec2 ic=(ivec2(position.xz)+uBase)&(uN-1); vMap=vec2(ivec2(position.xz)+uBase); vD=texelFetch(uMap,ic,0); ${vert} vW=transformed;`);
-    s.fragmentShader = `uniform int uN; uniform sampler2D uTer; uniform float uTerOn; uniform float uTime; uniform float uR; uniform vec3 uP[8]; uniform vec4 uCur; uniform vec3 uCurCol; uniform vec4 uRange; uniform vec4 uOm[5]; varying vec4 vD; varying vec2 vLoc; varying vec2 vMap; varying vec3 vW;
+    s.fragmentShader = `uniform int uN; uniform sampler2D uRoad; uniform sampler2D uTer; uniform float uTerOn; uniform float uTime; uniform float uR; uniform vec3 uP[8]; uniform vec4 uCur; uniform vec3 uCurCol; uniform vec4 uRange; uniform vec4 uOm[5]; varying vec4 vD; varying vec2 vLoc; varying vec2 vMap; varying vec3 vW;
     float hs(vec2 p){ p=mod(p,float(uN)); return fract(sin(dot(p,vec2(12.98,78.23)))*43758.54); }
     ` + s.fragmentShader.replace('#include <color_fragment>', frag).replace('#include <emissivemap_fragment>', extra || '');
   };
 }
+let roadTex;
 function textures() { // une case du monde = un pixel
-  if (tex) { tex.dispose(); terrTex.dispose(); }
+  if (tex) { tex.dispose(); terrTex.dispose(); roadTex.dispose(); }
+  roadTex = new T3.DataTexture(new Uint8Array(N * N), N, N, T3.RedFormat, T3.UnsignedByteType); roadTex.unpackAlignment = 1; roadTex.minFilter = roadTex.magFilter = T3.LinearFilter; roadTex.wrapS = roadTex.wrapT = T3.RepeatWrapping;
   data = new Float32Array(N * N * 4); tex = new T3.DataTexture(data, N, N, T3.RGBAFormat, T3.FloatType);
   terr = new Uint8Array(N * N); terrTex = new T3.DataTexture(terr, N, N, T3.RedFormat, T3.UnsignedByteType); terrTex.unpackAlignment = 1; terrTex.minFilter = terrTex.magFilter = T3.LinearFilter; terrTex.wrapS = terrTex.wrapT = T3.RepeatWrapping;
 }
@@ -128,7 +130,7 @@ function init(canvas) {
   flash = new T3.PointLight('#cfe6ff', 0, 40, 1.2); scene.add(flash);
 
   textures();
-  uni = { uN: { value: 128 }, uTer: { value: terrTex }, uTerOn: { value: 0 }, uMap: { value: tex }, uBase: { value: new Int32Array([0, 0]) }, uFrac: { value: new T3.Vector2() }, uTime: { value: 0 }, uR: { value: 40 }, uP: { value: BIOME.prairie.p.map(rgb) }, uCur: { value: new T3.Vector4(0, 0, 0, 0) }, uCurCol: { value: new T3.Color('#fff') }, uRange: { value: new T3.Vector4(0, 0, 0, 0) }, uOm: { value: [0, 1, 2, 3, 4].map(() => new T3.Vector4()) } };
+  uni = { uRoad: { value: roadTex }, uN: { value: 128 }, uTer: { value: terrTex }, uTerOn: { value: 0 }, uMap: { value: tex }, uBase: { value: new Int32Array([0, 0]) }, uFrac: { value: new T3.Vector2() }, uTime: { value: 0 }, uR: { value: 40 }, uP: { value: BIOME.prairie.p.map(rgb) }, uCur: { value: new T3.Vector4(0, 0, 0, 0) }, uCurCol: { value: new T3.Color('#fff') }, uRange: { value: new T3.Vector4(0, 0, 0, 0) }, uOm: { value: [0, 1, 2, 3, 4].map(() => new T3.Vector4()) } };
   const M = 129, P = new Float32Array(M * M * 3), Nn = new Float32Array(M * M * 3), ix = [];
   for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const k = (j * M + i) * 3; P[k] = i - 64; P[k + 2] = j - 64; Nn[k + 1] = 1; if (i < 128 && j < 128) { const a = j * M + i; ix.push(a, a + M, a + 1, a + 1, a + M, a + M + 1); } }
   const geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.BufferAttribute(P, 3)); geo.setAttribute('normal', new T3.BufferAttribute(Nn, 3)); geo.setIndex(ix);
@@ -138,7 +140,7 @@ function init(canvas) {
     vec3 col=mix(uP[0],uP[1],r);
     vec3 grass=mix(uP[2],uP[3],r); grass=mix(grass,uP[4],smoothstep(3.,4.6,h));
     col=mix(col,grass,smoothstep(.28,.6,h+r*.15)); vec3 rock=mix(uP[5],uP[5]*1.25,r);
-    col=mix(col,rock,smoothstep(.86,.74,sl)*step(.1,h)); float cl=smoothstep(.66,.6,sl)*step(.1,h); col=mix(col,rock*(.55+.2*r),cl); col=mix(col,mix(rock*1.12,vec3(.93,.94,.97),smoothstep(6.4,7.4,h)),smoothstep(4.8,6.2,h)*(1.-cl*.8)); col=mix(col,mix(uP[7],uP[0],.3),smoothstep(0.,-1.8,h));
+    col=mix(col,rock,smoothstep(.86,.74,sl)*step(.1,h)); float rd=texture2D(uRoad,(vMap+.5)/float(uN)).r; col=mix(col,mix(uP[0],vec3(.6,.44,.3),.5)*(.86+.24*r),smoothstep(.38,.72,rd+(r-.5)*.3)*.85*step(.12,h)); float cl=smoothstep(.66,.6,sl)*step(.1,h); col=mix(col,rock*(.55+.2*r),cl); col=mix(col,mix(rock*1.12,vec3(.93,.94,.97),smoothstep(6.4,7.4,h)),smoothstep(4.8,6.2,h)*(1.-cl*.8)); col=mix(col,mix(uP[7],uP[0],.3),smoothstep(0.,-1.8,h));
     col=mix(col,vec3(.17,.12,.13),vD.b*.85*(1.-.3*r)); float sw=smoothstep(0.,.3,vD.a); col=mix(col,mix(vec3(.3,.36,.12),vec3(.45,.26,.5),step(.6,r)),sw);
     diffuseColor.rgb=pow(col,vec3(2.2));`, `
     float lv=smoothstep(.05,.45,vD.g); totalEmissiveRadiance+=lv*mix(vec3(1.4,.22,.02),vec3(2.2,1.1,.15),smoothstep(.3,1.4,vD.g)+.25*sin(uTime*3.+vMap.x*2.+vMap.y));
@@ -167,6 +169,8 @@ function init(canvas) {
   for (const k in BSHAPE) { const m = new T3.Mesh((inst[BSHAPE[k]] || inst[BSHAPE[k] + 0]).geometry, new T3.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false })); m.visible = false; m.matrixAutoUpdate = false; m.frustumCulled = false; scene.add(m); ghosts[k] = m; }
   const rg = new T3.RingGeometry(0.5, 0.64, 18).rotateX(-Math.PI / 2).translate(0, 0.12, 0); inst.ring = new T3.InstancedMesh(rg, new T3.MeshBasicMaterial({ depthWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 260); inst.ring.frustumCulled = false; inst.ring.setColorAt(0, new T3.Color('#fff')); scene.add(inst.ring);
   partMesh = new T3.InstancedMesh(new T3.OctahedronGeometry(0.16, 0), new T3.MeshBasicMaterial(), 900); partMesh.frustumCulled = false; partMesh.setColorAt(0, new T3.Color('#fff')); scene.add(partMesh);
+  const bm = new T3.InstancedMesh(new T3.CylinderGeometry(0.5, 0.75, 16, 10, 1, true).translate(0, 8, 0), new T3.MeshBasicMaterial({ color: '#ffe27a', transparent: true, opacity: 0.28, depthWrite: false, blending: T3.AdditiveBlending, side: T3.DoubleSide }), 4); bm.frustumCulled = false; scene.add(bm); inst.beam = bm;
+  const am = new T3.InstancedMesh(new T3.ConeGeometry(0.55, 1.1, 6).rotateX(Math.PI), new T3.MeshBasicMaterial({ color: '#ffcb4d' }), 4); am.frustumCulled = false; scene.add(am); inst.arrow = am;
   const tm = new T3.InstancedMesh(new T3.TorusGeometry(1, 0.32, 5, 9).rotateX(Math.PI / 2), new T3.MeshLambertMaterial({ color: '#d9cdd8', transparent: true, opacity: 0.5, flatShading: true }), 80); tm.frustumCulled = false; scene.add(tm); inst.wind = tm;
   resize();
 }
@@ -230,9 +234,9 @@ const nm = (k, t) => inst[k] ? k : k + (byT[t] || 0);
 function put(name, x, z, h, yaw, sx, sy, sz, col, lean) { if (hidden(x, z)) return; const m = inst[name]; if (m.count >= m.instanceMatrix.count) return; m.setMatrixAt(m.count, matrix(x, z, h, yaw, sx, sy, sz, lean)); if (col) m.setColorAt(m.count, col); m.count++; }
 let landT = 0; const me0 = v => v.me || 0;
 function setWorld() { // change d'ambiance quand la planète change
-  lastG = g; corpses = []; if (g.N !== N) { N = g.N; NS = Math.log2(N); textures(); uni.uMap.value = tex; uni.uTer.value = terrTex; uni.uN.value = N; } g.texDirty = true; dress(); bio = BIOME[g.biome]; uni.uP.value = bio.p.map(rgb); scene.background.set(bio.sky); atmo.material.uniforms.hc.value.set(...bio.halo); sun.color.set(bio.sun); hemi.groundColor.set(bio.p[5]); decor = [];
+  lastG = g; corpses = []; if (g.N !== N) { N = g.N; NS = Math.log2(N); textures(); uni.uMap.value = tex; uni.uTer.value = terrTex; uni.uRoad.value = roadTex; uni.uN.value = N; } g.texDirty = true; roadTex.image.data.set(g.road || new Uint8Array(N * N)); roadTex.needsUpdate = true; dress(); bio = BIOME[g.biome]; uni.uP.value = bio.p.map(rgb); scene.background.set(bio.sky); atmo.material.uniforms.hc.value.set(...bio.halo); sun.color.set(bio.sun); hemi.groundColor.set(bio.p[5]); decor = [];
   const cols = bio.tuft.map(c => new T3.Color(c)), rock = new T3.Color(bio.p[5]).multiplyScalar(0.72);
-  for (let i = 0; i < 3000 * (N / 128) ** 2 && decor.length < 480 * (N / 128) ** 1.6; i++) { const x = Math.random() * N, z = Math.random() * N, h = heightAt(g, x, z), st = decor.length % 5 === 4; if (h < 0.55 || h > 4.6 || g.tribes.some(t => Sim.dist(t.base, { x, z }) < 4)) continue; decor.push({ x, z, st, r: Math.random() * 6, s: st ? 0.6 + Math.random() * 0.4 : 0.7 + Math.random() * 0.7, c: st ? rock : cols[i % 3] }); }
+  for (let i = 0; i < 3000 * (N / 128) ** 2 && decor.length < 480 * (N / 128) ** 1.6; i++) { const x = Math.random() * N, z = Math.random() * N, h = heightAt(g, x, z), st = decor.length % 5 === 4; if (h < 0.55 || h > 6 || g.road && g.road[(Math.round(z) & (N - 1)) << NS | (Math.round(x) & (N - 1))] > 60 || g.tribes.some(t => Sim.dist(t.base, { x, z }) < 4)) continue; decor.push({ x, z, st, r: Math.random() * 6, s: st ? 0.6 + Math.random() * 0.4 : 0.7 + Math.random() * 0.7, c: st ? rock : cols[i % 3] }); }
 }
 const camR = new T3.Vector3(), SIZE = { brave: 1.15, wild: 1.2, warrior: 1.4, fire: 1.35, preacher: 1.35, spy: 1.25, shaman: 1.45 };
 function bar(x, z, h, w, f, col, th = 0.16) { if (hidden(x, z)) return; // jauge face caméra
@@ -268,6 +272,8 @@ function draw(game, dt, view) {
     else if (u.k === 'shaman' && u.hp < Sim.KIND.shaman.hp * 0.97) bar(ux, uz, h + 2.6, 1.2, u.hp / Sim.KIND.shaman.hp, u.t === me ? '#7fe08a' : '#ff6a5e', 0.12);
   }
   for (let i = corpses.length - 1; i >= 0; i--) { const c = corpses[i]; c.t += dt; if (c.t > 1.1) { corpses.splice(i, 1); continue; } c.vy -= 20 * dt; c.x += c.vx * dt; c.z += c.vz * dt; c.y = Math.max(0, c.y + c.vy * dt); const q = SIZE[c.k] * Math.min(1, (1.1 - c.t) * 4); put(nm(c.k, c.tribe), c.x, c.z, heightAt(g, c.x, c.z) + c.y + 0.2, c.yaw, q, q, q, colT[c.tribe], -Math.min(1.6, c.t * 7)); }
+  if (view.goal) { const q = view.goal, h = Math.max(0, heightAt(g, q.x, q.z)); put('beam', q.x, q.z, h - 1, 0, 1, 1, 1); put('arrow', q.x, q.z, h + (q.up || 3.4) + Math.sin(time * 3) * 0.35, time * 1.5, 1, 1, 1); }
+  if (view.trail && view.trail.length > 1) { const l = view.trail, f = (time * 1.6) % 1; for (let i = 0; i < l.length - 1 && i < 70; i++) { const a = l[i], b = l[i + 1], x = a.x + wd(a.x, b.x) * f, z = a.z + wd(a.z, b.z) * f, k = 0.42 * Math.min(1, (i + f) / 2, (l.length - 1 - i - f) / 2 + 0.3); put('ring', x, z, heightAt(g, x, z) + 0.05, 0, k * 1.5, 1, k * 1.5, sunC); } } // points lumineux vers l'objectif
   if (view.path) for (const p of view.path) put('flag', p.x, p.z, heightAt(g, p.x, p.z), time * 0.5, 0.55, 0.55, 0.55, white);
   const logs = (b, n) => { const c = Math.cos(b.rot), q = Math.sin(b.rot); for (let i = 0; i < Math.min(n, 9); i++) { const row = i < 4 ? 0 : i < 7 ? 1 : 2, k = i - [0, 4, 7][row], lx = (k - (3 - row) / 2) * 0.24 + b.r * 0.55, lz = b.r + 0.55, X = b.x + lx * c + lz * q, Z = b.z - lx * q + lz * c; put('log', X, Z, heightAt(g, X, Z) + 0.12 + row * 0.17, b.rot + 1.57, 1.3, 1.3, 1.3); } };
   for (const b of g.buildings) {
@@ -292,7 +298,7 @@ function draw(game, dt, view) {
   }
   for (const w of g.vehicles) { const h = Math.max(0, heightAt(g, w.x, w.z)) + w.y + (w.type === 'boat' ? Math.sin(time * 1.8 + w.id) * 0.06 - 0.12 : Math.sin(time * 1.4 + w.id) * 0.1 * Math.min(1, w.y)); put(w.type, w.x, w.z, h, w.rot, 1, 1, 1, w.hitT > 0 ? hot : colT[w.t], w.type === 'boat' ? Math.sin(time * 1.3 + w.id) * 0.05 : 0); if (view.selV === w) put('ring', w.x, w.z, Math.max(0.05, heightAt(g, w.x, w.z)), 0, 2.6, 1, 2.6, white); if (w.hp < w.max * 0.97) bar(w.x, w.z, h + 4, 1.6, w.hp / w.max, w.t === me ? '#7fe08a' : '#ff6a5e'); }
   for (const a of g.angels) put('angel', a.x, a.z, a.y + Math.sin(time * 5) * 0.25, a.yaw, 1.15, 1.15, 1.15, colT[a.t], 0.25);
-  for (const T of g.totems) { put(T.statue ? 'statue' : 'totem', T.x + (T.sink ? Math.sin(time * 40) * 0.05 : 0), T.z, heightAt(g, T.x, T.z) - (T.sink || 0) * 4.6, 0.4 + (T.sink || 0) * 2, 1.1, T.left || T.statue ? 1.1 : 0.7, 1.1); if (T.sink && Math.random() < dt * 20) puff(1, T.x + Math.random() * 2 - 1, T.z + Math.random() * 2 - 1, heightAt(g, T.x, T.z), ['#c9ab84', '#ffe27a'], { s: 1.5, up: 3, sz: 1.3 }); if (!T.statue && T.prog > 0 && T.left && Math.random() < dt * 30) puff(1, T.x + Math.random() - 0.5, T.z + Math.random() - 0.5, heightAt(g, T.x, T.z) + 3.4, ['#ffb52e', COL[T.by]][Math.random() < 0.5 ? 0 : 1], { s: 0.7, up: 5, g: -1, life: 2, sz: 1.5 }); if (T.statue && T.left && Math.random() < dt * 6) puff(1, T.x, T.z, heightAt(g, T.x, T.z) + 3.6, '#8ff0dc', { s: 0.6, up: 1.2, g: -0.5, life: 1.3, sz: 0.8 }); if (T.prog > 0 && T.left) bar(T.x, T.z, heightAt(g, T.x, T.z) + 5.2, 2.4, T.prog, COL[T.by]); }
+  for (const T of g.totems) { put(T.statue ? 'statue' : 'totem', T.x + (T.sink ? Math.sin(time * 40) * 0.05 : 0), T.z, heightAt(g, T.x, T.z) - (T.sink || 0) * 4.6, 0.4 + (T.sink || 0) * 2, 1.1, T.left || T.statue ? 1.1 : 0.7, 1.1); if (T.sink && Math.random() < dt * 20) puff(1, T.x + Math.random() * 2 - 1, T.z + Math.random() * 2 - 1, heightAt(g, T.x, T.z), ['#c9ab84', '#ffe27a'], { s: 1.5, up: 3, sz: 1.3 }); if (!T.statue && T.prog > 0 && T.left && Math.random() < dt * 30) puff(1, T.x + Math.random() - 0.5, T.z + Math.random() - 0.5, heightAt(g, T.x, T.z) + 3.4, ['#ffb52e', COL[T.by]][Math.random() < 0.5 ? 0 : 1], { s: 0.7, up: 5, g: -1, life: 2, sz: 1.5 }); if (T.statue && T.left) put('flag', T.x + 1.7, T.z + 0.5, heightAt(g, T.x + 1.7, T.z + 0.5), Math.sin(time) * 0.3, 1.2, 1.2, 1.2, colT[0]); if (T.statue && T.left && Math.random() < dt * 6) puff(1, T.x, T.z, heightAt(g, T.x, T.z) + 3.6, '#8ff0dc', { s: 0.6, up: 1.2, g: -0.5, life: 1.3, sz: 0.8 }); if (T.prog > 0 && T.left) bar(T.x, T.z, heightAt(g, T.x, T.z) + 5.2, 2.4, T.prog, COL[T.by]); }
   for (const p of g.springs) { const h = heightAt(g, p.x, p.z); put('spring', p.x, p.z, h, 0.3, 1, 1, 1, p.by >= 0 ? colT[p.by] : white); if (p.hold > 0) bar(p.x, p.z, h + 3.6, 2.2, p.hold, COL[p.claim]); if (Math.random() < dt * 5) puff(1, p.x, p.z, h + 0.4, '#8ff0dc', { s: 0.8, up: 2, g: -0.3, life: 1.6, sz: 0.8 }); }
   for (const q of g.rings) for (let i = 0; i < 8; i++) { const a = i * 0.785, X = q.x + Math.cos(a) * 1.3, Z = q.z + Math.sin(a) * 1.3; put('tiny', X, Z, heightAt(g, X, Z), a, 1, 0.8 + (i % 3) * 0.2, 1); }
   for (const t of g.trees) if (Math.hypot(wd(cam.x, t.x), wd(cam.z, t.z)) < 66) { const s = 0.45 + Math.min(4, t.size) * 0.17; put(bio.tree, t.x, t.z, heightAt(g, t.x, t.z) - 0.05, t.rot, s, s * (1 + Math.sin(time + t.id) * 0.015), s); }
@@ -324,7 +330,7 @@ function draw(game, dt, view) {
 }
 const colB = PAL.map(c => new T3.Color(c));
 let corpses = [];
-const tmpC2 = new T3.Color(), hyp = new T3.Color('#d58aff'), red = new T3.Color('#ff2a1a');
+const sunC = new T3.Color('#ffe27a'), tmpC2 = new T3.Color(), hyp = new T3.Color('#d58aff'), red = new T3.Color('#ff2a1a');
 const boltMat = new T3.MeshBasicMaterial({ color: '#eaf4ff' });
 
 /* ---------- Souris vers carte, carte vers écran ---------- */

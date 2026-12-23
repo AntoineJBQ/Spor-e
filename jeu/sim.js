@@ -60,14 +60,14 @@ const POPMAX = 100, ALLB = Object.keys(BUILD).filter(k => k !== 'circle'), ALLS 
    starts : la première place est celle du joueur · totems [x, z, sort offert, nombre de fois] */
 const ring = (n, r, f) => [...Array(n)].map((_, i) => f(64 + Math.cos(i / n * 6.2832) * r, 64 + Math.sin(i / n * 6.2832) * r, i));
 const MAPS = [
-  { nom: 'La Clairière', foes: [1], biome: 'prairie', seed: 11, tree: 1, isles: [[42, 64, 25], [82, 64, 25]], peaks: [[62, 48, 9, 2.6]], lakes: [[62, 80, 5]], starts: [[34, 64], [92, 64]], totems: [], packs: [[52, 64, 8]], txt: 'Une seule île, une seule rivale. Idéale pour prendre la main.' },
-  { nom: 'Les Deux Isthmes', foes: [2], biome: 'prairie', seed: 7, tree: 1, isles: [[34, 34, 21], [94, 94, 21], [94, 34, 15], [34, 94, 15]], paths: [[34, 34, 94, 34, 4.6], [94, 94, 94, 34, 4.6]], starts: [[34, 34], [94, 94]], totems: [[94, 34, 'firestorm', 3]], packs: [[34, 94, 9], [39, 89, 8], [28, 97, 8], [89, 30, 5], [98, 39, 5]], txt: 'Deux langues de terre mènent au totem. Une île sauvage attend qui saura la rejoindre.' },
+  { nom: 'La Clairière', foes: [1], biome: 'prairie', seed: 11, tree: 1, isles: [[42, 64, 25], [82, 64, 25]], peaks: [[62, 48, 9, 2.6]], lakes: [[62, 80, 5]], starts: [[34, 64], [92, 64]], totems: [[64, 64, 'swarm', 2]], packs: [[52, 64, 8]], txt: 'Une seule île, une seule rivale. Idéale pour prendre la main.' },
+  { nom: 'Les Deux Isthmes', foes: [2], biome: 'prairie', seed: 7, tree: 1, isles: [[34, 34, 21], [94, 94, 21], [94, 34, 15], [34, 94, 15]], paths: [[34, 34, 94, 34, 4.6], [94, 94, 94, 34, 4.6]], starts: [[34, 34], [94, 94]], totems: [[96, 32, 'firestorm', 3]], packs: [[34, 94, 9], [39, 89, 8], [28, 97, 8], [89, 30, 5], [98, 39, 5]], txt: 'Deux langues de terre mènent au totem. Une île sauvage attend qui saura la rejoindre.' },
   { nom: 'L’Archipel', foes: [3], biome: 'tropique', seed: 23, tree: 1.1, isles: [[30, 30, 20], [98, 98, 20], [64, 64, 13], [98, 30, 14], [30, 98, 14], [64, 18, 7], [64, 110, 7]], starts: [[30, 30], [98, 98]], totems: [[64, 64, 'volcano', 2]], packs: [[98, 30, 9], [94, 34, 7], [30, 98, 9], [34, 94, 7], [64, 68, 5]], txt: 'Rien que des îles. Ponts de terre et barques décident de la partie.' },
-  { nom: 'Les Dunes', foes: [1, 2], biome: 'desert', seed: 31, tree: 0.55, isles: [[64, 64, 47]], lakes: [[64, 62, 9], [42, 84, 5], [86, 40, 5]], peaks: [[48, 48, 8, 2.4], [82, 80, 9, 2.6]], starts: [[32, 44], [98, 54], [56, 98]], totems: [[64, 78, 'angel', 1]], packs: [[50, 62, 7], [78, 64, 7], [66, 44, 6]], txt: 'Un vaste continent aride, peu d’arbres. Le bois vaut de l’or.' },
-  { nom: 'Le Croissant de givre', foes: [3, 1], biome: 'neige', seed: 44, tree: 1.2, isles: [[27, 64, 20], [40, 36, 17], [68, 24, 19], [40, 92, 17], [70, 106, 19], [82, 64, 10]], peaks: [[34, 46, 9, 3.4], [34, 82, 9, 3.4]], starts: [[26, 64], [76, 23], [78, 106]], totems: [[82, 64, 'erosion', 2]], packs: [[44, 34, 7], [44, 94, 7], [82, 60, 5]], txt: 'Les cols enneigés allongent la portée des sorts. Tiens les hauteurs.' },
+  { nom: 'Les Dunes', foes: [1, 2], biome: 'desert', seed: 31, tree: 0.55, isles: [[64, 64, 47]], lakes: [[64, 62, 9], [42, 84, 5], [86, 40, 5]], peaks: [[48, 48, 8, 2.4], [82, 80, 9, 2.6]], starts: [[32, 44], [98, 54], [56, 98]], totems: [[64, 82, 'angel', 1]], packs: [[50, 62, 7], [78, 64, 7], [66, 44, 6]], txt: 'Un vaste continent aride, peu d’arbres. Le bois vaut de l’or.' },
+  { nom: 'Le Croissant de givre', foes: [3, 1], biome: 'neige', seed: 44, tree: 1.2, isles: [[27, 64, 20], [40, 36, 17], [68, 24, 19], [40, 92, 17], [70, 106, 19], [82, 64, 10]], peaks: [[34, 46, 9, 3.4], [34, 82, 9, 3.4]], starts: [[26, 64], [76, 23], [78, 106]], totems: [[84, 64, 'erosion', 2]], packs: [[44, 34, 7], [44, 94, 7], [82, 60, 5]], txt: 'Les cols enneigés allongent la portée des sorts. Tiens les hauteurs.' },
   { nom: 'La Tourbière', foes: [2, 3], biome: 'automne', seed: 58, tree: 1.3, isles: [[64, 64, 50]], lakes: [[64, 64, 7], [46, 50, 5], [82, 52, 5], [50, 78, 5], [80, 80, 6], [64, 36, 5], [40, 66, 4], [90, 66, 4], [66, 94, 4]], starts: [[34, 32], [98, 36], [64, 106]], totems: [[64, 50, 'swamp', 3]], packs: [[56, 62, 7], [72, 68, 7], [66, 82, 5], [48, 40, 5]], txt: 'Entre les mares, les passages sont étroits. Parfait pour les pièges.' },
-  { nom: 'La Caldeira', foes: [1, 2, 3], biome: 'volcan', seed: 63, tree: 0.8, meteors: 38, isles: [...ring(8, 41, (x, z) => [x, z, 16]), [64, 64, 14]], paths: [[64, 64, 100, 64, 3.6], [64, 64, 28, 64, 3.6]], peaks: [[64, 64, 10, 3]], starts: [[64, 22], [105, 72], [64, 106], [23, 72]], totems: [[64, 64, 'volcano', 3]], packs: [[90, 34, 7], [36, 34, 7], [90, 94, 6], [36, 94, 6]], txt: 'Un anneau de cendres sous une pluie de météores. Au centre, le totem du volcan.' },
-  { nom: 'Le Grand Rond', foes: [1, 2, 3], biome: 'crepuscule', seed: 77, tree: 1, isles: [[32, 32, 22], [96, 32, 22], [96, 96, 22], [32, 96, 22], [64, 64, 12]], paths: [[32, 32, 96, 32, 4.2], [96, 32, 96, 96, 4.2], [96, 96, 32, 96, 4.2], [32, 96, 32, 32, 4.2], [64, 64, 32, 32, 3.2]], starts: [[32, 32], [96, 32], [96, 96], [32, 96]], totems: [[64, 64, 'arma', 1]], packs: [[62, 60, 6], [40, 38, 5], [88, 40, 5], [88, 88, 5], [40, 88, 5]], txt: 'Quatre continents, toutes les magies. La dernière tribu debout hérite du monde.' }
+  { nom: 'La Caldeira', foes: [1, 2, 3], biome: 'volcan', seed: 63, tree: 0.8, meteors: 38, isles: [...ring(8, 41, (x, z) => [x, z, 16]), [64, 64, 14]], paths: [[64, 64, 100, 64, 3.6], [64, 64, 28, 64, 3.6]], peaks: [], starts: [[64, 22], [105, 72], [64, 106], [23, 72]], totems: [[64, 64, 'volcano', 3]], packs: [[90, 34, 7], [36, 34, 7], [90, 94, 6], [36, 94, 6]], txt: 'Un anneau de cendres sous une pluie de météores. Au centre, le totem du volcan.' },
+  { nom: 'Le Grand Rond', foes: [1, 2, 3], biome: 'crepuscule', seed: 77, tree: 1, isles: [[32, 32, 22], [96, 32, 22], [96, 96, 22], [32, 96, 22], [64, 64, 12]], paths: [[32, 32, 96, 32, 4.2], [96, 32, 96, 96, 4.2], [96, 96, 32, 96, 4.2], [32, 96, 32, 32, 4.2], [64, 64, 32, 32, 3.2]], starts: [[32, 32], [96, 32], [96, 96], [32, 96]], totems: [[66, 66, 'arma', 1]], packs: [[60, 58, 6], [40, 38, 5], [88, 40, 5], [88, 88, 5], [40, 88, 5]], txt: 'Quatre continents, toutes les magies. La dernière tribu debout hérite du monde.' }
 ];
 MAPS.push(
   { nom: 'Le Continent', size: 256, foes: [1, 2, 3], biome: 'prairie', seed: 91, tree: 2.6, isles: [[128, 128, 90]], lakes: [[128, 100, 12], [92, 140, 9], [166, 134, 10], [128, 164, 9], [100, 82, 7], [158, 178, 7]], peaks: [[98, 112, 14, 3], [160, 100, 14, 3], [140, 146, 13, 2.8], [106, 176, 12, 2.6]], starts: [[66, 76], [190, 76], [186, 186], [68, 182]], totems: [[128, 128, 'firestorm', 3], [128, 62, 'erosion', 2], [128, 196, 'angel', 1]], packs: [[104, 66, 8], [152, 70, 8], [200, 128, 9], [54, 128, 9], [104, 200, 8], [150, 196, 8], [118, 122, 7], [142, 116, 7]], txt: 'Un continent immense. L’espace pour bâtir loin, s’étendre de tour en tour et manœuvrer.' },
@@ -79,21 +79,21 @@ MAPS.push(
    Buts : rush attaque tôt · spring tient les sources · turtle se fortifie puis frappe fort · expand s'étend par des tours
           raid harcèle les huttes · hunt traque ta chamane · feud s'en prend d'abord aux autres rivales */
 const PLAN = [
-  { k: 1, time: '8 à 10 min', steps: [[44, 54], [53, 76]], springs: [], groves: [[26, 78]], aims: [['turtle']], but: 'Apprends à grandir : deux statues de ton côté, puis un col à prendre avant la base des Amanites.' },
-  { k: 1, time: '10 à 12 min', steps: [[46, 26], [24, 46], [86, 38]], springs: [[62, 34]], groves: [[34, 94]], aims: [['spring']], but: 'Apprends le Pont de terre, va chercher les sauvages de l’île d’en face, puis force le col.' },
+  { k: 1, time: '8 à 10 min', steps: [[44, 54], [44, 82]], springs: [], groves: [[26, 78]], aims: [['turtle']], but: 'Apprends à grandir : deux statues de ton côté, puis un col à prendre avant la base des Amanites.' },
+  { k: 1, time: '10 à 12 min', steps: [[46, 26], [20, 47], [84, 40]], springs: [[62, 34]], groves: [[34, 94]], aims: [['spring']], but: 'Apprends le Pont de terre, va chercher les sauvages de l’île d’en face, puis force le col.' },
   { k: 1.25, time: '12 à 15 min', steps: [[22, 40], [42, 24], [64, 20]], springs: [[98, 30], [30, 98]], groves: [[98, 36], [36, 98]], aims: [['raid', 'spring']], but: 'Rien que de l’eau entre vous : ponts de terre ou barques, à toi de choisir ta route.' },
-  { k: 1.4, time: '15 min', steps: [[22, 54], [48, 34], [66, 52]], springs: [[44, 76], [80, 64]], groves: [[30, 64], [90, 78]], aims: [['rush'], ['expand', 'spring']], but: 'Le bois est rare : avance de bosquet en bosquet avant que les Girolles n’occupent les oasis.' },
-  { k: 1.4, time: '15 à 18 min', steps: [[24, 52], [36, 92], [80, 60]], springs: [[46, 28], [48, 98]], groves: [[30, 76]], aims: [['raid', 'feud'], ['rush', 'feud']], but: 'Tes rivales se détestent. Profite de leur guerre pour rejoindre l’îlot central en ballon.' },
+  { k: 1.4, time: '15 min', steps: [[22, 54], [47, 32], [66, 52]], springs: [[44, 76], [80, 64]], groves: [[30, 64], [90, 78]], aims: [['rush'], ['expand', 'spring']], but: 'Le bois est rare : avance de bosquet en bosquet avant que les Girolles n’occupent les oasis.' },
+  { k: 1.4, time: '15 à 18 min', steps: [[22, 56], [34, 94], [79, 58]], springs: [[46, 28], [48, 98]], groves: [[30, 76]], aims: [['raid', 'feud'], ['rush', 'feud']], but: 'Tes rivales se détestent. Profite de leur guerre pour rejoindre l’îlot central en ballon.' },
   { k: 1.5, time: '18 min', steps: [[24, 44], [72, 62]], springs: [[50, 48], [84, 62], [50, 88]], groves: [[30, 60], [84, 86]], aims: [['turtle', 'spring'], ['hunt']], but: 'Trois sources entre les mares, et des Cortinaires qui traquent ta chamane. Ne la laisse pas seule.' },
-  { k: 1.45, time: '20 min', steps: [[52, 26], [64, 54]], springs: [[94, 36], [34, 36], [94, 94], [34, 94]], groves: [[84, 28]], aims: [['rush'], ['turtle'], ['hunt', 'spring']], but: 'Une source sépare chaque tribu de sa voisine. Au cœur du cratère, la statue du Volcan.' },
-  { k: 1.6, time: '20 à 25 min', steps: [[24, 38], [58, 58]], springs: [[64, 32], [96, 64], [64, 96], [32, 64]], groves: [[36, 24], [92, 100]], aims: [['rush', 'feud'], ['expand'], ['hunt', 'spring']], but: 'Quatre tribus, quatre passages, une source sur chacun. L’Armageddon attend au centre.' },
+  { k: 1.45, time: '20 min', steps: [[52, 26], [56, 60]], springs: [[94, 36], [34, 36], [94, 94], [34, 94]], groves: [[84, 28]], aims: [['rush'], ['turtle'], ['hunt', 'spring']], but: 'Une source sépare chaque tribu de sa voisine. Au cœur du cratère, la statue du Volcan.' },
+  { k: 1.6, time: '20 à 25 min', steps: [[24, 38], [57, 59]], springs: [[64, 32], [96, 64], [64, 96], [32, 64]], groves: [[36, 24], [92, 100]], aims: [['rush', 'feud'], ['expand'], ['hunt', 'spring']], but: 'Quatre tribus, quatre passages, une source sur chacun. L’Armageddon attend au centre.' },
   { time: '25 min et plus', springs: [[128, 90], [90, 128], [168, 128], [128, 172]], groves: [[84, 98], [176, 98], [172, 160], [88, 164]], aims: [['rush'], ['expand', 'spring'], ['raid', 'spring']], but: 'Étends-toi de tour en tour et tiens les quatre sources du cœur.' },
   { time: '25 min et plus', springs: [[128, 48], [208, 128], [128, 208], [48, 128]], groves: [[96, 96], [160, 160]], aims: [['raid', 'spring'], ['rush'], ['expand', 'spring']], but: 'Chaque île médiane abrite une source. Qui tient la mer tient le mana.' }
 ];
 /* Chaînes de montagnes infranchissables : [ax, az, bx, bz, largeur, hauteur, cols], un col = [position 0 à 1 le long de la chaîne, demi-largeur] */
 const RIDGES = [
-  [[64, 40, 64, 92, 5, 6.5, [[0.5, 3.4], [0.2, 2]]]],
-  [[82, 48, 108, 22, 5, 6.5, [[0.5, 3.2]]]],
+  [[64, 40, 64, 92, 5, 6.5, [[0.47, 4.2], [0.2, 2]]]],
+  [[78, 77, 112, 77, 4.6, 6.5, [[0.47, 3]]]],
   [],
   [[65, 45, 66, 16, 5, 6.5, [[0.5, 3]]], [55, 70, 20, 86, 5, 6.5, [[0.33, 3.4]]], [74, 70, 100, 96, 5, 6.5, [[0.5, 3]]]],
   [[12, 45, 50, 47, 5, 7, [[0.52, 2.8]]], [12, 83, 50, 81, 5, 7, [[0.52, 2.8]]]],
@@ -103,11 +103,26 @@ const RIDGES = [
   [[128, 86, 128, 34, 7, 8, [[0.46, 4.6]]], [84, 128, 34, 128, 7, 8, [[0.5, 4]]], [174, 128, 224, 128, 7, 8, [[0.5, 4]]], [128, 178, 128, 224, 7, 8, [[0.4, 4.6]]]],
   []
 ];
+/* mesas [x, z, rayon, hauteur, rampes en degrés (0 = est, 90 = sud)] : plateaux à falaises, on n'y monte que par les rampes
+   rivers [ax, az, bx, bz, demi-largeur, gués] : un gué = [position 0 à 1, demi-largeur]
+   sites [x, z, nom] : points forts où une tour change la partie */
+const RELIEF = [
+  { mesas: [[44, 82, 6.5, 2.8, [270]], [84, 46, 6.5, 3, [100]]], sites: [[59, 64, 'le Col du Milieu']] },
+  { mesas: [[96, 32, 7.5, 3, [180, 75]], [20, 47, 5, 2.6, [0]]], sites: [[93, 33, 'le Belvédère']] },
+  { mesas: [[64, 64, 7, 3, [180, 0]], [96, 28, 5.5, 2.8, [200]]], sites: [[40, 40, 'la Pointe sud']] },
+  { mesas: [[64, 82, 7.5, 3.2, [270, 150]], [86, 74, 5.5, 3, [200]], [47, 32, 5.5, 2.8, [120]]], sites: [[60, 31, 'le Col du Nord'], [47, 73, 'le Col de la Source']] },
+  { mesas: [[84, 64, 6, 3, [180]], [34, 94, 5, 2.6, [270]]], sites: [[32, 50, 'le Col du Nord'], [32, 77, 'le Col du Sud']] },
+  { mesas: [[64, 50, 6, 2.8, [180, 0]], [84, 94, 6, 3, [250]]], rivers: [[46, 50, 40, 66, 1.7, [[0.5, 1.8]]], [40, 66, 50, 78, 1.7, [[0.5, 1.8]]], [82, 52, 90, 66, 1.7, [[0.5, 1.8]]], [90, 66, 80, 80, 1.7, [[0.5, 1.8]]], [46, 50, 64, 36, 1.7, [[0.45, 1.8]]]], sites: [[54, 43, 'le Gué du Nord'], [43, 58, 'le Gué de l’Ouest']] },
+  { mesas: [[64, 64, 7.5, 3.2, [0, 180]]], sites: [[90, 32, 'le Col de l’Est'], [38, 32, 'le Col de l’Ouest']] },
+  { mesas: [[66, 66, 7, 3, [225]], [47, 24, 5.5, 3, [110]], [24, 47, 5.5, 3, [340]]], sites: [[47, 26, 'le Belvédère de l’Est'], [26, 47, 'le Belvédère du Sud']] },
+  { mesas: [[128, 128, 10, 3.2, [0, 90, 180, 270]], [92, 96, 8, 3, [300]], [160, 164, 8, 3, [120]]], rivers: [[128, 100, 92, 140, 2.4, [[0.5, 2.6]]], [128, 100, 166, 134, 2.4, [[0.5, 2.6]]], [92, 140, 128, 164, 2.4, [[0.5, 2.6]]], [166, 134, 128, 164, 2.4, [[0.5, 2.6]]]], sites: [[108, 118, 'le Gué de l’Ouest'], [120, 60, 'le Col du Nord']] },
+  { mesas: [[128, 128, 9, 3.2, [45, 225]], [128, 46, 7, 3, [180]]], sites: [[74, 66, 'la Pointe est']] }
+];
 const passes = M => (M.ridges || []).flatMap(([a, b, c, d, , , l]) => l.map(([t]) => ({ x: a + (c - a) * t, z: b + (d - b) * t })));
 const big = new Map();
 function mapOf(i) {
-  const P = PLAN[i], M = Object.assign({}, MAPS[i], P, { ridges: RIDGES[i] }), K = P.k; if (!K || K === 1) return M; if (big.has(i)) return big.get(i);
-  const c = v => Math.round(128 + (v - 64) * K), B = Object.assign({}, M, { size: 256, tree: M.tree * K * K, isles: M.isles.map(([x, z, r]) => [c(x), c(z), r * K]), paths: (M.paths || []).map(([a, b, d, e, w]) => [c(a), c(b), c(d), c(e), w * (1 + (K - 1) * 0.5)]), lakes: (M.lakes || []).map(([x, z, r]) => [c(x), c(z), r * (1 + (K - 1) * 0.8)]), peaks: (M.peaks || []).map(([x, z, r, h]) => [c(x), c(z), r * K, h * 1.1]), starts: M.starts.map(([x, z]) => [c(x), c(z)]), totems: M.totems.map(([x, z, ...q]) => [c(x), c(z), ...q]), packs: M.packs.flatMap(([x, z, n]) => [[c(x), c(z), n], [c(x) + 9, c(z) - 6, 5]]), steps: P.steps.map(([x, z, q]) => [c(x), c(z), q]), springs: P.springs.map(([x, z]) => [c(x), c(z)]), ridges: RIDGES[i].map(([a, b, d, e, w, h, l]) => [c(a), c(b), c(d), c(e), w * 1.15, h, l.map(([t, q]) => [t, q * 1.2])]), groves: P.groves.map(([x, z]) => [c(x), c(z)]) });
+  const P = PLAN[i], F = RELIEF[i], M = Object.assign({ rivers: [] }, MAPS[i], P, { ridges: RIDGES[i] }, F), K = P.k; if (!K || K === 1) return M; if (big.has(i)) return big.get(i);
+  const c = v => Math.round(128 + (v - 64) * K), B = Object.assign({}, M, { size: 256, tree: M.tree * K * K, isles: M.isles.map(([x, z, r]) => [c(x), c(z), r * K]), paths: (M.paths || []).map(([a, b, d, e, w]) => [c(a), c(b), c(d), c(e), w * (1 + (K - 1) * 0.5)]), lakes: (M.lakes || []).map(([x, z, r]) => [c(x), c(z), r * (1 + (K - 1) * 0.8)]), peaks: (M.peaks || []).map(([x, z, r, h]) => [c(x), c(z), r * K, h * 1.1]), starts: M.starts.map(([x, z]) => [c(x), c(z)]), totems: M.totems.map(([x, z, ...q]) => [c(x), c(z), ...q]), packs: M.packs.flatMap(([x, z, n]) => [[c(x), c(z), n], [c(x) + 9, c(z) - 6, 5]]), steps: P.steps.map(([x, z, q]) => [c(x), c(z), q]), springs: P.springs.map(([x, z]) => [c(x), c(z)]), ridges: RIDGES[i].map(([a, b, d, e, w, h, l]) => [c(a), c(b), c(d), c(e), w * 1.15, h, l.map(([t, q]) => [t, q * 1.2])]), mesas: F.mesas.map(([x, z, r, h, a]) => [c(x), c(z), r * (1 + (K - 1) * 0.6), h, a]), rivers: (F.rivers || []).map(([a, b, d, e, w, l]) => [c(a), c(b), c(d), c(e), w * 1.15, l]), sites: F.sites.map(([x, z, n]) => [c(x), c(z), n]), groves: P.groves.map(([x, z]) => [c(x), c(z)]) });
   big.set(i, B); return B;
 }
 /* Tempérament des tribus : 0 = joueur, 1 = Amanites, 2 = Girolles, 3 = Cortinaires.
@@ -190,6 +205,13 @@ function shape(M, seed) {
     if (h > 0) for (const q of M.ridges || []) { // la chaîne s'efface au niveau des cols
       const [ax, az, bx, bz, w, a, l] = q, dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), wob = n2(x, z) * 1.1, px = wd(ax, x), pz = wd(az, z), t = (px * dx + pz * dz) / (L * L), d = Math.hypot(px - dx * clamp(t, 0, 1), pz - dz * clamp(t, 0, 1)) + wob * 0.6; if (d > w) continue;
       let k = 1; for (const [c, g] of l) k = Math.min(k, smooth((Math.abs(t - c) * L - g) / 2.6)); h += a * smooth(1 - Math.max(0, d) / w) * k * (0.9 + n3(x, z) * 0.15) * smooth(h / 0.7); }
+    if (h > 0) for (const [cx, cz, cr, a, l] of M.mesas || []) { // plateau : bord abrupt, sauf face aux rampes
+      const dx = wd(cx, x), dz = wd(cz, z), d = Math.hypot(dx, dz) + n2(x, z) * 0.7; if (d > cr + 7) continue; let ramp = 0;
+      for (const g of l) { const c = Math.cos(g * Math.PI / 180), q = Math.sin(g * Math.PI / 180), al = dx * c + dz * q, off = Math.abs(dx * q - dz * c); if (al > 0) ramp = Math.max(ramp, 1 - smooth((off - 2) / 1.2)); }
+      const wall = smooth((cr - d) / 1.7 + 0.5), slope = clamp((cr + 5.5 - d) / 6.5, 0, 1), k = Math.max(wall, ramp * slope), flat = Math.min(2.4, h) + a; if (k > 0) h += (Math.max(h, flat) - h) * k * smooth(h / 0.8); }
+    if (h > 0) for (const [ax, az, bx, bz, w, l] of M.rivers || []) {
+      const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), px = wd(ax, x), pz = wd(az, z), t = (px * dx + pz * dz) / (L * L), d = Math.hypot(px - dx * clamp(t, 0, 1), pz - dz * clamp(t, 0, 1)) + n2(x, z) * 0.7; if (d > w + 4) continue;
+      let ford = 0; for (const [c, g] of l) ford = Math.max(ford, 1 - smooth((Math.abs(t - c) * L - g) / 1.6)); const bed = -0.9 + ford * 1.35, k = 1 - smooth((d - w) / 3.6); h += (Math.min(h, bed) - h) * k; }
     H[I(x, z)] = h;
   }
   return { H, R, n2 };
@@ -211,15 +233,15 @@ function newGame(opts) {
   };
   for (const t of g.tribes) { t.spells.convert.n = 3; t.spells.blast.n = 2; }
   for (const t of g.tribes) level(g, t.base.x, t.base.z, 8, 2.2, 1, 7);
-  for (const [x, z, gift, left] of M.totems) { level(g, x, z, 3.5, Math.max(1.6, heightAt(g, x, z)), 1, 4); g.totems.push({ x, z, gift, left, prog: 0, r: 1.4, by: -1, pray: [] }); }
+  for (const [x, z, gift, left] of M.totems) { level(g, x, z, 2.7, Math.max(1.6, heightAt(g, x, z)), 1, 1.3); g.totems.push({ k: g.totems.length, x, z, gift, left, prog: 0, r: 1.4, by: -1, pray: [] }); }
   for (const t of g.tribes) { const B = t.brain, a = t.aims; if (a.includes('rush')) { B.attackAt *= 0.88; B.army -= 1; } if (a.includes('turtle')) { B.attackAt *= 1.3; B.army += 4; } if (g.N > 128) B.attackAt += 30; }
   updateNav(g);
   /* points d'intérêt : posés sur la terre praticable la plus proche de l'endroit prévu */
-  const snap = (x, z, free = 6) => { let best = null, bd = 1e9; disc(x, z, 16, (i, d) => { const p = { x: i & MK, z: i >> SH }; if (d < bd && g.walk[i] && H[i] > 0.6 && H[i] < 5.5 && ![...g.totems, ...g.springs].some(t => dist(t, p) < free) && !g.tribes.some(t => dist(t.base, p) < 11)) { bd = d; best = p; } }); return best; };
-  for (const [x, z] of M.springs) { const p = snap(x, z); if (p) { level(g, p.x, p.z, 2.6, Math.max(0.9, heightAt(g, p.x, p.z)), 1, 3); g.springs.push({ x: p.x, z: p.z, r: 1.6, by: -1, hold: 0, claim: -1 }); } }
+  const snap = (x, z, free = 6) => { let best = null, bd = 1e9; disc(x, z, 16, (i, d) => { const p = { x: i & MK, z: i >> SH }; if (d < bd && g.walk[i] && H[i] > 0.6 && H[i] < 6 && ![...g.totems, ...g.springs].some(t => dist(t, p) < free) && !g.tribes.some(t => dist(t.base, p) < 11)) { bd = d; best = p; } }); return best; };
+  M.springs.forEach(([x, z], k) => { const p = snap(x, z); if (p) { level(g, p.x, p.z, 2.6, Math.max(0.9, heightAt(g, p.x, p.z)), 1, 3); g.springs.push({ k, x: p.x, z: p.z, r: 1.6, by: -1, hold: 0, claim: -1 }); } });
   if (opts.learn >= 0) lessons(opts.learn).forEach((gifts, k) => { // une étape = une statue, placée à la main dans PLAN
     const [x, z] = M.steps[k] || M.steps[M.steps.length - 1], p = snap(x, z, 5); if (!p) { for (const q of gifts) q.b ? g.tribes[0].builds.push(q.id) : g.tribes[0].allow.add(q.id); return; }
-    level(g, p.x, p.z, 3, heightAt(g, p.x, p.z), 1, 3); g.totems.push({ x: p.x, z: p.z, gifts, left: 1, prog: 0, r: 1.4, by: -1, pray: [], statue: true });
+    level(g, p.x, p.z, 2.3, heightAt(g, p.x, p.z), 1, 1.3); g.totems.push({ k, x: p.x, z: p.z, gifts, left: 1, prog: 0, r: 1.4, by: -1, pray: [], statue: true });
   });
   updateNav(g);
   const nTree = Math.round(250 * M.tree);
@@ -248,11 +270,30 @@ function newGame(opts) {
     const w = addUnit(g, T.id, 'fire', b.x, b.z); set(w, 'man', { b }); w.inB = b; b.inside.push(w); garrison(g, T, b, Math.max(1, [2, 3, 5][opts.level] - (opts.ease ? 1 : 0) + (opts.map > 5 ? 2 : opts.map > 2 ? 1 : 0)));
   }
   for (const T of g.tribes) if (T.id) T.ease = opts.ease;
-  updateNav(g);
+  roads(g); g.sites = (M.sites || []).map(([x, z, nom]) => ({ x, z, nom })); updateNav(g);
   const pack = (cx, cz, n) => { for (let i = 0; i < n; i++) { const a = R() * 7, r = R() * 3.5, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; if (g.walk[cell({ x, z })]) addUnit(g, WILD, 'wild', x, z); } };
   for (const t of g.tribes) for (let i = 0, k = 0; i < 60 && k < 3; i++) { const a = R() * 7, r = 10 + R() * 5, p = { x: t.base.x + Math.cos(a) * r, z: t.base.z + Math.sin(a) * r }; if (g.comp[cell(p)] && g.comp[cell(p)] === g.comp[cell(t.base)]) { pack(p.x, p.z, 6); k++; } }
   for (const p of M.packs) pack(...p);
   return g;
+}
+/* ---------- Chemins ----------
+   Tracés entre les lieux clés en suivant la pente la plus douce. Ils guident l'œil, écartent les arbres, et on y marche un peu plus vite. */
+function trace(g, a, b) { // plus court chemin pondéré par la pente ; un chemin déjà tracé attire le suivant
+  const { H, walk, road } = g, start = cell(b), goal = cell(a); if (g.comp[start] !== g.comp[goal] || !g.comp[start]) return null;
+  const D = new Float64Array(N * N).fill(1e12), from = new Int32Array(N * N).fill(-1), Q = Array.from({ length: 128 }, () => []); D[start] = 0; Q[0].push(start); let left = 1;
+  for (let c = 0; left > 0 && c < 60000; c++) { const q = Q[c & 127]; for (let n = 0; n < q.length; n++) { const i = q[n]; left--; if (D[i] !== c) continue; if (i === goal) { left = 0; break; } const x = i & MK, z = i >> SH;
+    for (const [dx, dz, w] of NB) { const j = I(x + dx, z + dz); if (!walk[j] || w === 3 && !(walk[I(x + dx, z)] && walk[I(x, z + dz)])) continue; const up = Math.abs(H[j] - H[i]), v = c + Math.min(120, Math.max(1, Math.round(w * (road[j] ? 2 : 5) * (1 + up * 2.2) + (H[j] < 0.5 ? 6 : 0)))); if (v < D[j]) { D[j] = v; from[j] = i; Q[v & 127].push(j); left++; } } } q.length = 0; }
+  if (D[goal] > 1e11) return null; const l = []; for (let i = goal; i !== -1 && l.length < 900; i = from[i]) l.push(i); return l;
+}
+function roads(g) {
+  g.road = new Uint8Array(N * N); const A = g.tribes[0].base, all = [], lay = (a, b, trim) => { const l = trace(g, a, b); if (!l) return; const q = l.slice(3, Math.max(4, l.length - trim)); all.push(q); for (const i of q) g.road[i] = 1; }, op = g.buildings.filter(b => b.outpost), near1 = g.totems.filter(t => t.statue).sort((a, b) => a.k - b.k);
+  for (const T of g.tribes.slice(1)) lay(A, T.base, 4); // les grands axes d'abord, les embranchements ensuite
+  for (const b of op) { lay(b, g.tribes[b.t].base, 4); }
+  for (const p of [...near1, ...g.totems.filter(t => !t.statue), ...g.springs]) { const l = [A, ...g.tribes.slice(1).map(t => t.base)].filter(q => g.comp[cell(q)] === g.comp[cell(p)]).sort((a, b) => dist(a, p) - dist(b, p)); if (l[0]) lay(l[0], p, 3); }
+  const W = new Float32Array(N * N); for (const l of all) for (const i of l) disc(i & MK, i >> SH, 1.7, (j, d) => { W[j] = Math.max(W[j], 1 - smooth((d - 0.5) / 1.3)); });
+  for (let pass = 0; pass < 3; pass++) { const h = Float32Array.from(g.H); for (let i = 0; i < N * N; i++) if (W[i] > 0.05 && h[i] > 0.3) { const x = i & MK, z = i >> SH, m = (h[I(x + 1, z)] + h[I(x - 1, z)] + h[I(x, z + 1)] + h[I(x, z - 1)]) / 4; if (m > 0.3) g.H[i] += (m - h[i]) * 0.55 * W[i]; } }
+  for (let i = 0; i < N * N; i++) g.road[i] = Math.round(W[i] * 255);
+  g.trees = g.trees.filter(t => g.road[cell(t)] < 60); g.maxTrees = g.trees.length + 10; touch(g);
 }
 function garrison(g, T, b, n) { // gardes postés au pied d'un avant-poste
   const ks = [, ['warrior', 'warrior', 'warrior'], ['warrior', 'preacher', 'warrior'], ['warrior', 'fire', 'warrior']][T.who] || ['warrior'];
@@ -341,14 +382,14 @@ function go(g, u, tx, tz, stop, dt, anchor) {
         const k = q < keep ? 0.6 : 0.05; vx = -oz / q * u.avS + ox / q * k; vz = ox / q * u.avS + oz / q * k; const l = Math.hypot(vx, vz); vx /= l; vz /= l; }
     } else if (!bi) { u.avB = 0; u.avT = Math.max(0, (u.avT || 0) - dt); }
   } else { u.avOff -= dt; if (u.avOff < 0) u.avOff = 0; }
-  const h0 = heightAt(g, u.x, u.z), s = KIND[u.k].spd * (u.rage > 0 ? 1.35 : 1) * dt, h1 = heightAt(g, u.x + vx * 0.5, u.z + vz * 0.5);
+  const h0 = heightAt(g, u.x, u.z), s = KIND[u.k].spd * (u.rage > 0 ? 1.35 : 1) * (g.road && g.road[cell(u)] > 120 ? 1.12 : 1) * dt, h1 = heightAt(g, u.x + vx * 0.5, u.z + vz * 0.5);
   const k = s * clamp(1 - (h1 - h0) * 0.5, 0.45, 1.15) * (u.carry ? 0.85 : 1);
   const here = g.walk[cell(u)], ok = (x, z) => !here || g.walk[I(Math.round(x), Math.round(z))];
   const m = Math.min(k, d);
   if (ok(u.x + vx * m, u.z + vz * m)) { u.x += vx * m; u.z += vz * m; }
   else if (ok(u.x + Math.sign(vx) * m, u.z)) u.x += Math.sign(vx) * m;
   else if (ok(u.x, u.z + Math.sign(vz) * m)) u.z += Math.sign(vz) * m;
-  else u.nav = 0;
+  else { u.los = false; u.nav = 1.2; } // arête de falaise : on repasse par l'itinéraire case par case
   u.x = wrap(u.x); u.z = wrap(u.z); u.yaw = Math.atan2(vx, vz); u.walkT += dt; u.moving = true;
   return 0;
 }
@@ -785,7 +826,7 @@ function vehicleStep(g, v, dt) {
 }
 
 /* ---------- Sauvegarde : graphe d'objets aplati, terrain compacté ---------- */
-const NOSAVE = new Set(['rand', 'fields', 'buckets', 'walk', 'sail', 'comp', 'jobs', 'fx', 'bmap', 'H', 'L', 'S', 'W']);
+const NOSAVE = new Set(['rand', 'fields', 'buckets', 'walk', 'sail', 'comp', 'jobs', 'fx', 'bmap', 'H', 'L', 'S', 'W', 'road']);
 function save(g) {
   const ids = new Map(), out = [], enc = x => x && typeof x === 'object' ? { $: ref(x) } : typeof x === 'number' && !Number.isInteger(x) ? +x.toFixed(3) : x;
   function ref(o) {
@@ -797,15 +838,15 @@ function save(g) {
   ref(g); const h = new Uint8Array(N * N * 2); for (let i = 0; i < N * N; i++) { const v = clamp(Math.round(g.H[i] * 800), -32767, 32767) + 32768; h[i * 2] = v & 255; h[i * 2 + 1] = v >> 8; }
   let bin = ''; for (let i = 0; i < h.length; i += 4096) bin += String.fromCharCode(...h.subarray(i, i + 4096));
   const sparse = a => { const l = []; for (let i = 0; i < a.length; i++) if (a[i] > 0.01) l.push(i, +a[i].toFixed(2)); return l; };
-  return JSON.stringify({ v: 3, o: out, H: btoa(bin), L: sparse(g.L), S: sparse(g.S), W: sparse(g.W) });
+  return JSON.stringify({ v: 3, o: out, H: btoa(bin), L: sparse(g.L), S: sparse(g.S), W: sparse(g.W), R: g.road ? sparse(Float32Array.from(g.road, v => v / 255)) : [] });
 }
 function load(text) {
   const d = JSON.parse(text); if (d.v !== 3) throw Error('version'); const objs = d.o.map(v => Array.isArray(v) ? v[0] === 's' ? new Set(v.slice(1)) : [] : {}), dec = x => x && typeof x === 'object' ? objs[x.$] : x;
   d.o.forEach((v, i) => { if (Array.isArray(v)) { if (v[0] === 'a') for (let k = 1; k < v.length; k++) objs[i].push(dec(v[k])); } else for (const k in v) objs[i][k] = dec(v[k]); });
   const g = objs[0]; setSize(g.N || 128); const bin = atob(d.H), grid = l => { const a = new Float32Array(N * N); for (let i = 0; i < l.length; i += 2) a[l[i]] = l[i + 1]; return a; };
   g.H = new Float32Array(N * N); for (let i = 0; i < N * N; i++) g.H[i] = (bin.charCodeAt(i * 2) + bin.charCodeAt(i * 2 + 1) * 256 - 32768) / 800;
-  Object.assign(g, { L: grid(d.L), S: grid(d.S), W: grid(d.W), walk: new Uint8Array(N * N), sail: new Uint8Array(N * N), comp: new Int16Array(N * N), bmap: new Int16Array(N * N), bVer: 1, bDone: 0, fields: new Map(), buckets: [], jobs: [], fx: [], rand: rng(Date.now()), texDirty: true });
-  g.omens = g.omens || []; g.rings = g.rings || []; g.springs = g.springs || []; for (const t of g.tribes) t.aims = t.aims || []; g.popmax = g.popmax || 100; g.units = g.units.filter(u => !u.guard); for (const t of g.totems) { t.guarded = t.disputed = false; } for (const t of g.tribes) t.prio = null; // parties enregistrées avant cette version
+  Object.assign(g, { L: grid(d.L), S: grid(d.S), W: grid(d.W), road: Uint8Array.from(grid(d.R || []), v => v * 255), walk: new Uint8Array(N * N), sail: new Uint8Array(N * N), comp: new Int16Array(N * N), bmap: new Int16Array(N * N), bVer: 1, bDone: 0, fields: new Map(), buckets: [], jobs: [], fx: [], rand: rng(Date.now()), texDirty: true });
+  g.omens = g.omens || []; g.rings = g.rings || []; g.springs = g.springs || []; g.sites = g.sites || []; for (const t of g.tribes) t.aims = t.aims || []; g.popmax = g.popmax || 100; g.units = g.units.filter(u => !u.guard); for (const t of g.totems) { t.guarded = t.disputed = false; } for (const t of g.tribes) t.prio = null; // parties enregistrées avant cette version
   updateNav(g); for (const b of g.buildings) if (b.prep >= 1 && b.type !== 'circle') ramp(g, b); return g;
 }
 
@@ -1018,7 +1059,7 @@ function step(g, dt) {
     if (t < 0 || a <= b) { if (t < 0 && T.prog > 0) { T.prog = Math.max(0, T.prog - dt / 90); if (!T.prog) T.cry = null; } continue; }
     if (T.by !== t) { T.by = t; T.prog = 0; T.cry = null; }
     T.prog += Math.min(12, a - b) * dt / RITE; if (T.cry == null && T.prog > 0.015) { T.cry = g.time; g.fx.push({ t: 'rite', tribe: t, x: T.x, z: T.z, gift: T.gift }); }
-    if (T.prog >= 1) { T.prog = 0; T.left--; T.cry = null; g.tribes[t].spells[T.gift].n += T.gift === 'arma' || T.gift === 'angel' || T.gift === 'volcano' ? 1 : 2; for (const u of g.units) if (u.t === t && u.st === 'pray' && u.o.t === T) set(u, 'idle'); g.fx.push({ t: 'totem', x: T.x, z: T.z, tribe: t, gift: T.gift }); } }
+    if (T.prog >= 1) { T.prog = 0; T.left--; T.cry = null; g.tribes[t].rites = (g.tribes[t].rites || 0) + 1; g.tribes[t].spells[T.gift].n += T.gift === 'arma' || T.gift === 'angel' || T.gift === 'volcano' ? 1 : 2; for (const u of g.units) if (u.t === t && u.st === 'pray' && u.o.t === T) set(u, 'idle'); g.fx.push({ t: 'totem', x: T.x, z: T.z, tribe: t, gift: T.gift }); } }
   // Sol
   g.lavaT += dt; if (g.lavaT > 0.1) { g.lavaT = 0; if (g.lavaOn) lavaStep(g); }
   g.navT += dt; if (g.navT > 0.25) { const e = g.navT; g.navT = 0; if (g.navDirty) updateNav(g); groundCheck(g); let ch = false; for (let i = 0; i < N * N; i++) { if (g.W[i] > 0) { g.W[i] = Math.max(0, g.W[i] - e); ch = ch || !g.W[i]; } if (g.S[i] > 0 && !g.L[i]) { g.S[i] = Math.max(0, g.S[i] - e * 0.012); ch = ch || g.rand() < 0.01; } } if (ch) g.texDirty = true; }
@@ -1036,5 +1077,5 @@ function step(g, dt) {
 }
 
 
-root.Sim = { ramp, TOWER, STEEP, passes, crowded, manned, pending, POST, mapOf, PLAN, SPRING, inLand, landR, knownAt, lessons, save, load, STYLE, WILD, KIND, BUILD, SPELL, VEH, HUT, MAPS, UNLOCK, known, ALLB, ALLS, POPMAX, wrap, wd, dist, heightAt, clamp, terrain, newGame, step, order, place, canPlace, castOrder, castRange, housing, pop, leave, near, sendVehicle, unload, pileNeed, vehiclesOf, door };
+root.Sim = { field, reachable, roads, ramp, TOWER, STEEP, passes, crowded, manned, pending, POST, mapOf, PLAN, SPRING, inLand, landR, knownAt, lessons, save, load, STYLE, WILD, KIND, BUILD, SPELL, VEH, HUT, MAPS, UNLOCK, known, ALLB, ALLS, POPMAX, wrap, wd, dist, heightAt, clamp, terrain, newGame, step, order, place, canPlace, castOrder, castRange, housing, pop, leave, near, sendVehicle, unload, pileNeed, vehiclesOf, door };
 })(typeof window !== 'undefined' ? window : globalThis);
