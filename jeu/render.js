@@ -182,8 +182,6 @@ function init(canvas) {
   for (const k in BSHAPE) { const m = new T3.Mesh((inst[BSHAPE[k]] || inst[BSHAPE[k] + 0]).geometry, new T3.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false })); m.visible = false; m.matrixAutoUpdate = false; m.frustumCulled = false; scene.add(m); ghosts[k] = m; }
   const rg = new T3.RingGeometry(0.5, 0.64, 18).rotateX(-Math.PI / 2).translate(0, 0.12, 0); inst.ring = new T3.InstancedMesh(rg, new T3.MeshBasicMaterial({ depthWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 260); inst.ring.frustumCulled = false; inst.ring.setColorAt(0, new T3.Color('#fff')); scene.add(inst.ring);
   partMesh = new T3.InstancedMesh(new T3.OctahedronGeometry(0.16, 0), new T3.MeshBasicMaterial(), 900); partMesh.frustumCulled = false; partMesh.setColorAt(0, new T3.Color('#fff')); scene.add(partMesh);
-  const bm = new T3.InstancedMesh(new T3.CylinderGeometry(0.5, 0.75, 16, 10, 1, true).translate(0, 8, 0), new T3.MeshBasicMaterial({ color: '#ffe27a', transparent: true, opacity: 0.28, depthWrite: false, blending: T3.AdditiveBlending, side: T3.DoubleSide }), 4); bm.frustumCulled = false; scene.add(bm); inst.beam = bm;
-  const am = new T3.InstancedMesh(new T3.ConeGeometry(0.55, 1.1, 6).rotateX(Math.PI), new T3.MeshBasicMaterial({ color: '#ffcb4d' }), 4); am.frustumCulled = false; scene.add(am); inst.arrow = am;
   const tm = new T3.InstancedMesh(new T3.TorusGeometry(1, 0.32, 5, 9).rotateX(Math.PI / 2), new T3.MeshLambertMaterial({ color: '#d9cdd8', transparent: true, opacity: 0.5, flatShading: true }), 80); tm.frustumCulled = false; scene.add(tm); inst.wind = tm;
   resize();
 }
@@ -289,8 +287,6 @@ function draw(game, dt, view) {
     else if (u.k === 'shaman' && u.hp < Sim.KIND.shaman.hp * 0.97) bar(ux, uz, h + 2.6, 1.2, u.hp / Sim.KIND.shaman.hp, u.t === me ? '#7fe08a' : '#ff6a5e', 0.12);
   }
   for (let i = corpses.length - 1; i >= 0; i--) { const c = corpses[i]; c.t += dt; if (c.t > 1.1) { corpses.splice(i, 1); continue; } c.vy -= 20 * dt; c.x += c.vx * dt; c.z += c.vz * dt; c.y = Math.max(0, c.y + c.vy * dt); const q = SIZE[c.k] * Math.min(1, (1.1 - c.t) * 4); put(nm(c.k, c.tribe), c.x, c.z, heightAt(g, c.x, c.z) + c.y + 0.2, c.yaw, q, q, q, colT[c.tribe], -Math.min(1.6, c.t * 7)); }
-  if (view.goal) { const q = view.goal, h = Math.max(0, heightAt(g, q.x, q.z)); put('beam', q.x, q.z, h - 1, 0, 1, 1, 1); put('arrow', q.x, q.z, h + (q.up || 3.4) + Math.sin(time * 3) * 0.35, time * 1.5, 1, 1, 1); }
-  if (view.trail && view.trail.length > 1) { const l = view.trail, f = (time * 1.6) % 1; for (let i = 0; i < l.length - 1 && i < 70; i++) { const a = l[i], b = l[i + 1], x = a.x + wd(a.x, b.x) * f, z = a.z + wd(a.z, b.z) * f, k = 0.42 * Math.min(1, (i + f) / 2, (l.length - 1 - i - f) / 2 + 0.3); put('ring', x, z, heightAt(g, x, z) + 0.05, 0, k * 1.5, 1, k * 1.5, sunC); } } // points lumineux vers l'objectif
   if (view.path) for (const p of view.path) put('flag', p.x, p.z, heightAt(g, p.x, p.z), time * 0.5, 0.55, 0.55, 0.55, white);
   const logs = (b, n) => { const c = Math.cos(b.rot), q = Math.sin(b.rot); for (let i = 0; i < Math.min(n, 9); i++) { const row = i < 4 ? 0 : i < 7 ? 1 : 2, k = i - [0, 4, 7][row], lx = (k - (3 - row) / 2) * 0.24 + b.r * 0.55, lz = b.r + 0.55, X = b.x + lx * c + lz * q, Z = b.z - lx * q + lz * c; put('log', X, Z, heightAt(g, X, Z) + 0.12 + row * 0.17, b.rot + 1.57, 1.3, 1.3, 1.3); } };
   for (const b of g.buildings) {
@@ -347,7 +343,7 @@ function draw(game, dt, view) {
 }
 const colB = PAL.map(c => new T3.Color(c));
 let corpses = [];
-const sunC = new T3.Color('#ffe27a'), tmpC2 = new T3.Color(), hyp = new T3.Color('#d58aff'), red = new T3.Color('#ff2a1a');
+const tmpC2 = new T3.Color(), hyp = new T3.Color('#d58aff'), red = new T3.Color('#ff2a1a');
 const boltMat = new T3.MeshBasicMaterial({ color: '#eaf4ff' });
 
 /* ---------- Souris vers carte, carte vers écran ---------- */

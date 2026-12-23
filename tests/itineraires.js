@@ -1,6 +1,0 @@
-// chaque étape de l'itinéraire doit viser un lieu qui existe et, sur terre, qu'on peut atteindre
-global.window=globalThis;require('../jeu/sim.js');require('../jeu/guide.js');const S=globalThis.Sim;let bad=0;
-GUIDE.forEach((G,m)=>{const L=true,g=S.newGame({map:m,learn:L?m:-1,spells:L?S.known(m,'s'):S.ALLS,builds:L?S.known(m,'b'):S.ALLB}),N=g.N,c=p=>g.comp[(Math.round(p.z)&(N-1))*N+(Math.round(p.x)&(N-1))],A=g.tribes[0].base,out=[];
-for(const [t,a] of G.steps){let p=null,ok=true;if(t=='learn')p=g.totems.find(q=>q.statue&&q.k==a);if(t=='rite')p=g.totems.find(q=>!q.statue&&q.k==a);if(t=='spring')p=g.springs.find(q=>q.k==a);if(t=='hold')p=g.sites[a];if(t=='outpost')p=g.buildings.find(b=>b.outpost&&(!a||g.tribes[b.t].who==a));if(['learn','rite','spring','hold','outpost'].includes(t)){if(!p){ok=false}else{const near=t=='hold'&&![...Array(400)].some((_,i)=>S.canPlace(g,'tower',p.x+((i%20)-10)*.8,p.z+((i/20|0)-10)*.8));out.push(t+a+(c(p)==c(A)?'':c(p)?'~mer':'~BLOQUE')+(near?' TOUR IMPOSSIBLE':''));if(!c(p)||near)bad++}}if(t=='build'&&L&&!S.known(m,'b').includes(a))ok=false;if(t=='beat'&&!g.tribes.some(q=>q.who==a))ok=false;if(!ok){bad++;out.push('MANQUE '+t+a)}}
-console.log(m,S.MAPS[m].nom,out.join(' '))});console.log('problemes',bad);
-process.exit(bad?1:0);

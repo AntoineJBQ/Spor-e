@@ -18,8 +18,7 @@ Le jeu charge Three.js 0.160 et ses polices depuis internet. Il est prévu pour 
 | --- | --- |
 | `jeu/sim.js` | Toutes les règles : cartes, unités, bâtiments, sorts, IA, sauvegarde. Aucun affichage, donc testable avec Node. |
 | `jeu/render.js` | Affichage 3D : planète, silhouettes des quatre tribus, effets. |
-| `jeu/ui.js` | Menus, commandes, barre de sorts, objectifs, plan, conseils, son. |
-| `jeu/guide.js` | Textes et étapes de chaque planète. |
+| `jeu/ui.js` | Menus, commandes, barre de sorts, plan, bilan de partie, son. |
 | `jeu/index.html` | Page et styles. |
 
 ## Modifier une planète
@@ -34,12 +33,12 @@ Dans `sim.js`, en coordonnées d'un monde de 128 cases (agrandies ensuite selon 
 - `ORDER` : ordre de la campagne (quatorze planètes).
 - `UNLOCK` : une ou deux nouveautés apprises par planète. Les sorts de `RARE` ne s'apprennent jamais, ils viennent des totems.
 
-Les chemins et les avant-postes se placent seuls. L'itinéraire du joueur s'écrit dans `guide.js`. `node tests/itineraires.js` signale toute étape sans lieu ou inaccessible.
+Les chemins et les avant-postes se placent seuls. `node tests/lieux.js` signale tout lieu manquant ou inaccessible.
 
 ## Tests
 
 ```
-node tests/itineraires.js   # chaque étape guidée existe et peut être atteinte
+node tests/lieux.js         # statues, totems, sources et points forts sont accessibles
 node tests/traversees.js    # une troupe traverse chaque carte
 node tests/parties.js 5     # cinq minutes de partie sur chaque planète, avec sauvegarde et reprise
 ```
