@@ -53,25 +53,31 @@ const SPELL = {
   volcano:   { nom: 'Volcan',        cost: 650, max: 1, range: 13, r: 7 },
   arma:      { nom: 'Armageddon',    cost: 1000, max: 1, range: 16, r: 9 }
 };
-const POPMAX = 100, ALLB = Object.keys(BUILD).filter(k => k !== 'circle'), ALLS = Object.keys(SPELL);
+const POPMAX = 100, ALLB = Object.keys(BUILD).filter(k => k !== 'circle'), ALLS = Object.keys(SPELL), LEARN = ALLS.filter(k => !['hypno', 'rage', 'teleport', 'firestorm', 'angel', 'volcano', 'arma'].includes(k));
 
 /* ---------- Planètes ----------
    isles [x, z, rayon] · paths [ax, az, bx, bz, largeur] · lakes [x, z, rayon] · peaks [x, z, rayon, hauteur]
-   starts : la première place est celle du joueur · totems [x, z, sort offert, nombre de fois] */
+   starts : la première place est celle du joueur · totems [x, z, sort offert, rituels possibles, charges par rituel] */
 const ring = (n, r, f) => [...Array(n)].map((_, i) => f(64 + Math.cos(i / n * 6.2832) * r, 64 + Math.sin(i / n * 6.2832) * r, i));
 const MAPS = [
-  { nom: 'La Clairière', foes: [1], biome: 'prairie', seed: 11, tree: 1, isles: [[42, 64, 25], [82, 64, 25]], peaks: [[62, 48, 9, 2.6]], lakes: [[62, 80, 5]], starts: [[34, 64], [92, 64]], totems: [[64, 64, 'swarm', 2]], packs: [[52, 64, 8]], txt: 'Une seule île, une seule rivale. Idéale pour prendre la main.' },
-  { nom: 'Les Deux Isthmes', foes: [2], biome: 'prairie', seed: 7, tree: 1, isles: [[34, 34, 21], [94, 94, 21], [94, 34, 15], [34, 94, 15]], paths: [[34, 34, 94, 34, 4.6], [94, 94, 94, 34, 4.6]], starts: [[34, 34], [94, 94]], totems: [[96, 32, 'firestorm', 3]], packs: [[34, 94, 9], [39, 89, 8], [28, 97, 8], [89, 30, 5], [98, 39, 5]], txt: 'Deux langues de terre mènent au totem. Une île sauvage attend qui saura la rejoindre.' },
-  { nom: 'L’Archipel', foes: [3], biome: 'tropique', seed: 23, tree: 1.1, isles: [[30, 30, 20], [98, 98, 20], [64, 64, 13], [98, 30, 14], [30, 98, 14], [64, 18, 7], [64, 110, 7]], starts: [[30, 30], [98, 98]], totems: [[64, 64, 'volcano', 2]], packs: [[98, 30, 9], [94, 34, 7], [30, 98, 9], [34, 94, 7], [64, 68, 5]], txt: 'Rien que des îles. Ponts de terre et barques décident de la partie.' },
-  { nom: 'Les Dunes', foes: [1, 2], biome: 'desert', seed: 31, tree: 0.55, isles: [[64, 64, 47]], lakes: [[64, 62, 9], [42, 84, 5], [86, 40, 5]], peaks: [[48, 48, 8, 2.4], [82, 80, 9, 2.6]], starts: [[32, 44], [98, 54], [56, 98]], totems: [[64, 82, 'angel', 1]], packs: [[50, 62, 7], [78, 64, 7], [66, 44, 6]], txt: 'Un vaste continent aride, peu d’arbres. Le bois vaut de l’or.' },
-  { nom: 'Le Croissant de givre', foes: [3, 1], biome: 'neige', seed: 44, tree: 1.2, isles: [[27, 64, 20], [40, 36, 17], [68, 24, 19], [40, 92, 17], [70, 106, 19], [82, 64, 10]], peaks: [[34, 46, 9, 3.4], [34, 82, 9, 3.4]], starts: [[26, 64], [76, 23], [78, 106]], totems: [[84, 64, 'erosion', 2]], packs: [[44, 34, 7], [44, 94, 7], [82, 60, 5]], txt: 'Les cols enneigés allongent la portée des sorts. Tiens les hauteurs.' },
-  { nom: 'La Tourbière', foes: [2, 3], biome: 'automne', seed: 58, tree: 1.3, isles: [[64, 64, 50]], lakes: [[64, 64, 7], [46, 50, 5], [82, 52, 5], [50, 78, 5], [80, 80, 6], [64, 36, 5], [40, 66, 4], [90, 66, 4], [66, 94, 4]], starts: [[34, 32], [98, 36], [64, 106]], totems: [[64, 50, 'swamp', 3]], packs: [[56, 62, 7], [72, 68, 7], [66, 82, 5], [48, 40, 5]], txt: 'Entre les mares, les passages sont étroits. Parfait pour les pièges.' },
-  { nom: 'La Caldeira', foes: [1, 2, 3], biome: 'volcan', seed: 63, tree: 0.8, meteors: 38, isles: [...ring(8, 41, (x, z) => [x, z, 16]), [64, 64, 14]], paths: [[64, 64, 100, 64, 3.6], [64, 64, 28, 64, 3.6]], peaks: [], starts: [[64, 22], [105, 72], [64, 106], [23, 72]], totems: [[64, 64, 'volcano', 3]], packs: [[90, 34, 7], [36, 34, 7], [90, 94, 6], [36, 94, 6]], txt: 'Un anneau de cendres sous une pluie de météores. Au centre, le totem du volcan.' },
-  { nom: 'Le Grand Rond', foes: [1, 2, 3], biome: 'crepuscule', seed: 77, tree: 1, isles: [[32, 32, 22], [96, 32, 22], [96, 96, 22], [32, 96, 22], [64, 64, 12]], paths: [[32, 32, 96, 32, 4.2], [96, 32, 96, 96, 4.2], [96, 96, 32, 96, 4.2], [32, 96, 32, 32, 4.2], [64, 64, 32, 32, 3.2]], starts: [[32, 32], [96, 32], [96, 96], [32, 96]], totems: [[66, 66, 'arma', 1]], packs: [[60, 58, 6], [40, 38, 5], [88, 40, 5], [88, 88, 5], [40, 88, 5]], txt: 'Quatre continents, toutes les magies. La dernière tribu debout hérite du monde.' }
+  { nom: 'La Clairière', foes: [1], biome: 'prairie', seed: 11, tree: 1, isles: [[42, 64, 25], [82, 64, 25]], peaks: [[62, 48, 9, 2.6]], lakes: [[62, 80, 5]], starts: [[34, 64], [92, 64]], totems: [[64, 64, 'lightning', 1, 2]], packs: [[52, 64, 8]], txt: 'Une seule île, une seule rivale. Idéale pour prendre la main.' },
+  { nom: 'Les Deux Isthmes', foes: [2], biome: 'prairie', seed: 7, tree: 1, isles: [[34, 34, 21], [94, 94, 21], [94, 34, 15], [34, 94, 15]], paths: [[34, 34, 94, 34, 4.6], [94, 94, 94, 34, 4.6]], starts: [[34, 34], [94, 94]], totems: [[96, 32, 'quake', 1, 1]], packs: [[34, 94, 9], [39, 89, 8], [28, 97, 8], [89, 30, 5], [98, 39, 5]], txt: 'Deux langues de terre mènent au totem. Une île sauvage attend qui saura la rejoindre.' },
+  { nom: 'L’Archipel', foes: [3], biome: 'tropique', seed: 23, tree: 1.1, isles: [[30, 30, 20], [98, 98, 20], [64, 64, 13], [98, 30, 14], [30, 98, 14], [64, 18, 7], [64, 110, 7]], starts: [[30, 30], [98, 98]], totems: [[64, 64, 'volcano', 1, 1]], packs: [[98, 30, 9], [94, 34, 7], [30, 98, 9], [34, 94, 7], [64, 68, 5]], txt: 'Rien que des îles. Ponts de terre et barques décident de la partie.' },
+  { nom: 'Les Dunes', foes: [1, 2], biome: 'desert', seed: 31, tree: 0.55, isles: [[64, 64, 47]], lakes: [[64, 62, 9], [42, 84, 5], [86, 40, 5]], peaks: [[48, 48, 8, 2.4], [82, 80, 9, 2.6]], starts: [[32, 44], [98, 54], [56, 98]], totems: [[64, 82, 'firestorm', 1, 1]], packs: [[50, 62, 7], [78, 64, 7], [66, 44, 6]], txt: 'Un vaste continent aride, peu d’arbres. Le bois vaut de l’or.' },
+  { nom: 'Le Croissant de givre', foes: [3, 1], biome: 'neige', seed: 44, tree: 1.2, isles: [[27, 64, 20], [40, 36, 17], [68, 24, 19], [40, 92, 17], [70, 106, 19], [82, 64, 10]], peaks: [[34, 46, 9, 3.4], [34, 82, 9, 3.4]], starts: [[26, 64], [76, 23], [78, 106]], totems: [[84, 64, 'teleport', 1, 2]], packs: [[44, 34, 7], [44, 94, 7], [82, 60, 5]], txt: 'Les cols enneigés allongent la portée des sorts. Tiens les hauteurs.' },
+  { nom: 'La Tourbière', foes: [2, 3], biome: 'automne', seed: 58, tree: 1.3, isles: [[64, 64, 50]], lakes: [[64, 64, 7], [46, 50, 5], [82, 52, 5], [50, 78, 5], [80, 80, 6], [64, 36, 5], [40, 66, 4], [90, 66, 4], [66, 94, 4]], starts: [[34, 32], [98, 36], [64, 106]], totems: [[64, 50, 'hypno', 1, 2]], packs: [[56, 62, 7], [72, 68, 7], [66, 82, 5], [48, 40, 5]], txt: 'Entre les mares, les passages sont étroits. Parfait pour les pièges.' },
+  { nom: 'La Caldeira', foes: [1, 2, 3], biome: 'volcan', seed: 63, tree: 0.8, meteors: 38, isles: [...ring(8, 41, (x, z) => [x, z, 16]), [64, 64, 14]], paths: [[64, 64, 100, 64, 3.6], [64, 64, 28, 64, 3.6]], peaks: [], starts: [[64, 22], [105, 72], [64, 106], [23, 72]], totems: [[64, 64, 'volcano', 1, 2]], packs: [[90, 34, 7], [36, 34, 7], [90, 94, 6], [36, 94, 6]], txt: 'Un anneau de cendres sous une pluie de météores. Au centre, le totem du volcan.' },
+  { nom: 'Le Grand Rond', foes: [1, 2, 3], biome: 'crepuscule', seed: 77, tree: 1, isles: [[32, 32, 22], [96, 32, 22], [96, 96, 22], [32, 96, 22], [64, 64, 12]], paths: [[32, 32, 96, 32, 4.2], [96, 32, 96, 96, 4.2], [96, 96, 32, 96, 4.2], [32, 96, 32, 32, 4.2], [64, 64, 32, 32, 3.2]], starts: [[32, 32], [96, 32], [96, 96], [32, 96]], totems: [[66, 66, 'arma', 1, 1]], packs: [[60, 58, 6], [40, 38, 5], [88, 40, 5], [88, 88, 5], [40, 88, 5]], txt: 'Quatre continents, toutes les magies. La dernière tribu debout hérite du monde.' }
 ];
 MAPS.push(
-  { nom: 'Le Continent', size: 256, foes: [1, 2, 3], biome: 'prairie', seed: 91, tree: 2.6, isles: [[128, 128, 90]], lakes: [[128, 100, 12], [92, 140, 9], [166, 134, 10], [128, 164, 9], [100, 82, 7], [158, 178, 7]], peaks: [[98, 112, 14, 3], [160, 100, 14, 3], [140, 146, 13, 2.8], [106, 176, 12, 2.6]], starts: [[66, 76], [190, 76], [186, 186], [68, 182]], totems: [[128, 128, 'firestorm', 3], [128, 62, 'erosion', 2], [128, 196, 'angel', 1]], packs: [[104, 66, 8], [152, 70, 8], [200, 128, 9], [54, 128, 9], [104, 200, 8], [150, 196, 8], [118, 122, 7], [142, 116, 7]], txt: 'Un continent immense. L’espace pour bâtir loin, s’étendre de tour en tour et manœuvrer.' },
-  { nom: 'Les Mille Îles', size: 256, foes: [3, 1, 2], biome: 'tropique', seed: 97, tree: 2.2, isles: [[58, 58, 27], [198, 58, 27], [198, 198, 27], [58, 198, 27], [128, 128, 24], [128, 48, 17], [208, 128, 17], [128, 208, 17], [48, 128, 17], [96, 96, 11], [160, 96, 11], [160, 160, 11], [96, 160, 11], [92, 58, 8], [164, 58, 8], [198, 94, 8], [198, 164, 8], [164, 198, 8], [92, 198, 8], [58, 164, 8], [58, 94, 8]], starts: [[58, 58], [198, 58], [198, 198], [58, 198]], totems: [[128, 128, 'volcano', 2]], packs: [[128, 48, 9], [208, 128, 9], [128, 208, 9], [48, 128, 9], [96, 96, 6], [160, 96, 6], [160, 160, 6], [96, 160, 6], [120, 136, 8]], txt: 'Vingt et une îles sur une mer immense. Ponts, barques et ballons deviennent indispensables.' }
+  { nom: 'Le Continent', size: 256, foes: [1, 2, 3], biome: 'prairie', seed: 91, tree: 2.6, isles: [[128, 128, 90]], lakes: [[128, 100, 12], [92, 140, 9], [166, 134, 10], [128, 164, 9], [100, 82, 7], [158, 178, 7]], peaks: [[98, 112, 14, 3], [160, 100, 14, 3], [140, 146, 13, 2.8], [106, 176, 12, 2.6]], starts: [[66, 76], [190, 76], [186, 186], [68, 182]], totems: [[128, 128, 'hypno', 1, 2], [128, 62, 'firestorm', 1, 2], [128, 196, 'angel', 1, 1]], packs: [[104, 66, 8], [152, 70, 8], [200, 128, 9], [54, 128, 9], [104, 200, 8], [150, 196, 8], [118, 122, 7], [142, 116, 7]], txt: 'Un continent immense. L’espace pour bâtir loin, s’étendre de tour en tour et manœuvrer.' },
+  { nom: 'Les Mille Îles', size: 256, foes: [3, 1, 2], biome: 'tropique', seed: 97, tree: 2.2, isles: [[58, 58, 27], [198, 58, 27], [198, 198, 27], [58, 198, 27], [128, 128, 24], [128, 48, 17], [208, 128, 17], [128, 208, 17], [48, 128, 17], [96, 96, 11], [160, 96, 11], [160, 160, 11], [96, 160, 11], [92, 58, 8], [164, 58, 8], [198, 94, 8], [198, 164, 8], [164, 198, 8], [92, 198, 8], [58, 164, 8], [58, 94, 8]], starts: [[58, 58], [198, 58], [198, 198], [58, 198]], totems: [[128, 128, 'volcano', 1, 1], [96, 96, 'rage', 1, 2]], packs: [[128, 48, 9], [208, 128, 9], [128, 208, 9], [48, 128, 9], [96, 96, 6], [160, 96, 6], [160, 160, 6], [96, 160, 6], [120, 136, 8]], txt: 'Vingt et une îles sur une mer immense. Ponts, barques et ballons deviennent indispensables.' }
+);
+MAPS.push(
+  { nom: 'Le Val aux Gués', foes: [1], biome: 'automne', seed: 103, tree: 1.1, isles: [[44, 64, 27], [86, 64, 26], [65, 64, 22]], starts: [[32, 62], [98, 66]], totems: [[76, 62, 'tornado', 1, 1]], packs: [[52, 64, 8], [44, 40, 6], [80, 86, 7]], txt: 'Une rivière, deux gués. Qui les tient choisit la bataille.' },
+  { nom: 'Les Trois Terrasses', foes: [2], biome: 'prairie', seed: 111, tree: 1.1, isles: [[64, 64, 45]], starts: [[31, 64], [99, 60]], totems: [[65, 64, 'hypno', 1, 1]], packs: [[40, 84, 8], [64, 84, 7], [64, 44, 6]], txt: 'Trois terrasses séparées par deux murailles. On ne passe que par les portes.' },
+  { nom: 'Le Labyrinthe', foes: [1, 3], biome: 'crepuscule', seed: 127, tree: 1.1, isles: [[64, 64, 48]], starts: [[27, 58], [103, 56], [56, 101]], totems: [[78, 72, 'rage', 1, 2]], packs: [[34, 82, 8], [56, 30, 7], [78, 30, 6], [54, 66, 6]], txt: 'Des murs de roche et des brèches étroites. Le chemin le plus court n’est pas le plus sûr.' },
+  { nom: 'La Grande Faille', foes: [1, 3], biome: 'desert', seed: 139, tree: 0.9, isles: [[64, 64, 50]], starts: [[34, 36], [94, 36], [64, 102]], totems: [[90, 84, 'firestorm', 1, 1], [38, 84, 'teleport', 1, 2]], packs: [[50, 28, 7], [28, 52, 7], [40, 92, 7], [66, 78, 7]], txt: 'Une faille coupe le monde en deux. Un seul pont naturel, tout le monde le veut.' }
 );
 /* ---------- Plan de chaque niveau ----------
    k : échelle (1 = monde de 128 cases, au-delà = monde de 256) · steps : statues, de la plus sûre à la plus risquée, réservées au joueur
@@ -90,6 +96,12 @@ const PLAN = [
   { time: '25 min et plus', springs: [[128, 90], [90, 128], [168, 128], [128, 172]], groves: [[84, 98], [176, 98], [172, 160], [88, 164]], aims: [['rush'], ['expand', 'spring'], ['raid', 'spring']], but: 'Étends-toi de tour en tour et tiens les quatre sources du cœur.' },
   { time: '25 min et plus', springs: [[128, 48], [208, 128], [128, 208], [48, 128]], groves: [[96, 96], [160, 160]], aims: [['raid', 'spring'], ['rush'], ['expand', 'spring']], but: 'Chaque île médiane abrite une source. Qui tient la mer tient le mana.' }
 ];
+PLAN.push(
+  { k: 1, time: '10 min', steps: [[42, 46], [40, 82]], springs: [[82, 84]], groves: [[24, 76]], aims: [['raid']], but: 'La rivière te protège : tiens les deux gués, puis traverse en force.' },
+  { k: 1.25, time: '12 min', steps: [[36, 44]], springs: [[65, 90], [65, 38]], groves: [[30, 82]], aims: [['expand', 'spring']], but: 'Trois terrasses, deux murailles. Prends celle du milieu avant les Girolles.' },
+  { k: 1.4, time: '15 min', steps: [[30, 38], [54, 46]], springs: [[56, 62], [78, 40]], groves: [[30, 80]], aims: [['rush'], ['raid', 'hunt']], but: 'Des brèches étroites entre les murs : espionne, leurre, et frappe là où personne ne regarde.' },
+  { k: 1.5, time: '18 min', steps: [[22, 48]], springs: [[44, 52], [84, 52], [64, 80]], groves: [[30, 24]], aims: [['rush', 'feud'], ['turtle', 'spring']], but: 'Un seul pont naturel sur la faille. Le Séisme peut le détruire, le Pont de terre en refaire un.' }
+);
 /* Chaînes de montagnes infranchissables : [ax, az, bx, bz, largeur, hauteur, cols], un col = [position 0 à 1 le long de la chaîne, demi-largeur] */
 const RIDGES = [
   [[64, 40, 64, 92, 5, 6.5, [[0.47, 4.2], [0.2, 2]]]],
@@ -101,7 +113,11 @@ const RIDGES = [
   [45, 135, 225, 315].map(a => { const c = Math.cos(a * Math.PI / 180), q = Math.sin(a * Math.PI / 180); return [64 + c * 25, 64 + q * 25, 64 + c * 60, 64 + q * 60, 4.5, 6.5, [[0.46, 3.2]]]; }),
   [],
   [[128, 86, 128, 34, 7, 8, [[0.46, 4.6]]], [84, 128, 34, 128, 7, 8, [[0.5, 4]]], [174, 128, 224, 128, 7, 8, [[0.5, 4]]], [128, 178, 128, 224, 7, 8, [[0.4, 4.6]]]],
-  []
+  [],
+  [],
+  [[50, 14, 50, 114, 5, 7, [[0.3, 3], [0.72, 2.4]]], [80, 14, 80, 114, 5, 7, [[0.5, 3.2]]]],
+  [[42, 20, 42, 74, 4.6, 7, [[0.42, 2.2]]], [66, 46, 66, 112, 4.6, 7, [[0.36, 2.2]]], [90, 14, 90, 78, 4.6, 7, [[0.62, 2.2]]]],
+  [[64, 12, 64, 52, 5, 7, [[0.55, 3]]]]
 ];
 /* mesas [x, z, rayon, hauteur, rampes en degrés (0 = est, 90 = sud)] : plateaux à falaises, on n'y monte que par les rampes
    rivers [ax, az, bx, bz, demi-largeur, gués] : un gué = [position 0 à 1, demi-largeur]
@@ -116,8 +132,15 @@ const RELIEF = [
   { mesas: [[64, 64, 7.5, 3.2, [0, 180]]], sites: [[90, 32, 'le Col de l’Est'], [38, 32, 'le Col de l’Ouest']] },
   { mesas: [[66, 66, 7, 3, [225]], [47, 24, 5.5, 3, [110]], [24, 47, 5.5, 3, [340]]], sites: [[47, 26, 'le Belvédère de l’Est'], [26, 47, 'le Belvédère du Sud']] },
   { mesas: [[128, 128, 10, 3.2, [0, 90, 180, 270]], [92, 96, 8, 3, [300]], [160, 164, 8, 3, [120]]], rivers: [[128, 100, 92, 140, 2.4, [[0.5, 2.6]]], [128, 100, 166, 134, 2.4, [[0.5, 2.6]]], [92, 140, 128, 164, 2.4, [[0.5, 2.6]]], [166, 134, 128, 164, 2.4, [[0.5, 2.6]]]], sites: [[108, 118, 'le Gué de l’Ouest'], [120, 60, 'le Col du Nord']] },
-  { mesas: [[128, 128, 9, 3.2, [45, 225]], [128, 46, 7, 3, [180]]], sites: [[74, 66, 'la Pointe est']] }
+  { mesas: [[128, 128, 9, 3.2, [45, 225]], [128, 46, 7, 3, [180]]], sites: [[74, 66, 'la Pointe est']] },
+  { mesas: [[40, 82, 6, 2.8, [270]], [86, 44, 6, 3, [90]]], rivers: [[65, 34, 65, 96, 2.2, [[0.27, 2.2], [0.72, 2.2]]]], sites: [[58, 50, 'le Gué du Nord'], [58, 78, 'le Gué du Sud']] },
+  { mesas: [[65, 64, 6.5, 3, [180, 0]]], sites: [[55, 44, 'la Première Porte'], [75, 64, 'la Seconde Porte']] },
+  { mesas: [[78, 72, 6, 3, [90, 270]], [54, 46, 5, 2.6, [90]]], sites: [[38, 43, 'la Brèche'], [38, 78, 'le Grand Détour']] },
+  { mesas: [[90, 84, 6.5, 3, [200]], [38, 84, 6, 3, [340]]], rivers: [[2, 64, 126, 64, 3.4, [[0.5, 2.8]]]], sites: [[59, 34, 'le Col'], [60, 57, 'le Pont naturel']] }
 ];
+/* Ordre de la campagne : les listes ci-dessus sont rangées dans leur ordre d'écriture, on les remet ici dans l'ordre de jeu */
+const ORDER = [0, 10, 1, 11, 2, 3, 12, 4, 5, 13, 6, 8, 7, 9];
+for (const L of [MAPS, PLAN, RIDGES, RELIEF]) { const c = L.slice(); ORDER.forEach((o, i) => { L[i] = c[o]; }); }
 const passes = M => (M.ridges || []).flatMap(([a, b, c, d, , , l]) => l.map(([t]) => ({ x: a + (c - a) * t, z: b + (d - b) * t })));
 const big = new Map();
 function mapOf(i) {
@@ -134,16 +157,22 @@ const STYLE = [
   { first: 1.25, pause: 1.35, army: 11, mana: 0.9, birth: 1, kinds: { warrior: 5, fire: 2, preacher: 3 }, plan: ['hut', 'hut', 'hut', 'temple', 'hut', 'hut', 'war', 'hut', 'tower', 'hut', 'hut', 'fire', 'hut', 'hut', 'tower', 'hut'], extra: ['temple'] },
   { first: 1.05, pause: 0.95, army: 9, mana: 1.5, birth: 1.08, kinds: { warrior: 4, fire: 5, spy: 1.5 }, plan: ['hut', 'hut', 'fire', 'hut', 'war', 'hut', 'spy', 'hut', 'hangar', 'tower', 'hut', 'hut', 'tower', 'hut'], extra: ['fire', 'spy', 'hangar'] }
 ];
-/* Campagne : chaque planète ouvre de nouveaux sorts et bâtiments, qui restent acquis ensuite. */
+/* Campagne : une ou deux nouveautés par planète, acquises ensuite. Comme dans le jeu d'origine, les sorts les plus forts (RARE) ne s'apprennent jamais :
+   ils ne viennent que des totems, une ou deux charges à la fois, pour tout le monde. */
+const RARE = ['hypno', 'rage', 'teleport', 'firestorm', 'angel', 'volcano', 'arma'];
 const UNLOCK = [
-  { s: ['blast', 'convert', 'lightning'], b: ['hut', 'war'] },
-  { s: ['tornado', 'bridge', 'swarm'], b: ['fire', 'tower'] },
-  { s: ['invis', 'ghost', 'flatten'], b: ['temple', 'port'] },
-  { s: ['shield', 'swamp', 'hypno'], b: ['spy'] },
-  { s: ['quake', 'teleport'], b: ['hangar'] },
-  { s: ['erosion', 'rage'], b: [] },
-  { s: ['firestorm', 'volcano'], b: [] },
-  { s: ['angel', 'arma'], b: [] }
+  { s: ['blast', 'convert'], b: ['hut', 'war', 'tower'] },
+  { s: ['lightning', 'swarm'], b: [] },
+  { s: ['bridge'], b: ['fire'] },
+  { s: [], b: ['temple'] },
+  { s: ['tornado'], b: ['port'] },
+  { s: ['flatten', 'invis'], b: [] },
+  { s: ['ghost'], b: ['spy'] },
+  { s: [], b: ['hangar'] },
+  { s: ['shield', 'swamp'], b: [] },
+  { s: ['quake'], b: [] },
+  { s: ['erosion'], b: [] },
+  { s: [], b: [] }, { s: [], b: [] }, { s: [], b: [] }
 ];
 /* Ce que le joueur sait en arrivant sur la planète i ; le reste s'apprend en priant devant les statues. */
 const START = { s: ['blast', 'convert'], b: ['hut'] };
@@ -208,7 +237,7 @@ function shape(M, seed) {
     if (h > 0) for (const [cx, cz, cr, a, l] of M.mesas || []) { // plateau : bord abrupt, sauf face aux rampes
       const dx = wd(cx, x), dz = wd(cz, z), d = Math.hypot(dx, dz) + n2(x, z) * 0.7; if (d > cr + 7) continue; let ramp = 0;
       for (const g of l) { const c = Math.cos(g * Math.PI / 180), q = Math.sin(g * Math.PI / 180), al = dx * c + dz * q, off = Math.abs(dx * q - dz * c); if (al > 0) ramp = Math.max(ramp, 1 - smooth((off - 2) / 1.2)); }
-      const wall = smooth((cr - d) / 1.7 + 0.5), slope = clamp((cr + 5.5 - d) / 6.5, 0, 1), k = Math.max(wall, ramp * slope), flat = Math.min(2.4, h) + a; if (k > 0) h += (Math.max(h, flat) - h) * k * smooth(h / 0.8); }
+      const wall = smooth((cr - d) / 1.7 + 0.5), slope = clamp((cr + 5.5 - d) / 6.5, 0, 1), k = Math.max(wall, ramp * slope), flat = Math.min(2.4, h) + a; if (k > 0) h += (flat - h) * k * smooth(h / 0.8); }
     if (h > 0) for (const [ax, az, bx, bz, w, l] of M.rivers || []) {
       const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), px = wd(ax, x), pz = wd(az, z), t = (px * dx + pz * dz) / (L * L), d = Math.hypot(px - dx * clamp(t, 0, 1), pz - dz * clamp(t, 0, 1)) + n2(x, z) * 0.7; if (d > w + 4) continue;
       let ford = 0; for (const [c, g] of l) ford = Math.max(ford, 1 - smooth((Math.abs(t - c) * L - g) / 1.6)); const bed = -0.9 + ford * 1.35, k = 1 - smooth((d - w) / 3.6); h += (Math.min(h, bed) - h) * k; }
@@ -217,7 +246,7 @@ function shape(M, seed) {
   return { H, R, n2 };
 }
 function newGame(opts) {
-  opts = Object.assign({ map: 1, level: 1, foes: 9, spells: ALLS, builds: ALLB, ease: 0, learn: -1 }, opts);
+  opts = Object.assign({ map: 1, level: 1, foes: 9, spells: LEARN, builds: ALLB, ease: 0, learn: -1 }, opts);
   const M = mapOf(opts.map); setSize(M.size || 128); const who = [0, ...(opts.who || M.foes)], { H, R, n2 } = shape(M, opts.seed), nt = Math.min(M.starts.length, who.length, 1 + opts.foes);
   const g = {
     N, large: !!M.size, popmax: M.size ? 130 : 100, map: opts.map, biome: M.biome, meteors: M.meteors || 0, level: opts.level, demo: !!opts.demo, rand: R, time: 0, nextId: 1, H,
@@ -225,7 +254,7 @@ function newGame(opts) {
     navVer: 0, bVer: 0, bmap: new Int16Array(N * N), navDirty: true, navT: 0, texDirty: true, fields: new Map(), units: [], buildings: [], vehicles: [], trees: [], shots: [], tornados: [], swarms: [], angels: [], jobs: [], omens: [], rings: [], fx: [], buckets: [],
     lavaT: 0, lavaOn: 0, treeT: 0, winner: null, totems: [], springs: [], alertT: -99, builds: opts.builds,
     tribes: M.starts.slice(0, nt).map(([x, z], i) => ({
-      id: i, who: who[i], aims: i ? M.aims[Math.min(M.aims.length - 1, opts.who ? (M.foes.indexOf(who[i]) >= 0 ? M.foes.indexOf(who[i]) : i - 1) : i - 1)] : [], builds: i ? [...new Set([...opts.builds, ...STYLE[who[i]].extra])] : opts.learn < 0 ? [...opts.builds] : [...knownAt(opts.learn).b], ai: i > 0 || !!opts.demo, base: { x, z }, mult: i ? [0.65, 1, 1.25][opts.level] * (1 - opts.ease * 0.25) * STYLE[who[i]].mana : 1, allow: new Set(i || opts.learn < 0 ? opts.spells : knownAt(opts.learn).s),
+      id: i, who: who[i], aims: i ? M.aims[Math.min(M.aims.length - 1, opts.who ? (M.foes.indexOf(who[i]) >= 0 ? M.foes.indexOf(who[i]) : i - 1) : i - 1)] : [], builds: i ? [...new Set([...opts.builds, ...(opts.learn < 0 || opts.learn > 2 ? STYLE[who[i]].extra : [])])] : opts.learn < 0 ? [...opts.builds] : [...knownAt(opts.learn).b], ai: i > 0 || !!opts.demo, base: { x, z }, mult: i ? [0.65, 1, 1.25][opts.level] * (1 - opts.ease * 0.25) * STYLE[who[i]].mana : 1, allow: new Set(i || opts.learn < 0 ? opts.spells : knownAt(opts.learn).s),
       income: 0, shaman: null, respawn: 0, out: false, lost: 0, kills: 0, converted: 0, built: 0, casts: 0, pop: 0, room: 10,
       spells: Object.fromEntries(ALLS.map(k => [k, { n: 0, m: 0, on: true }])),
       brain: { t: 0, nextB: 0, wave: 0, attackAt: [480, 330, 180][opts.level] * STYLE[who[i]].first + opts.ease * 120 + (i > 1 ? (i - 1) * 70 : 0), attacking: false, army: STYLE[who[i]].army + (opts.level > 1 ? 1 : 0), foe: 0 }
@@ -233,7 +262,7 @@ function newGame(opts) {
   };
   for (const t of g.tribes) { t.spells.convert.n = 3; t.spells.blast.n = 2; }
   for (const t of g.tribes) level(g, t.base.x, t.base.z, 8, 2.2, 1, 7);
-  for (const [x, z, gift, left] of M.totems) { level(g, x, z, 2.7, Math.max(1.6, heightAt(g, x, z)), 1, 1.3); g.totems.push({ k: g.totems.length, x, z, gift, left, prog: 0, r: 1.4, by: -1, pray: [] }); }
+  for (const [x, z, gift, left, n] of M.totems) { level(g, x, z, 2.7, Math.max(1.6, heightAt(g, x, z)), 1, 1.3); g.totems.push({ k: g.totems.length, x, z, gift, n: n || 1, left, prog: 0, r: 1.4, by: -1, pray: [] }); }
   for (const t of g.tribes) { const B = t.brain, a = t.aims; if (a.includes('rush')) { B.attackAt *= 0.88; B.army -= 1; } if (a.includes('turtle')) { B.attackAt *= 1.3; B.army += 4; } if (g.N > 128) B.attackAt += 30; }
   updateNav(g);
   /* points d'intérêt : posés sur la terre praticable la plus proche de l'endroit prévu */
@@ -266,8 +295,8 @@ function newGame(opts) {
       if (d0 < Math.max(32, all * 0.48) || dT < 17 || dT > all * 0.75 || g.tribes.some(q => dist(q.base, p) < 17) || g.totems.some(t => t.statue && dist(t, p) < 19) || g.buildings.some(b => b.outpost && dist(b, p) < 24)) continue;
       const q = Math.abs(d0 - all * 0.56) + Math.abs(dT - all * 0.45) * 0.6 + (g.comp[i] === g.comp[cell(T.base)] ? 0 : 14) + (g.comp[i] === g.comp[cell(P)] ? 0 : 6) - (g.springs.some(s => dist(s, p) < 9) ? 7 : 0) - (cols.some(c => { const d = dist(c, p); return d > 5 && d < 10 && d0 > dist(c, P); }) ? 12 : 0) + (M.packs.some(([a, b]) => dist({ x: a, z: b }, p) < 17) ? 5 : 0); if (q < bs && canPlace(g, 'tower', x, z)) { bs = q; best = p; } }
     if (!best) continue; const h = Math.max(0.8, heightAt(g, best.x, best.z)); level(g, best.x, best.z, 2.4, h, 1, 3); g.trees = g.trees.filter(t => dist(t, best) > 2.6);
-    const b = addBuilding(g, T.id, 'tower', best.x, best.z); b.done = b.prep = 1; b.wood = b.need; b.outpost = true; b.max = b.hp = 340; b.home = T.id;
-    const w = addUnit(g, T.id, 'fire', b.x, b.z); set(w, 'man', { b }); w.inB = b; b.inside.push(w); garrison(g, T, b, Math.max(1, [2, 3, 5][opts.level] - (opts.ease ? 1 : 0) + (opts.map > 5 ? 2 : opts.map > 2 ? 1 : 0)));
+    const b = addBuilding(g, T.id, 'tower', best.x, best.z); b.done = b.prep = 1; b.wood = b.need; b.outpost = true; b.max = b.hp = 340; b.home = T.id; T.postAt = { x: b.x, z: b.z };
+    const w = addUnit(g, T.id, 'fire', b.x, b.z); set(w, 'man', { b }); w.inB = b; b.inside.push(w); garrison(g, T, b, Math.max(1, [2, 3, 5][opts.level] - (opts.ease ? 1 : 0) + (opts.map > 8 ? 2 : opts.map > 4 ? 1 : 0)));
   }
   for (const T of g.tribes) if (T.id) T.ease = opts.ease;
   roads(g); g.sites = (M.sites || []).map(([x, z, nom]) => ({ x, z, nom })); updateNav(g);
@@ -403,7 +432,7 @@ function near(g, x, z, r, fn) {
 }
 function foe(g, u, r) { // ennemi visible le plus proche, sans interrompre une conversion en cours
   let best = null, bd = 1e9;
-  near(g, u.x, u.z, r, (o, d) => { if (!foeOf(o, u.t) || o.st === 'listen' || o.y > 3 || o.inv > 0 && d > 1.8 || o.k === 'spy' && o.reveal <= 0 && d > (u.st === 'man' ? 10 : 1.2)) return; if (o.k === 'shaman') d -= 1.5; if (d < bd) { bd = d; best = o; } });
+  near(g, u.x, u.z, r, (o, d) => { if (!foeOf(o, u.t) || o.st === 'listen' || o.y > 3 || o.inv > 0 && d > 1.8 || o.k === 'spy' && o.reveal <= 0 && d > (u.st === 'man' ? 10 : 1.2)) return; if (o.k === 'shaman') d -= 1.5; if (u.k === 'fire' && o.k === 'preacher') d -= 4; if (u.k === 'preacher' && !hears(o)) d += 5; else if (u.k === 'preacher' && o.k === 'fire') d += 3; if (d < bd) { bd = d; best = o; } });
   if (!best && u.k === 'fire') for (const v of g.vehicles) if (v.t !== u.t && v.inside.length) { const d = dist(u, v); if (d < r && d < bd) { bd = d; best = v; } }
   return best;
 }
@@ -446,7 +475,7 @@ function order(g, list, type, o, queue) { // queue : l'ordre s'ajoute à la suit
 const LAND = 9, LANDT = 16;
 const landR = (b, tower) => b.r + (tower ? LANDT : b.type === 'tower' ? LAND + 4 : LAND);
 const inLand = (g, t, x, z, tower) => g.buildings.some(b => b.t === t && b.done >= 1 && !b.razed && dist(b, { x, z }) <= landR(b, tower));
-const crowded = (g, t, x, z) => g.buildings.some(b => b.t === t && b.type === 'tower' && dist(b, { x, z }) < 9); // les tours s'espacent
+const crowded = (g, t, x, z) => g.buildings.some(b => b.t === t && b.type === 'tower' && dist(b, { x, z }) < 4); // juste de quoi circuler entre deux tours
 function canPlace(g, type, x, z, t) {
   if (t != null && !inLand(g, t, x, z, type === 'tower')) return false;
   if (type === 'tower' && t != null && crowded(g, t, x, z)) return false;
@@ -492,12 +521,7 @@ function hurt(g, u, d, by, magic) {
 }
 function alarm(g, p) { if (g.time - g.alertT > 15) { g.alertT = g.time; g.fx.push({ t: 'alert', x: p.x, z: p.z, ui: 1 }); } }
 function fling(g, u, vx, vy, vz) { if (u.inB || u.shield > 0) return; if (u.st === 'cast' || u.st === 'listen') set(u, 'idle'); u.vx = vx; u.vy = vy; u.vz = vz; u.y = Math.max(u.y, 0.05); u.air = true; }
-function capture(g, b, by) { // un avant-poste abattu change de camp au lieu de disparaître
-  const old = b.t; while (b.inside.length) { const u = b.inside[0]; leave(u); set(u, 'idle'); }
-  for (const u of g.units) if (u.post && u.post.b === b) u.post = null;
-  g.tribes[by].took = (g.tribes[by].took || 0) + 1; b.t = by; b.hp = b.max * 0.6; b.burn = 0; b.hitAt = g.time; b.took = g.time; g.bVer++; g.fx.push({ t: 'outpost', x: b.x, z: b.z, tribe: by, old });
-}
-function hurtB(g, b, d, by) { if (b.type === 'circle' || b.took && g.time - b.took < 4) return; if (b.outpost && !b.razed && b.hp <= d && by >= 0 && by !== b.t && by < WILD) return capture(g, b, by); b.hp -= d; b.hitT = 0.2; b.hitAt = g.time; if (b.t === 0 && by > 0) alarm(g, b); }
+function hurtB(g, b, d, by) { if (b.type === 'circle') return; if (b.outpost && b.hp > 0 && b.hp <= d) { g.fx.push({ t: 'outpost', x: b.x, z: b.z, tribe: by, old: b.t }); for (const u of g.units) if (u.post && u.post.b === b) u.post = null; } b.hp -= d; b.hitT = 0.2; b.hitAt = g.time; if (b.t === 0 && by > 0) alarm(g, b); }
 function burn(b, t) { if (b.type !== 'circle' && !b.veh) { b.burn = 7; b.burnBy = t; } }
 function areaHurt(g, x, z, r, dU, dB, by, push) {
   near(g, x, z, r, (u, d) => {
@@ -564,8 +588,7 @@ const CAST = {
 };
 function meteor(g, t, x, z) { g.shots.push({ kind: 'meteor', x: wrap(x), z: wrap(z), y: 22, t, id: g.nextId++ }); }
 const pop = (g, t) => { let n = 0; for (const u of g.units) if (u.t === t && u.hp > 0 && !u.ghost) n++; return n; };
-const POST = 8; // places de logement offertes par un avant-poste
-function housing(g, t) { let n = 10; for (const b of g.buildings) if (b.t === t && b.done >= 1) n += b.type === 'hut' ? HUT.room[b.lvl] : b.outpost ? POST : 0; return n; }
+function housing(g, t) { let n = 10; for (const b of g.buildings) if (b.t === t && b.done >= 1) n += b.type === 'hut' ? HUT.room[b.lvl] : 0; return n; }
 
 /* ---------- Bois et chantiers ---------- */
 const vehiclesOf = (g, b) => g.vehicles.filter(v => v.from === b).length;
@@ -700,7 +723,7 @@ function unitStep(g, u, dt) {
 }
 const TOWER = 13; // portée d'un cracheur posté dans une tour
 const edge = (g, u, T) => clamp((heightAt(g, u.x, u.z) - heightAt(g, T.x, T.z)) * 1.4, -2.5, 5); // tirer de haut en bas porte plus loin, de bas en haut moins loin
-const reachOf = (g, u, T) => (u.k !== 'fire' ? KIND[u.k].reach : u.st === 'man' && u.inB ? TOWER + Math.max(0, edge(g, u, T)) : KIND.fire.reach + edge(g, u, T));
+const reachOf = (g, u, T) => (u.k === 'preacher' && !T.bld && T.t !== u.t && hears(T) ? (T.k === 'fire' ? CLOSE : PREACH) - 0.8 : u.k !== 'fire' ? KIND[u.k].reach : u.st === 'man' && u.inB ? TOWER + Math.max(0, edge(g, u, T)) : KIND.fire.reach + edge(g, u, T));
 function guard(g, u, r) { if (u.think <= 0) { u.think = 0.4; u.tgt = foe(g, u, r); } const T = u.tgt; if (T && T.hp > 0 && T.t !== u.t && dist(u, T) < (u.st === 'man' ? reachOf(g, u, T) : r)) { u.yaw = Math.atan2(wd(u.x, T.x), wd(u.z, T.z)); if (u.cd <= 0) shoot(g, u, T); } }
 function shoot(g, u, T) { u.cd = u.rage > 0 ? 0.8 : 1.5; u.act = true; u.inv = 0; g.shots.push({ kind: 'ball', x: u.x, z: u.z, y: heightAt(g, u.x, u.z) + 0.9 + (u.inB ? 3 : 0), target: T, t: u.t, dmg: u.ghost ? 0 : KIND.fire.dmg * (u.rage > 0 ? 1.5 : 1), id: g.nextId++ }); }
 function fight(g, u, T, dt) {
@@ -715,15 +738,18 @@ function fight(g, u, T, dt) {
   if (u.k === 'spy') u.reveal = 4;
   u.cd = 0.8; if (T.bld) { hurtB(g, T, K.dmg * 1.5 * m, u.t); g.fx.push({ t: 'hit', x: u.x, z: u.z }); } else { if (m) hurt(g, T, K.dmg * m * (0.8 + g.rand() * 0.4), u.t); if (!T.tgt && T.st !== 'cast') T.tgt = u; g.fx.push({ t: 'hit', x: T.x, z: T.z }); }
 }
+/* Les prêcheurs arrêtent l'ennemi à distance : guerriers, fidèles et espions s'assoient et écoutent, cinq par prêcheur, puis changent de camp.
+   Les cracheurs tirent d'un peu plus loin et ne se laissent prendre que de près ; chamanes et prêcheurs sont immunisés. Un coup reçu réveille l'auditeur. */
+const PREACH = 7.5, CLOSE = 2.4, FLOCK = 5, hears = u => u.k !== 'shaman' && u.k !== 'preacher' && u.k !== 'wild';
 function preach(g, dt) {
   for (const u of g.units) if (u.st === 'listen') u.heard = false;
-  for (const p of g.units) if (p.k === 'preacher' && p.hp > 0 && !p.air && p.st !== 'drown' && !p.inB && !p.ghost) { let crowd = 0; near(g, p.x, p.z, 5, u => {
-    if (u.t === p.t || u.t === WILD || u.k === 'shaman' || u.k === 'preacher' || u.immune > 0 || u.ghost || u.air || u.st === 'drown' || u.inB) return;
-    if (u.heard || crowd >= 3) return; crowd++; // trois auditeurs au plus par prêcheur
-    if (u.st !== 'listen') { set(u, 'listen'); u.carry = 0; g.fx.push({ t: 'preach', x: u.x, z: u.z }); }
-    u.heard = true; p.act = true; u.conv += dt / (p.t ? [9, 6.5, 5][g.level] : 5); u.yaw = Math.atan2(wd(u.x, p.x), wd(u.z, p.z));
-    if (u.conv >= 1) { g.tribes[p.t].converted++; u.t = p.t; u.conv = 0; set(u, 'idle'); u.immune = 1; u.hypT = 0; u.q = null; g.fx.push({ t: 'convert', x: u.x, z: u.z, small: 1 }); }
-  }); }
+  for (const p of g.units) if (p.k === 'preacher' && p.hp > 0 && !p.air && p.st !== 'drown' && !p.inB && !p.ghost && !(p.o && p.o.calm)) {
+    const l = []; near(g, p.x, p.z, PREACH, (u, d) => { if (u.t === p.t || u.t === WILD || !hears(u) || u.immune > 0 || u.ghost || u.air || u.st === 'drown' || u.inB || u.heard || u.inv > 0 || u.k === 'fire' && d > CLOSE && u.st !== 'listen') return; l.push([u.st === 'listen' ? d - 20 : d, u]); });
+    l.sort((a, b) => a[0] - b[0]); let shy = 0; for (const [, u] of l.slice(0, FLOCK)) { if (u.k === 'fire' && ++shy > 1) continue; // un seul cracheur à la fois
+      if (u.st !== 'listen') { set(u, 'listen'); u.carry = 0; g.fx.push({ t: 'preach', x: u.x, z: u.z }); }
+      u.heard = true; p.act = true; p.yaw = Math.atan2(wd(p.x, u.x), wd(p.z, u.z)); u.conv += dt / (p.t ? [10, 7, 6][g.level] : 6) * (u.k === 'fire' ? 0.6 : 1); u.yaw = Math.atan2(wd(u.x, p.x), wd(u.z, p.z));
+      if (u.conv >= 1) { g.tribes[p.t].converted++; u.t = p.t; u.conv = 0; set(u, 'idle'); u.immune = 1; u.hypT = 0; u.q = null; u.post = null; u.keep = false; g.fx.push({ t: 'convert', x: u.x, z: u.z, small: 1 }); }
+    } }
   for (const u of g.units) if (u.st === 'listen' && !u.heard) { set(u, 'idle'); u.conv = 0; }
 }
 
@@ -754,12 +780,13 @@ function tribeStep(g, T, dt) {
     else { T.out = true; for (const b of g.buildings) if (b.t === T.id && b.type !== 'circle') b.razed = true; g.fx.push({ t: 'out', tribe: T.id, ui: 1 }); const left = g.tribes.filter(q => !q.out); if (g.winner == null) { if (left.length <= 1) g.winner = left.length ? left[0].id : 1; else if (T.id === 0 && !g.demo) g.winner = 1; } }
   }
 }
+const birthRate = (g, b) => { const T = g.tribes[b.t], n = b.inside.length; return STYLE[T.who].birth * (T.id ? [0.75, 1, 1.12][g.level] : 1) * (n + 1) / (HUT.cap[b.lvl] + 1) / HUT.birth[b.lvl]; }; // naissances par seconde
 function buildingStep(g, b, dt) {
   if (b.hitT > 0) b.hitT -= dt; if (b.burn > 0) { b.burn -= dt; hurtB(g, b, 11 * dt, b.burnBy); if (g.rand() < dt * 5) g.fx.push({ t: 'burn', x: b.x + g.rand() * 2 - 1, z: b.z + g.rand() * 2 - 1, high: 1 }); } if (b.razed) { b.hp -= b.max * dt / 2.5; b.hitT = 0.1; return; } if (b.done < 1) return;
   const n = b.inside.length;
   if (b.type === 'hut') {
     const T = g.tribes[b.t]; // naissance : proportionnelle aux habitants + 1, plus rapide dans une grande hutte
-    if (T.pop < Math.min(T.room, g.popmax)) { b.breed += dt / HUT.birth[b.lvl] * STYLE[T.who].birth * (T.id ? [0.75, 1, 1.12][g.level] : 1) * (n + 1) / (HUT.cap[b.lvl] + 1); if (b.breed >= 1) { b.breed = 0; T.pop++; const p = door(b); addUnit(g, b.t, 'brave', p.x, p.z); g.fx.push({ t: 'born', x: b.x, z: b.z }); } }
+    if (T.pop < Math.min(T.room, g.popmax)) { b.breed += dt * birthRate(g, b); if (b.breed >= 1) { b.breed = 0; T.pop++; const p = door(b); addUnit(g, b.t, 'brave', p.x, p.z); g.fx.push({ t: 'born', x: b.x, z: b.z }); } }
     if (b.lvl < 3) {
       if (b.work) { if (n) { b.work += dt / 10 * (0.6 + n * 0.25); b.inside.forEach(u => { u.act = true; }); if (g.rand() < dt * 2) g.fx.push({ t: 'dust', x: b.x + g.rand() * 3 - 1.5, z: b.z + g.rand() * 3 - 1.5 }); } if (b.work >= 1) { b.lvl++; b.work = 0; b.up = 0; b.max += 130; b.hp = Math.min(b.max, b.hp + 130); g.fx.push({ t: 'built', x: b.x, z: b.z, tribe: b.t, type: 'hut', lvl: b.lvl }); } }
       else if (b.up < 1) { if (n) b.up = Math.min(1, b.up + dt / 38 * (0.7 + 0.3 * n / HUT.cap[b.lvl])); }
@@ -902,6 +929,9 @@ function brain(g, T, dt) {
   // Relève de l'avant-poste
   const op = bl.find(b => b.outpost); if (op && !B.attacking && g.time > (B.nextRelief || 150)) { B.nextRelief = g.time + 70; const n = [2, 3, 5][lv] - mine.filter(u => u.post && u.post.b === op).length; if (n > 0 && troop.length >= 5 + n && g.comp[cell(op)] === C) troop.filter(u => u.st === 'idle' && !u.tgt).slice(0, n).forEach((u, i) => { const a = i * 2.1, p = { x: op.x + Math.cos(a) * 2.6, z: op.z + Math.sin(a) * 2.6 }; order(g, [u], 'move', { x: p.x, z: p.z, post: { x: p.x, z: p.z, b: op } }); }); }
 
+  // Un point important se reprend : la tour abattue est rebâtie dès que la voie est libre
+  if (op) B.opT = g.time; else if (T.postAt && lv && !B.attacking && g.time - (B.opT || 0) > 110 && troop.length >= 8 && spare.length > 4 && g.comp[cell(T.postAt)] === C && force(g, T.postAt, 15, foeU) < 1 && canPlace(g, 'tower', T.postAt.x, T.postAt.z)) { B.opT = g.time; const b = addBuilding(g, T.id, 'tower', T.postAt.x, T.postAt.z); b.outpost = true; b.home = T.id; order(g, spare.slice(0, 3), 'build', { b }); order(g, troop.filter(u => u.st === 'idle').slice(0, 4), 'move', { x: b.x + 2, z: b.z + 2, post: { x: b.x + 2, z: b.z + 2, b } }); }
+
   // Espions et raids en ballon (Cortinaires)
   const raze = u => { const b = g.buildings.filter(b => b.t === E.id && b.type !== 'circle' && b.type !== 'tower' && g.comp[cell(b)] === g.comp[cell(u)]).sort((p, q) => dist(p, u) - dist(q, u))[0]; if (b) order(g, [u], 'attack', { target: b }); return b; };
   if (g.time > B.attackAt * 0.8 || B.wave) for (const u of spies) if (u.st === 'idle' && g.rand() < 0.2) raze(u);
@@ -1030,7 +1060,7 @@ function step(g, dt) {
   for (let i = g.shots.length - 1; i >= 0; i--) { const s = g.shots[i]; let end = false;
     if (s.kind === 'meteor') { s.y -= 20 * dt; if (s.y <= Math.max(0, heightAt(g, s.x, s.z))) { end = true; g.fx.push({ t: 'boom', x: s.x, z: s.z }); areaHurt(g, s.x, s.z, 2.2, 60, 95, s.t, 5); disc(s.x, s.z, 1.5, i => { if (g.H[i] > 0) { g.S[i] = 1; } }); g.texDirty = true; } }
     else { const T = s.target, ty = heightAt(g, T.x, T.z) + (T.y || 0) + 0.6, dx = wd(s.x, T.x), dz = wd(s.z, T.z), dy = ty - s.y, d = Math.hypot(dx, dz, dy), m = 13 * dt;
-      if (d < m + 0.3 || T.hp <= 0) { end = true; g.fx.push({ t: 'burn', x: s.x, z: s.z }); if (T.hp > 0 && T.t !== s.t) { if (T.bld) { hurtB(g, T, s.dmg * 1.3, s.t); if (s.dmg && g.rand() < 0.2) burn(T, s.t); } else { hurt(g, T, s.dmg, s.t); if (!T.inB && !T.air && T.st !== 'drown' && g.rand() < 0.3) fling(g, T, dx / (d || 1) * 3 + g.rand() - 0.5, 3.4, dz / (d || 1) * 3 + g.rand() - 0.5); } } }
+      if (d < m + 0.3 || T.hp <= 0) { end = true; g.fx.push({ t: 'burn', x: s.x, z: s.z }); if (T.hp > 0 && T.t !== s.t) { if (T.bld) { hurtB(g, T, s.dmg * 1.3, s.t); if (s.dmg && g.rand() < 0.2) burn(T, s.t); } else { hurt(g, T, s.dmg * (T.k === 'preacher' ? 1.7 : 1), s.t); if (!T.inB && !T.air && T.st !== 'drown' && g.rand() < 0.3) fling(g, T, dx / (d || 1) * 3 + g.rand() - 0.5, 3.4, dz / (d || 1) * 3 + g.rand() - 0.5); } } }
       else { s.x = wrap(s.x + dx / d * m); s.z = wrap(s.z + dz / d * m); s.y += dy / d * m; } }
     if (end) g.shots.splice(i, 1); }
   for (let i = g.tornados.length - 1; i >= 0; i--) { const t = g.tornados[i]; t.life -= dt; t.a += (g.rand() - 0.5) * 6 * dt; t.x = wrap(t.x + Math.cos(t.a) * 1.1 * dt); t.z = wrap(t.z + Math.sin(t.a) * 1.1 * dt);
@@ -1059,7 +1089,7 @@ function step(g, dt) {
     if (t < 0 || a <= b) { if (t < 0 && T.prog > 0) { T.prog = Math.max(0, T.prog - dt / 90); if (!T.prog) T.cry = null; } continue; }
     if (T.by !== t) { T.by = t; T.prog = 0; T.cry = null; }
     T.prog += Math.min(12, a - b) * dt / RITE; if (T.cry == null && T.prog > 0.015) { T.cry = g.time; g.fx.push({ t: 'rite', tribe: t, x: T.x, z: T.z, gift: T.gift }); }
-    if (T.prog >= 1) { T.prog = 0; T.left--; T.cry = null; g.tribes[t].rites = (g.tribes[t].rites || 0) + 1; g.tribes[t].spells[T.gift].n += T.gift === 'arma' || T.gift === 'angel' || T.gift === 'volcano' ? 1 : 2; for (const u of g.units) if (u.t === t && u.st === 'pray' && u.o.t === T) set(u, 'idle'); g.fx.push({ t: 'totem', x: T.x, z: T.z, tribe: t, gift: T.gift }); } }
+    if (T.prog >= 1) { T.prog = 0; T.left--; T.cry = null; g.tribes[t].rites = (g.tribes[t].rites || 0) + 1; g.tribes[t].spells[T.gift].n += T.n || 1; for (const u of g.units) if (u.t === t && u.st === 'pray' && u.o.t === T) set(u, 'idle'); g.fx.push({ t: 'totem', x: T.x, z: T.z, tribe: t, gift: T.gift }); } }
   // Sol
   g.lavaT += dt; if (g.lavaT > 0.1) { g.lavaT = 0; if (g.lavaOn) lavaStep(g); }
   g.navT += dt; if (g.navT > 0.25) { const e = g.navT; g.navT = 0; if (g.navDirty) updateNav(g); groundCheck(g); let ch = false; for (let i = 0; i < N * N; i++) { if (g.W[i] > 0) { g.W[i] = Math.max(0, g.W[i] - e); ch = ch || !g.W[i]; } if (g.S[i] > 0 && !g.L[i]) { g.S[i] = Math.max(0, g.S[i] - e * 0.012); ch = ch || g.rand() < 0.01; } } if (ch) g.texDirty = true; }
@@ -1077,5 +1107,5 @@ function step(g, dt) {
 }
 
 
-root.Sim = { field, reachable, roads, ramp, TOWER, STEEP, passes, crowded, manned, pending, POST, mapOf, PLAN, SPRING, inLand, landR, knownAt, lessons, save, load, STYLE, WILD, KIND, BUILD, SPELL, VEH, HUT, MAPS, UNLOCK, known, ALLB, ALLS, POPMAX, wrap, wd, dist, heightAt, clamp, terrain, newGame, step, order, place, canPlace, castOrder, castRange, housing, pop, leave, near, sendVehicle, unload, pileNeed, vehiclesOf, door };
+root.Sim = { birthRate, PREACH, field, reachable, roads, ramp, TOWER, STEEP, passes, crowded, manned, pending, ORDER, RARE, LEARN, mapOf, PLAN, SPRING, inLand, landR, knownAt, lessons, save, load, STYLE, WILD, KIND, BUILD, SPELL, VEH, HUT, MAPS, UNLOCK, known, ALLB, ALLS, POPMAX, wrap, wd, dist, heightAt, clamp, terrain, newGame, step, order, place, canPlace, castOrder, castRange, housing, pop, leave, near, sendVehicle, unload, pileNeed, vehiclesOf, door };
 })(typeof window !== 'undefined' ? window : globalThis);

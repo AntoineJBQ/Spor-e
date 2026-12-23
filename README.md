@@ -31,6 +31,9 @@ Dans `sim.js`, en coordonnées d'un monde de 128 cases (agrandies ensuite selon 
 - `RIDGES` : chaînes de montagnes infranchissables et leurs cols.
 - `RELIEF` : plateaux à rampes, rivières à gués, points forts à fortifier.
 
+- `ORDER` : ordre de la campagne (quatorze planètes).
+- `UNLOCK` : une ou deux nouveautés apprises par planète. Les sorts de `RARE` ne s'apprennent jamais, ils viennent des totems.
+
 Les chemins et les avant-postes se placent seuls. L'itinéraire du joueur s'écrit dans `guide.js`. `node tests/itineraires.js` signale toute étape sans lieu ou inaccessible.
 
 ## Tests
