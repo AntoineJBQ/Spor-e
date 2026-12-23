@@ -305,7 +305,7 @@ function draw(game, dt, view) {
   for (let i = slashes.length - 1; i >= 0; i--) { const q = slashes[i]; q.t += dt; const k = q.t / 0.2; if (k > 1) { slashes.splice(i, 1); continue; } const S = (0.9 + k * 0.6) * q.big; put('slash', q.x - Math.sin(q.yaw) * 0.7, q.z - Math.cos(q.yaw) * 0.7, q.y, q.yaw + q.w * (0.7 - k * 1.4), S, 1, S, fade.set('#fff3d0').multiplyScalar(1 - k * k), q.w * 0.25); }
   const wave = (x, z, r, n, col, w = 1) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, y = heightAt(g, X, Z); if (y > -0.2) put('dash', X, Z, y + 0.12, a, r * 6.2832 / n * 0.62, 1, w, col); } };
   for (let i = waves.length - 1; i >= 0; i--) { const q = waves[i]; q.t += dt; const k = q.t / q.d; if (k > 1) { waves.splice(i, 1); continue; } wave(q.x, q.z, q.r * (0.25 + 0.75 * Math.sqrt(k)), q.n, fade.set(q.c), 2.6 * (1 - k)); }
-  for (const u of g.units) if (u.k === 'preacher' && !u.inB && u.hp > 0 && u.preachT != null && g.time - u.preachT < 0.4) { const k = (time * 0.55 + u.id * 0.37) % 1; wave(u.x, u.z, 0.8 + k * (Sim.PREACH - 0.8), 26, fade.set(COL[u.t]).lerp(gold, k < 0.5 ? 0.15 : 0.4), 2.4 * (1 - k * k)); }
+  for (const u of g.units) if (u.k === 'preacher' && (!u.inB || u.st === 'man') && u.hp > 0 && u.preachT != null && g.time - u.preachT < 0.4) { const k = (time * 0.55 + u.id * 0.37) % 1; wave(u.x, u.z, 0.8 + k * (Sim.preachR(g, u) - 0.8), u.inB ? 40 : 26, fade.set(COL[u.t]).lerp(gold, k < 0.5 ? 0.15 : 0.4), 2.4 * (1 - k * k)); }
   for (const c of g.cages || []) { const h = heightAt(g, c.x, c.z); if (!c.free) { put('cage', c.x, c.z, h - 0.05, c.k, 1, 1, 1); if (c.prog > 0) bar(c.x, c.z, h + 2.9, 2.2, c.prog, '#ffe27a'); } }
   if (view.beacon) { const p = view.beacon, h = Math.max(0, heightAt(g, p.x, p.z)); put('arrow', p.x, p.z, h + (p.h || 2.6) + Math.sin(time * 4) * 0.3, time * 1.5, 1, 1, 1); wave(p.x, p.z, 1.2 + (time * 0.9 % 1) * 1.2, 14, fade.set('#ffcb4d'), 1.8 * (1 - time * 0.9 % 1)); }
   if (view.path) for (const p of view.path) put('flag', p.x, p.z, heightAt(g, p.x, p.z), time * 0.5, 0.55, 0.55, 0.55, white);
@@ -328,6 +328,7 @@ function draw(game, dt, view) {
       if (b.t === me && b.type === 'hut' && b.up >= 1 && !b.work && b.lvl < 3) bar(b.x, b.z, h + tall + 0.8, 1.2, b.pile / 3, '#c89a63', 0.12);
       if (b.work) bar(b.x, b.z, h + tall + 1.6, 1.9, b.work, '#ffcb4d');
     }
+    if (view.selG && view.selG.length > 1 && view.selG.includes(b) && view.selB !== b) put('ring', b.x, b.z, h + 0.08, 0, b.r * 2.1, 1, b.r * 2.1, white);
     if (view.selB === b) { put('ring', b.x, b.z, h + 0.08, 0, b.r * 2.1, 1, b.r * 2.1, white); if (b.rally) put('flag', b.rally.x, b.rally.z, heightAt(g, b.rally.x, b.rally.z), time, 1, 1, 1, c); }
   }
   for (const w of g.vehicles) if (w.t === me || Sim.sight(g, w) === 255) { const h = Math.max(0, heightAt(g, w.x, w.z)) + w.y + (w.type === 'boat' ? Math.sin(time * 1.8 + w.id) * 0.06 - 0.12 : Math.sin(time * 1.4 + w.id) * 0.1 * Math.min(1, w.y)); put(w.type, w.x, w.z, h, w.rot, 1, 1, 1, w.hitT > 0 ? hot : colT[w.t], w.type === 'boat' ? Math.sin(time * 1.3 + w.id) * 0.05 : 0); if (view.selV === w) put('ring', w.x, w.z, Math.max(0.05, heightAt(g, w.x, w.z)), 0, 2.6, 1, 2.6, white); if (w.hp < w.max * 0.97) bar(w.x, w.z, h + 4, 1.6, w.hp / w.max, w.t === me ? '#7fe08a' : '#ff6a5e'); }

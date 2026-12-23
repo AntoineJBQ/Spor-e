@@ -471,6 +471,7 @@ function near(g, x, z, r, fn) {
   for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) for (const u of g.buckets[((bz + j) & BK) * (BK + 1) + ((bx + i) & BK)]) { const d = dist(p, u); if (d <= r && u.hp > 0) fn(u, d); }
 }
 function foe(g, u, r) { // ennemi visible le plus proche, sans interrompre une conversion en cours
+  if (g.calm && u.t && !(g.time - (u.hitAt == null ? -99 : u.hitAt) < 3)) return null; // tutoriel : la rivale ne fait que riposter
   let best = null, bd = 1e9;
   const seer = u.k === 'preacher';
   near(g, u.x, u.z, r, (o, d) => { if (!foeOf(o, u.t) || o.st === 'listen' || o.y > 3 || !seer && o.inv > 0 && d > 1.8 || !seer && o.k === 'spy' && o.reveal <= 0 && d > (u.st === 'man' ? 10 : 1.2)) return; if (o.k === 'shaman') d -= 1.5; if (u.k !== 'fire' && o !== u.tgt && o.mob > 1) d += (o.mob - 1) * 1.3; if (u.k === 'fire') d -= (o.k === 'preacher' ? 4 : 0) + (1 - o.hp / KIND[o.k].hp) * 4; // les tirs se concentrent sur les blessés
@@ -478,7 +479,7 @@ function foe(g, u, r) { // ennemi visible le plus proche, sans interrompre une c
   if (!best && u.k === 'fire') for (const v of g.vehicles) if (v.t !== u.t && v.inside.length) { const d = dist(u, v); if (d < r && d < bd) { bd = d; best = v; } }
   return best;
 }
-function foeB(g, u, r) { let best = null, bd = r; for (const b of g.buildings) if (b.t !== u.t && b.type !== 'circle' && !b.razed && b.hp > 0) { const d = dist(u, b) - b.r; if (d < bd) { bd = d; best = b; } } return best; }
+function foeB(g, u, r) { if (g.calm && u.t) return null; let best = null, bd = r; for (const b of g.buildings) if (b.t !== u.t && b.type !== 'circle' && !b.razed && b.hp > 0) { const d = dist(u, b) - b.r; if (d < bd) { bd = d; best = b; } } return best; }
 
 
 /* ---------- Ordres ---------- */
@@ -501,10 +502,10 @@ function formation(g, list, o) { // rangs face à la destination : guerriers dev
   }
   return out;
 }
-const manned = (b, u) => b.inside.some(q => (q.k === 'shaman') === (u.k === 'shaman')); // une tour abrite un cracheur et la chamane
+const manned = (b, u) => b.inside.some(q => (q.k === 'shaman') === (u.k === 'shaman')); // une tour abrite un cracheur ou un prêcheur, et la chamane
 function issue(u, type, o) { if (type === 'man' && manned(o.b, u)) return; leave(u); u.post = o && o.post || null; set(u, type, Object.assign({}, o)); }
 function order(g, list, type, o, queue) { // queue : l'ordre s'ajoute à la suite des précédents
-  list = list.filter(u => u.hp > 0 && u.st !== 'drown' && u.st !== 'listen' && u.st !== 'ride' && u.st !== 'captive' && !(u.ghost && type !== 'move' && type !== 'attack') && !(BRAVE_ONLY[type] && u.k !== 'brave') && !(type === 'man' && u.k !== 'fire' && u.k !== 'shaman'));
+  list = list.filter(u => u.hp > 0 && u.st !== 'drown' && u.st !== 'listen' && u.st !== 'ride' && u.st !== 'captive' && !(u.ghost && type !== 'move' && type !== 'attack') && !(BRAVE_ONLY[type] && u.k !== 'brave') && !(type === 'man' && u.k !== 'fire' && u.k !== 'preacher' && u.k !== 'shaman'));
   const pos = type === 'move' && list.length ? formation(g, list, o) : null;
   for (const u of list) {
     const p = pos ? pos.get(u) : o;
@@ -664,8 +665,24 @@ function ramp(g, b) { // un chantier en pente ne doit jamais isoler le bâtiment
   disc(b.x + c * best.L / 2, b.z + q * best.L / 2, best.L / 2 + 3, (i, d, X, Z) => { const px = X - b.x, pz = Z - b.z, t = px * c + pz * q, off = Math.abs(px * q - pz * c); if (t < r0 - 0.5 || t > best.L + 0.7) return; const w = 1 - smooth((off - 1.3) / 1.6), h = h0 + (best.h - h0) * clamp((t - r0) / (best.L - r0), 0, 1); g.H[i] += (h - g.H[i]) * w; });
   touch(g); updateNav(g); return true;
 }
+/* Répartition : une fois par seconde, chaque tribu déplace ses bâtisseurs du chantier le plus fourni vers le moins fourni.
+   Un ordre donné à la main (o.hand) est respecté : seul le surplus au-delà de cinq part ailleurs. */
+const openSites = (g, t) => g.buildings.filter(b => b.t === t && b.done < 1 && !b.razed && b.hp > 0);
+function share(g, t) {
+  const S = openSites(g, t); if (S.length < 2) return; const W = new Map(S.map(b => [b, []])); for (const u of g.units) if (u.t === t && u.st === 'build' && W.has(u.o.b)) W.get(u.o.b).push(u);
+  for (let k = 0; k < 8; k++) { S.sort((a, b) => W.get(a).length - W.get(b).length); let moved = false;
+    for (const to of S) { const n = W.get(to).length; for (let i = S.length - 1; i >= 0 && !moved; i--) { const from = S[i], l = W.get(from); if (from === to || l.length - n < 2) break;
+        const u = l.filter(u => !u.carry && !u.tree && !u.air && (!u.o.hand || l.length > 5) && g.time - (u.movedT == null ? -9 : u.movedT) > 5 && g.comp[cell(u)] === g.comp[cell(to)] && dist(u, to) < (n ? 34 : 60)).sort((a, b) => dist(a, to) - dist(a, from) * 0.3 - dist(b, to) + dist(b, from) * 0.3)[0];
+        if (u) { const q = u.q; set(u, 'build', { b: to }); u.q = q; u.movedT = g.time; l.splice(l.indexOf(u), 1); W.get(to).push(u); moved = true; } } if (moved) break; }
+    if (!moved) return; }
+}
+/* Chantier terminé : on passe à un chantier que personne ne tient, sinon on s'installe dans la hutte */
+function nextSite(g, u) {
+  if (u.q) u.q = u.q.filter(n => !(n.type === 'build' && (n.o.b.done >= 1 || n.o.b.hp <= 0 || n.o.b.razed || builders(g, n.o.b) > 0))); if (u.q && u.q.length) return null;
+  return openSites(g, u.t).filter(b => !builders(g, b) && g.comp[cell(b)] === g.comp[cell(u)] && dist(u, b) < 40).sort((a, b) => dist(a, u) - dist(b, u))[0];
+}
 function buildStep(g, u, b, dt) {
-  if (b.hp <= 0 || b.done >= 1) { u.carry = 0; set(u, 'idle'); u.idle = 1; if (b.hp > 0 && b.type === 'hut' && !b.razed && !(u.q && u.q.length)) { let n = b.inside.length; for (const q of g.units) if (q.st === 'enter' && q.o.b === b) n++; if (n < HUT.cap[b.lvl]) set(u, 'enter', { b }); } return; } // les bâtisseurs s'installent dans leur hutte
+  if (b.hp <= 0 || b.done >= 1) { u.carry = 0; set(u, 'idle'); u.idle = 1; const next = nextSite(g, u); if (next) { set(u, 'build', { b: next }); return; } if (b.hp > 0 && b.type === 'hut' && !b.razed && !(u.q && u.q.length)) { let n = b.inside.length; for (const q of g.units) if (q.st === 'enter' && q.o.b === b) n++; if (n < HUT.cap[b.lvl]) set(u, 'enter', { b }); } return; } // les bâtisseurs s'installent dans leur hutte
   if (b.prep >= 1 && (u.carry || u.tree || wants(g, b, u) > 0) && !u.carry) { const r = chop(g, u, b, dt); if (r !== 'none') return; }
   const a = u.id * 2.4, k = b.prep < 1 ? b.r * (0.35 + (u.id % 3) * 0.3) : b.r + 0.1, p = u.carry ? door(b) : { x: b.x + Math.cos(a) * k, z: b.z + Math.sin(a) * k }, r = go(g, u, p.x, p.z, 0.6, dt, b);
   if (r === 2) { u.carry = 0; set(u, 'idle'); return; }
@@ -739,7 +756,7 @@ function unitStep(g, u, dt) {
       u.idle += dt;
       if (u.k === 'brave' && !u.ghost && u.idle > 1.2 && u.think < 0.1) {
         let best = null, bd = 34, st = 'build';
-        for (const b of g.buildings) if (b.t === u.t) { const site = b.done < 1, fix = !site && b.hp < b.max * 0.7 && g.time - b.hitAt > 6; if (!site && !fix) continue; const n = builders(g, b), d = dist(u, b) + n * 6; if (n < (site ? 6 : 2) && d < bd && g.comp[cell(b)] === g.comp[c]) { bd = d; best = b; st = site ? 'build' : 'repair'; } }
+        for (const b of g.buildings) if (b.t === u.t) { const site = b.done < 1, fix = !site && b.hp < b.max * 0.7 && g.time - b.hitAt > 6; if (!site && !fix) continue; const n = builders(g, b), d = dist(u, b) + n * 9; if (n < (site ? 6 : 2) && d < bd && g.comp[cell(b)] === g.comp[c]) { bd = d; best = b; st = site ? 'build' : 'repair'; } }
         if (best) { set(u, st, { b: best }); break; }
         if (u.stay > 0) u.stay -= 0.45; else if (u.idle > 4) { bd = 30; for (const b of g.buildings) if (b.t === u.t && b.type === 'hut' && b.done >= 1 && b.inside.length < HUT.cap[b.lvl] && !b.closed) { const d = dist(u, b) + (b.inside.length ? 0 : -4); if (d < bd && g.comp[cell(b)] === g.comp[c]) { bd = d; best = b; } } if (best) set(u, 'enter', { b: best }); }
       }
@@ -802,11 +819,11 @@ function fight(g, u, T, dt) {
 }
 /* Les prêcheurs arrêtent l'ennemi à distance : guerriers, fidèles et espions s'assoient et écoutent, cinq par prêcheur, puis changent de camp.
    Les cracheurs tirent d'un peu plus loin et ne se laissent prendre que de près ; chamanes et prêcheurs sont immunisés. Un coup reçu réveille l'auditeur. */
-const PREACH = 7.5, CLOSE = 2.4, FLOCK = 3, hears = u => u.k !== 'shaman' && u.k !== 'preacher' && u.k !== 'wild';
+const PREACH = 7.5, CLOSE = 2.4, FLOCK = 3, preachR = (g, p) => p.inB ? PREACH + 4.5 + clamp((heightAt(g, p.x, p.z) - 1.2) * 0.8, 0, 3) : PREACH, hears = u => u.k !== 'shaman' && u.k !== 'preacher' && u.k !== 'wild';
 function preach(g, dt) {
   for (const u of g.units) if (u.st === 'listen') u.heard = false;
-  for (const p of g.units) if (p.k === 'preacher' && p.hp > 0 && !p.air && p.st !== 'drown' && !p.inB && !p.ghost && !((p.shock || 0) > g.time) && !(p.o && p.o.calm)) {
-    const l = []; near(g, p.x, p.z, PREACH, (u, d) => { if (u.t === p.t || u.t === WILD || u.st === 'captive' || !hears(u) || u.immune > 0 || u.st !== 'listen' && g.time - (u.brawl == null ? -9 : u.brawl) < 1.6 || u.ghost || u.air || u.st === 'drown' || u.inB || u.heard || u.k === 'fire' && d > CLOSE && u.st !== 'listen') return; l.push([u.st === 'listen' ? d - 20 : d, u]); });
+  for (const p of g.units) if (p.k === 'preacher' && p.hp > 0 && !p.air && p.st !== 'drown' && (!p.inB || p.st === 'man' && !(g.time - (p.inB.hitAt == null ? -9 : p.inB.hitAt) < 1.1)) && !p.ghost && !((p.shock || 0) > g.time) && !(p.o && p.o.calm)) {
+    const l = []; near(g, p.x, p.z, preachR(g, p), (u, d) => { if (u.t === p.t || u.t === WILD || u.st === 'captive' || !hears(u) || u.immune > 0 || u.st !== 'listen' && g.time - (u.brawl == null ? -9 : u.brawl) < 1.6 || u.ghost || u.air || u.st === 'drown' || u.inB || u.heard || u.k === 'fire' && d > CLOSE && u.st !== 'listen') return; l.push([u.st === 'listen' ? d - 20 : d, u]); });
     p.warm = l.length ? (p.warm || 0) + dt : 0; if (p.warm < 0.7) continue; // il lui faut un instant pour prendre la parole
     l.sort((a, b) => a[0] - b[0]); let shy = 0; for (const [, u] of l.slice(0, FLOCK)) { if (u.k === 'fire' && ++shy > 1) continue; // un seul cracheur à la fois
       if (u.st !== 'listen') { set(u, 'listen'); u.carry = 0; u.inv = 0; if (u.k === 'spy') u.reveal = 4; g.fx.push({ t: 'preach', x: u.x, z: u.z }); }
@@ -993,7 +1010,7 @@ function brain(g, T, dt) {
   const spare = braves.filter(u => u.st === 'idle' || u.st === 'in' && u.inB && u.inB.type === 'hut'), aim = k => T.aims.includes(k), c = T.spells;
   if (!g.tribes[B.foe] || g.tribes[B.foe] === T || g.tribes[B.foe].out) { const l = g.tribes.filter(q => q !== T && !q.out); if (!l.length) return; B.foe = l.sort((a, b) => dist(a.base, home) - dist(b.base, home))[0].id; }
   { const h = hated(g, T); if (h != null && !B.attacking) B.foe = h; }
-  const E = g.tribes[B.foe], foeU = u => foeOf(u, T.id) && u.hp > 0 && u.st !== 'listen' && !(u.inv > 0) && !(u.k === 'spy' && u.reveal <= 0);
+  const E = g.tribes[B.foe], foeU = u => foeOf(u, T.id) && u.hp > 0 && !g.calm && u.st !== 'listen' && !(u.inv > 0) && !(u.k === 'spy' && u.reveal <= 0);
 
   const hot0 = B.hot || 0;
 
@@ -1022,7 +1039,7 @@ function brain(g, T, dt) {
     const en = { warrior: 0, fire: 0, preacher: 0 }; for (const u of g.units) if (u.t === E.id && en[u.k] != null) en[u.k]++; const tot = en.warrior + en.fire + en.preacher;
     const kinds = Object.assign({}, Y.kinds); if (lv && tot > 4) { if (en.fire > tot * 0.45) kinds.warrior *= 1.7; if (en.warrior > tot * 0.55) { if (kinds.preacher) kinds.preacher *= 1.8; if (kinds.fire) kinds.fire *= 1.4; } if (en.preacher > tot * 0.3 && kinds.fire) kinds.fire *= 2; }
     const k = b => mine.filter(u => u.k === BUILD[b.type].trains).length / kinds[BUILD[b.type].trains]; camps.sort((a, b) => k(a) - k(b)); if (camps[0].inside.length < 3) order(g, spare.sort((a, b) => dist(a, camps[0]) - dist(b, camps[0])).slice(0, 2), 'train', { b: camps[0] }); }
-  for (const b of bl) if (b.type === 'tower' && b.done >= 1 && !b.inside.some(u => u.k === 'fire') && !mine.some(u => u.st === 'man' && u.o.b === b && u.k === 'fire')) { const f = troop.filter(u => u.k === 'fire' && u.st === 'idle' && !u.tgt && g.comp[cell(u)] === g.comp[cell(b)]).sort((p, q) => dist(p, b) - dist(q, b))[0]; if (f && (dist(f, b) < 30 || g.time > 240)) order(g, [f], 'man', { b }); }
+  for (const b of bl) if (b.type === 'tower' && b.done >= 1 && !b.inside.some(u => u.k !== 'shaman') && !mine.some(u => u.st === 'man' && u.o.b === b && u.k !== 'shaman')) { const f = troop.filter(u => (u.k === 'fire' || u.k === 'preacher' && !b.outpost && (u.id + b.id) % 2) && u.st === 'idle' && !u.tgt && g.comp[cell(u)] === g.comp[cell(b)]).sort((p, q) => dist(p, b) - dist(q, b))[0]; if (f && (dist(f, b) < 30 || g.time > 240)) order(g, [f], 'man', { b }); }
   // Relève de l'avant-poste
   const op = bl.find(b => b.outpost); if (op && !B.attacking && g.time > (B.nextRelief || 150)) { B.nextRelief = g.time + 70; const n = [2, 3, 5][lv] - mine.filter(u => u.post && u.post.b === op).length; if (n > 0 && troop.length >= 5 + n && g.comp[cell(op)] === C) troop.filter(u => u.st === 'idle' && !u.tgt).slice(0, n).forEach((u, i) => { const a = i * 2.1, p = { x: op.x + Math.cos(a) * 2.6, z: op.z + Math.sin(a) * 2.6 }; order(g, [u], 'move', { x: p.x, z: p.z, post: { x: p.x, z: p.z, b: op } }); }); }
 
@@ -1152,6 +1169,7 @@ function step(g, dt) {
   if (g.seen && (g.lookT = (g.lookT || 0) - dt) <= 0) { g.lookT = 0.35; look(g); }
   for (const u of g.units) u.mob = 0; for (const u of g.units) if (u.tgt && !u.tgt.bld && u.k !== 'fire' && u.k !== 'preacher') u.tgt.mob = (u.tgt.mob || 0) + 1;
   for (const T of g.tribes) { tribeStep(g, T, dt); if (T.ai && g.winner == null) brain(g, T, dt); }
+  if ((g.shareT = (g.shareT || 0) - dt) <= 0) { g.shareT = 1; for (const T of g.tribes) if (!T.out) share(g, T.id); }
   for (const b of g.buildings) buildingStep(g, b, dt);
   for (const t of g.totems) t.pray = [];
   for (const v of g.vehicles) vehicleStep(g, v, dt);
@@ -1242,5 +1260,5 @@ function chronicle(g, dt, from) {
 }
 
 
-root.Sim = { FOG, fits, sight, look, SIEGE, drowns, birthRate, PREACH, field, reachable, roads, ramp, TOWER, STEEP, passes, crowded, manned, pending, ORDER, RARE, LEARN, mapOf, PLAN, SPRING, inLand, landR, knownAt, lessons, save, load, STYLE, WILD, KIND, BUILD, SPELL, VEH, HUT, MAPS, UNLOCK, known, ALLB, ALLS, POPMAX, wrap, wd, dist, heightAt, clamp, terrain, newGame, step, order, place, canPlace, castOrder, castRange, housing, pop, leave, near, sendVehicle, unload, pileNeed, vehiclesOf, door };
+root.Sim = { preachR, FOG, fits, sight, look, SIEGE, drowns, birthRate, PREACH, field, reachable, roads, ramp, TOWER, STEEP, passes, crowded, manned, pending, ORDER, RARE, LEARN, mapOf, PLAN, SPRING, inLand, landR, knownAt, lessons, save, load, STYLE, WILD, KIND, BUILD, SPELL, VEH, HUT, MAPS, UNLOCK, known, ALLB, ALLS, POPMAX, wrap, wd, dist, heightAt, clamp, terrain, newGame, step, order, place, canPlace, castOrder, castRange, housing, pop, leave, near, sendVehicle, unload, pileNeed, vehiclesOf, door };
 })(typeof window !== 'undefined' ? window : globalThis);
