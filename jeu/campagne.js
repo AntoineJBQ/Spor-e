@@ -55,5 +55,6 @@ const LINES = [null, {
   dead: ['Tu as frappé une illusion. Presque.', 'Bien visé. Je m’en souviendrai.'], kill: ['Elle parlait trop fort.', 'Oh. Elle était seule ?'],
   other: ['Je l’avais prévenue. Enfin, non.', 'Plus que quelques témoins.'], last: ['Je n’avais pas prévu ça. Bravo.'], yield: ['Je me rends. Vraiment. Cette fois.'], big: ['Il y a plus de mes espions chez toi que tu ne crois.']
 }];
-window.Campagne = { PLANETS, KINDS, state, names, SHAMANS, MIND, LINES, MAX: PLANETS.length * 3 };
+const ROLE = { captives: 'Ses guerrières gardent une partie des enclos.', siege: 'Elle t’assiège, par vagues de plus en plus fortes.' };
+window.Campagne = { ROLE, PLANETS, KINDS, state, names, SHAMANS, MIND, LINES, MAX: PLANETS.length * 3 };
 })();

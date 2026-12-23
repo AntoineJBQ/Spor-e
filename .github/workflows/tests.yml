@@ -10,5 +10,6 @@ jobs:
       - run: for f in jeu/*.js; do node --check "$f"; done
       - run: node tests/lieux.js
       - run: node tests/traversees.js
+      - run: node tests/coherence.js
       - run: node tests/duels.js
       - run: node tests/parties.js 4

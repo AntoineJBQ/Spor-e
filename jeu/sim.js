@@ -136,7 +136,7 @@ const RELIEF = [
   { mesas: [[40, 82, 6, 2.8, [270]], [86, 44, 6, 3, [90]]], rivers: [[65, 34, 65, 96, 2.2, [[0.27, 2.2], [0.72, 2.2]]]], sites: [[58, 50, 'le Gué du Nord'], [58, 78, 'le Gué du Sud']] },
   { mesas: [[65, 64, 6.5, 3, [180, 0]]], sites: [[55, 44, 'la Première Porte'], [75, 64, 'la Seconde Porte']] },
   { mesas: [[78, 72, 6, 3, [90, 270]], [54, 46, 5, 2.6, [90]]], sites: [[38, 43, 'la Brèche'], [38, 78, 'le Grand Détour']] },
-  { mesas: [[90, 84, 6.5, 3, [200]], [38, 84, 6, 3, [340]]], rivers: [[2, 64, 126, 64, 3.4, [[0.5, 2.8]]]], sites: [[59, 34, 'le Col'], [60, 57, 'le Pont naturel']] }
+  { mesas: [[90, 84, 6.5, 3, [200]], [38, 84, 6, 3, [340]]], rivers: [[2, 64, 126, 64, 3.4, [[0.5, 4.8, 3.1]]]], sites: [[59, 34, 'le Col'], [60, 57, 'le Pont naturel']] }
 ];
 /* Ordre de la campagne : les listes ci-dessus sont rangées dans leur ordre d'écriture, on les remet ici dans l'ordre de jeu */
 const ORDER = [0, 10, 1, 11, 2, 3, 12, 4, 5, 13, 6, 8, 7, 9];
@@ -156,6 +156,15 @@ RELIEF[11].mesas = [[66, 186, 9, 3.2, [315]], [92, 96, 8, 3, [300]], [160, 164, 
 MAPS[12].paths.push([64, 64, 96, 32, 3.2], [64, 64, 96, 96, 3.2], [64, 64, 32, 96, 3.2]);
 Object.assign(MAPS[12], { txt: 'Quatre continents, trois routes chacun, et une colline en escalier au milieu. Tout le monde la veut.' }); PLAN[12].but = 'Chaque tribu a trois routes : deux vers ses voisines, une vers la colline centrale et son Armageddon. Garde les trois.';
 RELIEF[12].mesas[0] = [64, 64, 8, 3.4, [45, 135, 225, 315]]; MAPS[12].totems = [[64, 64, 'arma', 1, 1]];
+/* Cohérence : chaque texte dit ce que la carte montre, chaque rivale joue selon son caractère, deux planètes voisines n'ont pas le même décor */
+PLAN[0].aims = [['rush']]; MAPS[2].biome = 'crepuscule';
+PLAN[2].but = 'Apprends le Pont de terre, va chercher les sauvages de l’île d’en face, puis tiens le Belvédère avant de forcer la porte des Girolles.';
+MAPS[3].txt = 'Deux murailles, une porte dans chacune, et les deux sources sur la terrasse du milieu.';
+MAPS[4].txt = 'Un totem de Volcan sur l’île centrale, une source sur deux îles voisines, et une rivale tout au bout.';
+PLAN[8].steps = [PLAN[8].steps[0], [28, 52]];
+MAPS[8].txt = 'Des mares, des gués, et une eau qui ne s’arrêtera pas de monter.';
+MAPS[10].txt = 'Un anneau de cendres sous une pluie de météores. Au centre, le totem du Volcan.'; PLAN[10].but = 'Une source sépare chaque tribu de sa voisine. Au cœur du cratère, le totem du Volcan attend une tribu assez forte pour prier sous les météores.';
+MAPS[13].txt = 'Une quinzaine d’îles sur une mer immense. Ponts, barques et ballons deviennent indispensables.';
 /* Planètes à mission : on n'y gagne pas en éliminant tout le monde (en campagne seulement) */
 Object.assign(PLAN[6], { mission: 'captives', time: '10 à 15 min', cages: [[32, 84, 2], [50, 34, 3], [58, 82, 4], [76, 46, 5]], but: 'Ta tribu est prisonnière, ta chamane est seule. Libère les quatre groupes de captifs : élimine leurs gardes, puis approche-toi.' });
 Object.assign(PLAN[7], { mission: 'siege', time: '12 min', but: 'Deux tribus se liguent contre toi. Tiens douze minutes derrière tes deux cols, et garde au moins une hutte debout.' });
@@ -243,7 +252,7 @@ function terrain(map, seed) {
 }
 function shape(M, seed) {
   const R = rng(seed || M.seed), n1 = noiseLayer(R, 8), n2 = noiseLayer(R, 20), n3 = noiseLayer(R, 44), H = new Float32Array(N * N);
-  const seg = (x, z, [ax, az, bx, bz]) => { const dx = wd(ax, bx), dz = wd(az, bz), px = wd(ax, x), pz = wd(az, z), t = clamp((px * dx + pz * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(px - dx * t, pz - dz * t); };
+  const seg = (x, z, [ax, az, bx, bz]) => { const dx = wd(ax, bx), dz = wd(az, bz), px = wd(ax + dx / 2, x) + dx / 2, pz = wd(az + dz / 2, z) + dz / 2, t = clamp((px * dx + pz * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(px - dx * t, pz - dz * t); };
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
     const p = { x, z }, w = n1(x, z) * 5 + n2(x, z) * 2.5, w2 = n2(x, z) * 3; let f = -9;
     for (const [cx, cz, r] of M.isles) f = Math.max(f, (r - dist(p, { x: cx, z: cz }) + w) / 7);
@@ -253,15 +262,15 @@ function shape(M, seed) {
     if (f > 0.7) h += smooth((f - 0.7) / 1.2) * (Math.max(0, n2(x, z)) * 4.2 + n3(x, z) * 0.5);
     if (f > 0) for (const [cx, cz, r, a] of M.peaks || []) h += a * smooth(1 - dist(p, { x: cx, z: cz }) / r);
     if (h > 0) for (const q of M.ridges || []) { // la chaîne s'efface au niveau des cols
-      const [ax, az, bx, bz, w, a, l] = q, dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), wob = n2(x, z) * 1.1, px = wd(ax, x), pz = wd(az, z), t = (px * dx + pz * dz) / (L * L), d = Math.hypot(px - dx * clamp(t, 0, 1), pz - dz * clamp(t, 0, 1)) + wob * 0.6; if (d > w) continue;
+      const [ax, az, bx, bz, w, a, l] = q, dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), wob = n2(x, z) * 1.1, px = wd(ax + dx / 2, x) + dx / 2, pz = wd(az + dz / 2, z) + dz / 2, t = (px * dx + pz * dz) / (L * L), d = Math.hypot(px - dx * clamp(t, 0, 1), pz - dz * clamp(t, 0, 1)) + wob * 0.6; if (d > w) continue;
       let k = 1; for (const [c, g] of l) k = Math.min(k, smooth((Math.abs(t - c) * L - g) / 2.6)); h += a * smooth(1 - Math.max(0, d) / w) * k * (0.9 + n3(x, z) * 0.15) * smooth(h / 0.7); }
     if (h > 0) for (const [cx, cz, cr, a, l] of M.mesas || []) { // plateau : bord abrupt, sauf face aux rampes
       const dx = wd(cx, x), dz = wd(cz, z), d = Math.hypot(dx, dz) + n2(x, z) * 0.7; if (d > cr + 7) continue; let ramp = 0;
       for (const g of l) { const c = Math.cos(g * Math.PI / 180), q = Math.sin(g * Math.PI / 180), al = dx * c + dz * q, off = Math.abs(dx * q - dz * c); if (al > 0) ramp = Math.max(ramp, 1 - smooth((off - 2) / 1.2)); }
       const wall = smooth((cr - d) / 1.7 + 0.5), slope = clamp((cr + 5.5 - d) / 6.5, 0, 1), k = Math.max(wall, ramp * slope), flat = Math.min(2.4, h) + a; if (k > 0) h += (flat - h) * k * smooth(h / 0.8); }
     if (h > 0) for (const [ax, az, bx, bz, w, l] of M.rivers || []) {
-      const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), px = wd(ax, x), pz = wd(az, z), t = (px * dx + pz * dz) / (L * L), d = Math.hypot(px - dx * clamp(t, 0, 1), pz - dz * clamp(t, 0, 1)) + n2(x, z) * 0.7; if (d > w + 4) continue;
-      let ford = 0; for (const [c, g] of l) ford = Math.max(ford, 1 - smooth((Math.abs(t - c) * L - g) / 1.6)); const bed = -0.9 + ford * 1.35, k = 1 - smooth((d - w) / 3.6); h += (Math.min(h, bed) - h) * k; }
+      const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz), px = wd(ax + dx / 2, x) + dx / 2, pz = wd(az + dz / 2, z) + dz / 2, t = (px * dx + pz * dz) / (L * L), d = Math.hypot(px - dx * clamp(t, 0, 1), pz - dz * clamp(t, 0, 1)) + n2(x, z) * 0.7; if (d > w + 4) continue;
+      let ford = 0, up = 1.35; for (const [c, g, e] of l) { ford = Math.max(ford, 1 - smooth((Math.abs(t - c) * L - g) / 1.6)); up = e || up; } const bed = -0.9 + ford * up, k = 1 - smooth((d - w) / 3.6); h += (Math.min(h, bed) - h) * k; }
     H[I(x, z)] = h;
   }
   return { H, R, n2 };
@@ -333,6 +342,7 @@ function newGame(opts) {
       const R = g.tribes.slice(1).sort((a, b) => dist(a.base, p) - dist(b.base, p))[0], ks = R.who === 3 ? ['warrior', 'fire', 'warrior', 'warrior', 'fire'] : ['warrior', 'warrior', 'warrior', 'fire', 'warrior']; for (let i = 0; i < Math.max(1, n + g.level - 2 - (k < 2 && g.level < 2 ? 1 : 0)); i++) { const a = i * 1.7 + 0.5, u = addUnit(g, R.id, ks[i % 5], p.x + Math.cos(a) * 3.6, p.z + Math.sin(a) * 3.6); u.post = { x: u.x, z: u.z, cage: 1 }; } });
     updateNav(g); for (const t of g.tribes) if (t.id) t.brain.attackAt = Math.max(t.brain.attackAt, [720, 600, 480][g.level]);
   }
+  if (g.mission === 'siege') for (const t of g.tribes) if (t.id) t.builds = t.builds.filter(b => b !== 'hangar'); // on assiège par les cols, pas par les airs
   if (g.mission === 'siege') for (const t of g.tribes) if (t.id) { t.aims = ['rush']; t.brain.attackAt = [230, 190, 160][g.level] + (t.id - 1) * 45; t.brain.foe = 0; }
   if (g.mission === 'siege') { // la tribu est déjà installée : deux huttes, un camp, une tour à chaque col
     const T = g.tribes[0], B = T.base, put = (type, x, z) => { let best = null, bd = 1e9; for (let i = 0; i < 500; i++) { const a = i * 2.4, q = Math.sqrt(i) * 0.6, p = { x: x + Math.cos(a) * q, z: z + Math.sin(a) * q }; if (q < bd && canPlace(g, type, p.x, p.z)) { bd = q; best = p; break; } } if (!best) return; level(g, best.x, best.z, BUILD[type].r + 0.5, heightAt(g, best.x, best.z), 1, 2.2); const b = addBuilding(g, 0, type, best.x, best.z, 0); b.done = b.prep = 1; b.wood = b.need; ramp(g, b); return b; };
@@ -1093,7 +1103,7 @@ function brain(g, T, dt) {
   if (g.mission === 'siege' && !B.attacking && g.time > B.attackAt && hot < 3) { const want = Math.round([4, 6, 8, 10, 13, 16, 19][Math.min(6, B.wave)] * [0.5, 0.65, 0.85][lv]), ks = ['warrior', 'fire', 'warrior', T.who === 2 ? 'preacher' : 'warrior']; for (let i = troop.length; i < want; i++) { const u = addUnit(g, T.id, ks[i % 4], home.x + Math.cos(i) * 3, home.z + Math.sin(i) * 3); troop.push(u); army.push(u); } B.wait = 99; troop.forEach((u, i) => { u.keep = i >= want; }); troop.length = Math.min(troop.length, want); } // renforts du siège
   if (hot >= 4 && threat && threat.t === 0) B.peak = g.time;
   let why = null; const me0 = g.tribes[0];
-  if (lv && !g.calm && !g.mission && !me0.out && !g.demo && !B.attacking && !B.rite && troop.length >= 5 && g.time > (B.moodT || 0) && g.time > 150 && g.comp[cell(me0.base)] === C) {
+  if (lv && !g.calm && (!g.mission || g.mission === 'tide') && !me0.out && !g.demo && !B.attacking && !B.rite && troop.length >= 5 && g.time > (B.moodT || 0) && g.time > 150 && g.comp[cell(me0.base)] === C) {
     if (T.who === 1 && T.grudgeAt && g.time - T.grudgeAt < 90 && hot < 3) why = 'grudge';
     else if (T.who === 2 && B.peak && g.time - B.peak > 4 && g.time - B.peak < 30 && hot < 1) why = 'counter';
     else if (T.who === 3 && hot < 2) { const A = g.units.filter(u => u.t === 0 && u.hp > 0 && u.st !== 'man' && (u.k === 'warrior' || u.k === 'fire' || u.k === 'preacher')); if (A.length >= 6 && A.filter(u => dist(u, me0.base) > 42).length > A.length * 0.65) why = 'far'; }
@@ -1255,7 +1265,7 @@ function missionStep(g, dt) {
     if (g.time > 150) { g.bare = g.buildings.some(b => b.t === 0 && b.type === 'hut' && b.done >= 1 && !b.razed) ? 0 : (g.bare || 0) + dt; if (g.bare > 15) return lose('huts'); }
     if (g.time >= SIEGE) win();
   } else if (g.mission === 'tide') { const M = g.tide; if ((M.t += dt) < 2.5) return; M.t = 0;
-    const goal = M.max * clamp((g.time - M.from) / (M.to - M.from), 0, 1), d = goal - M.now; if (d > 0) { M.now = goal; for (let i = 0; i < N * N; i++) g.H[i] -= d; for (const b of g.buildings) if (b.base != null) b.base -= d; touch(g); }
+    const goal = M.max * clamp((g.time - M.from) / (M.to - M.from), 0, 1), d = goal - M.now; if (d > 0) { M.now = goal; for (let i = 0; i < N * N; i++) g.H[i] -= d; for (const b of g.buildings) if (b.base != null) b.base -= d; g.springs = g.springs.filter(p => heightAt(g, p.x, p.z) > 0.05); for (const t of g.totems) if (t.left && heightAt(g, t.x, t.z) < 0.05) t.left = 0; touch(g); }
     if (g.time > M.to + 5) T.pop >= 15 ? win() : lose('tide'); }
 }
 const SIEGE = 720, drowns = (g, p) => g.tide && heightAt(g, p.x, p.z) < g.tide.max - g.tide.now + 0.25; // cet endroit sera-t-il sous l'eau à la fin ?

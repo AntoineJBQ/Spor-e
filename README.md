@@ -43,6 +43,7 @@ Les chemins et les avant-postes se placent seuls. `node tests/lieux.js` signale 
 ```
 node tests/lieux.js         # statues, totems, sources et points forts sont accessibles
 node tests/traversees.js    # une troupe traverse chaque carte
+node tests/coherence.js     # textes, objectifs et cartes d'accord
 node tests/duels.js         # triangle des unités et armées variées
 node tests/parties.js 5     # cinq minutes de partie sur chaque planète, avec sauvegarde et reprise
 ```
