@@ -829,7 +829,7 @@ function buildingStep(g, b, dt) {
   const n = b.inside.length;
   if (b.type === 'hut') {
     const T = g.tribes[b.t]; // naissance : proportionnelle aux habitants + 1, plus rapide dans une grande hutte
-    if (T.pop < Math.min(T.room, T.id && g.mission === 'captives' ? [30, 38, 50][g.level] : T.id && g.calm ? 26 : g.popmax)) { b.breed += dt * birthRate(g, b); if (b.breed >= 1) { b.breed = 0; T.pop++; const p = door(b); addUnit(g, b.t, 'brave', p.x, p.z); g.fx.push({ t: 'born', x: b.x, z: b.z }); } }
+    if (T.pop < Math.min(T.room, T.id && g.mission === 'captives' ? [30, 38, 50][g.level] : T.id && g.calm ? 22 : g.popmax)) { b.breed += dt * birthRate(g, b); if (b.breed >= 1) { b.breed = 0; T.pop++; const p = door(b); addUnit(g, b.t, 'brave', p.x, p.z); g.fx.push({ t: 'born', x: b.x, z: b.z }); } }
     if (b.lvl < 3) {
       if (b.work) { if (n) { b.work += dt / 10 * (0.6 + n * 0.25); b.inside.forEach(u => { u.act = true; }); if (g.rand() < dt * 2) g.fx.push({ t: 'dust', x: b.x + g.rand() * 3 - 1.5, z: b.z + g.rand() * 3 - 1.5 }); } if (b.work >= 1) { b.lvl++; b.work = 0; b.up = 0; b.max += 130; b.hp = Math.min(b.max, b.hp + 130); g.fx.push({ t: 'built', x: b.x, z: b.z, tribe: b.t, type: 'hut', lvl: b.lvl }); } }
       else if (b.up < 1) { if (n) b.up = Math.min(1, b.up + dt / 38 * (0.7 + 0.3 * n / HUT.cap[b.lvl])); }
@@ -1023,7 +1023,7 @@ function brain(g, T, dt) {
   // Harceler : quelques unités brûlent la hutte la moins défendue
   if (aim('raid') && !B.attacking && g.time > (B.wave ? 0 : B.attackAt * 0.75) && g.time > (B.nextRaid || 0) && troop.length >= 7) { const h = g.buildings.filter(b => b.t === E.id && b.type === 'hut' && g.comp[cell(b)] === C).sort((a, b) => force(g, a, 9, u => u.t === E.id) * 4 - dist(a, E.base) - force(g, b, 9, u => u.t === E.id) * 4 + dist(b, E.base))[0]; if (h) { B.nextRaid = g.time + 80; const l = troop.filter(u => u.st === 'idle' && !u.tgt).slice(0, 4); l.forEach(u => { u.raid = true; }); order(g, l, 'attack', { target: h }); } }
   // Rituel d'un totem : une autre tribu prie, on vient l'interrompre
-  const heard = g.totems.find(t => t.left && !t.statue && t.cry != null && t.by !== T.id && g.comp[cell(t)] === C && !(T.aims.includes('feud') && t.by === 0 && g.time < 420)); B.rite = null;
+  const heard = g.calm ? null : g.totems.find(t => t.left && !t.statue && t.cry != null && t.by !== T.id && g.comp[cell(t)] === C && !(T.aims.includes('feud') && t.by === 0 && g.time < 420)); B.rite = null;
   if (heard && !B.attacking && !(B.hot > 3) && g.time > [240, 150, 90][lv] && g.tribes.filter(q => q.id !== heard.by && q.ai && !q.out).sort((a, b) => dist(a.base, heard) - dist(b.base, heard)).indexOf(T) < [1, 2, 3][lv]) {
     const go1 = troop.filter(u => u.st !== 'pray').sort((a, b) => dist(a, heard) - dist(b, heard)).slice(0, Math.max(4, Math.ceil(troop.length * 0.6))); if (go1.length >= 3 && (!lv || go1.reduce((a, u) => a + worth(u), 0) > force(g, heard, 11, foeU) * 0.8)) { B.rite = heard; order(g, go1.filter(u => u.st === 'idle' && !u.tgt && dist(u, heard) > 4), 'move', { x: heard.x, z: heard.z }); } }
   // Lancer son propre rituel quand l'armée est assez grande
@@ -1174,7 +1174,7 @@ function step(g, dt) {
     let t = -1, a = 0, b = 0; T.pray.forEach((n, i) => { if (n > a) { b = a; a = n; t = i; } else if (n > b) b = n; }); // totem : sort bonus, long rituel que toutes les tribus entendent
     if (t < 0 || a <= b) { if (t < 0 && T.prog > 0) { T.prog = Math.max(0, T.prog - dt / 90); if (!T.prog) T.cry = null; } continue; }
     if (T.by !== t) { T.by = t; T.prog = 0; T.cry = null; }
-    T.prog += Math.min(12, a - b) * dt / RITE; if (T.cry == null && T.prog > 0.015) { T.cry = g.time; g.fx.push({ t: 'rite', tribe: t, x: T.x, z: T.z, gift: T.gift }); }
+    T.prog += Math.min(12, a - b) * dt / RITE * (g.calm ? 4 : 1); if (T.cry == null && T.prog > 0.015) { T.cry = g.time; g.fx.push({ t: 'rite', tribe: t, x: T.x, z: T.z, gift: T.gift }); }
     if (T.prog >= 1) { T.prog = 0; T.left--; T.cry = null; g.tribes[t].rites = (g.tribes[t].rites || 0) + 1; g.tribes[t].spells[T.gift].n += T.n || 1; for (const u of g.units) if (u.t === t && u.st === 'pray' && u.o.t === T) set(u, 'idle'); g.fx.push({ t: 'totem', x: T.x, z: T.z, tribe: t, gift: T.gift }); } }
   // Sol
   g.lavaT += dt; if (g.lavaT > 0.1) { g.lavaT = 0; if (g.lavaOn) lavaStep(g); }
