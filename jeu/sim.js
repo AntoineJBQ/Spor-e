@@ -315,7 +315,7 @@ function newGame(opts) {
   if (opts.posts !== false) for (const T of g.tribes.slice(1)) {
     const cols = passes(M), P = g.tribes[0].base, all = dist(T.base, P); let best = null, bs = 1e9;
     for (let z = 0; z < N; z += 2) for (let x = 0; x < N; x += 2) { const p = { x, z }, i = I(x, z); if (!g.walk[i] || H[i] < 0.6 || H[i] > 5) continue; const d0 = dist(p, P), dT = dist(p, T.base);
-      if (d0 < Math.max(32, all * 0.48) || dT < 17 || dT > all * 0.75 || g.tribes.some(q => dist(q.base, p) < 17) || g.totems.some(t => t.statue && dist(t, p) < 19) || g.buildings.some(b => b.outpost && dist(b, p) < 24)) continue;
+      if (d0 < Math.max(32, all * 0.48) || dT < 17 || dT > all * 0.75 || g.tribes.some(q => dist(q.base, p) < (q === T ? 17 : 30)) || g.totems.some(t => t.statue && dist(t, p) < 19) || g.buildings.some(b => b.outpost && dist(b, p) < 24)) continue;
       const q = Math.abs(d0 - all * 0.56) + Math.abs(dT - all * 0.45) * 0.6 + (g.comp[i] === g.comp[cell(T.base)] ? 0 : 14) + (g.comp[i] === g.comp[cell(P)] ? 0 : 6) - (g.springs.some(s => dist(s, p) < 9) ? 7 : 0) - (cols.some(c => { const d = dist(c, p); return d > 5 && d < 10 && d0 > dist(c, P); }) ? 12 : 0) + (M.packs.some(([a, b]) => dist({ x: a, z: b }, p) < 17) ? 5 : 0); if (q < bs && canPlace(g, 'tower', x, z)) { bs = q; best = p; } }
     if (!best) continue; const h = Math.max(0.8, heightAt(g, best.x, best.z)); level(g, best.x, best.z, 2.4, h, 1, 3); g.trees = g.trees.filter(t => dist(t, best) > 2.6);
     const b = addBuilding(g, T.id, 'tower', best.x, best.z); b.done = b.prep = 1; b.wood = b.need; b.outpost = true; b.max = b.hp = 340; b.home = T.id; T.postAt = { x: b.x, z: b.z };
