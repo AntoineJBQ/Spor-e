@@ -81,6 +81,7 @@ const SHAPES = {
   autumn: () => [[cyl(0.1, 0.17, 1, 5), '#4f3526', 0, 0, 0.5], [ball(0.75), '#d9742e', 0, 0, 1.45], [ball(0.5), '#e8a23a', 0, 0.4, 1.75, 0.2], [ball(0.45), '#c4532a', 0, -0.38, 1.7, -0.2]],
   burnt: () => [[cyl(0.08, 0.2, 1.7, 5), '#2c2226', 0, 0, 0.85], [cyl(0.04, 0.08, 0.8, 4), '#2c2226', 0, 0.28, 1.2, 0, [1, 1, 1], 0, -0.8], [cyl(0.04, 0.08, 0.7, 4), '#2c2226', 0, -0.24, 1.45, 0, [1, 1, 1], 0, 0.8], [ball(0.14), '#ff7a1a', 0, 0.56, 1.5], [ball(0.12), '#ffb52e', 0, -0.5, 1.72], [ball(0.12), '#ff7a1a', 0, 0, 1.75]],
   giant: () => [[cyl(0.16, 0.26, 1.7, 7), '#e8d6ee', 0, 0, 0.85], [dome(0.85, 8), '#4fc3b0', 0, 0, 1.6, 0, [1, 0.7, 1]], [cyl(0.83, 0.5, 0.1, 8), '#c9b0dc', 0, 0, 1.58], [ball(0.1), '#eafff8', 0, 0.4, 2.05, 0.3], [ball(0.1), '#eafff8', 0, -0.35, 2.05, 0.35], [ball(0.1), '#eafff8', 0, 0, 2.05, -0.5]],
+  tiny: () => [[cyl(0.07, 0.1, 0.35, 5), CREAM, 0, 0, 0.17], [dome(0.22, 7), '#d9b45a', 0, 0, 0.32]],
   statue: () => [[cyl(1.2, 1.5, 0.35, 8), '#cfc4b4', 0, 0, 0.17], [cyl(0.5, 0.75, 2, 8), '#e3d9c9', 0, 0, 1.3], [dome(1.25, 9), '#d9b45a', 0, 0, 2.2, 0, [1, 0.8, 1]], [cyl(1.23, 0.7, 0.12, 9), '#e3d9c9', 0, 0, 2.18], ...[0, 1, 2, 3, 4].map(i => [ball(0.13), '#8ff0dc', 0, Math.cos(i * 1.257) * 1.35, 0.5, Math.sin(i * 1.257) * 1.35]), [ball(0.09), '#1c1210', 0, -0.17, 1.7, 0.52], [ball(0.09), '#1c1210', 0, 0.17, 1.7, 0.52], [ball(0.24), '#8ff0dc', 0, 0, 3.5]],
   log: () => [[cyl(0.09, 0.09, 0.7, 5), WOOD, 0, 0, 0, 0, [1, 1, 1], 0, 1.57]]
 };
@@ -92,7 +93,7 @@ vec3 sph(vec2 l, float h){ float d=length(l), t=d/uR, r=uR+h; float k=d>1e-4?sin
 function patch(mat, vert, frag, extra) {
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, uni); s.vertexShader = SPH + s.vertexShader.replace('#include <begin_vertex>', `vLoc=position.xz-uFrac; ivec2 ic=(ivec2(position.xz)+uBase)&127; vMap=vec2(ivec2(position.xz)+uBase); vD=texelFetch(uMap,ic,0); ${vert} vW=transformed;`);
-    s.fragmentShader = `uniform sampler2D uTer; uniform float uTerOn; uniform float uTime; uniform float uR; uniform vec3 uP[8]; uniform vec4 uCur; uniform vec3 uCurCol; uniform vec4 uRange; varying vec4 vD; varying vec2 vLoc; varying vec2 vMap; varying vec3 vW;
+    s.fragmentShader = `uniform sampler2D uTer; uniform float uTerOn; uniform float uTime; uniform float uR; uniform vec3 uP[8]; uniform vec4 uCur; uniform vec3 uCurCol; uniform vec4 uRange; uniform vec4 uOm[5]; varying vec4 vD; varying vec2 vLoc; varying vec2 vMap; varying vec3 vW;
     float hs(vec2 p){ p=mod(p,128.); return fract(sin(dot(p,vec2(12.98,78.23)))*43758.54); }
     ` + s.fragmentShader.replace('#include <color_fragment>', frag).replace('#include <emissivemap_fragment>', extra || '');
   };
@@ -109,7 +110,7 @@ function init(canvas) {
 
   data = new Float32Array(N * N * 4); tex = new T3.DataTexture(data, N, N, T3.RGBAFormat, T3.FloatType);
   terr = new Uint8Array(N * N); terrTex = new T3.DataTexture(terr, N, N, T3.RedFormat, T3.UnsignedByteType); terrTex.unpackAlignment = 1; terrTex.minFilter = terrTex.magFilter = T3.LinearFilter; terrTex.wrapS = terrTex.wrapT = T3.RepeatWrapping;
-  uni = { uTer: { value: terrTex }, uTerOn: { value: 0 }, uMap: { value: tex }, uBase: { value: new Int32Array([0, 0]) }, uFrac: { value: new T3.Vector2() }, uTime: { value: 0 }, uR: { value: 40 }, uP: { value: BIOME.prairie.p.map(rgb) }, uCur: { value: new T3.Vector4(0, 0, 0, 0) }, uCurCol: { value: new T3.Color('#fff') }, uRange: { value: new T3.Vector4(0, 0, 0, 0) } };
+  uni = { uTer: { value: terrTex }, uTerOn: { value: 0 }, uMap: { value: tex }, uBase: { value: new Int32Array([0, 0]) }, uFrac: { value: new T3.Vector2() }, uTime: { value: 0 }, uR: { value: 40 }, uP: { value: BIOME.prairie.p.map(rgb) }, uCur: { value: new T3.Vector4(0, 0, 0, 0) }, uCurCol: { value: new T3.Color('#fff') }, uRange: { value: new T3.Vector4(0, 0, 0, 0) }, uOm: { value: [0, 1, 2, 3, 4].map(() => new T3.Vector4()) } };
   const M = 129, P = new Float32Array(M * M * 3), Nn = new Float32Array(M * M * 3), ix = [];
   for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const k = (j * M + i) * 3; P[k] = i - 64; P[k + 2] = j - 64; Nn[k + 1] = 1; if (i < 128 && j < 128) { const a = j * M + i; ix.push(a, a + M, a + 1, a + 1, a + M, a + M + 1); } }
   const geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.BufferAttribute(P, 3)); geo.setAttribute('normal', new T3.BufferAttribute(Nn, 3)); geo.setIndex(ix);
@@ -125,6 +126,7 @@ function init(canvas) {
     float lv=smoothstep(.05,.45,vD.g); totalEmissiveRadiance+=lv*mix(vec3(1.4,.22,.02),vec3(2.2,1.1,.15),smoothstep(.3,1.4,vD.g)+.25*sin(uTime*3.+vMap.x*2.+vMap.y));
     if(uTerOn>0.){ float q=texture2D(uTer,(vMap+.5)/128.).r; diffuseColor.rgb*=mix(.34,1.,smoothstep(.35,.65,q)); totalEmissiveRadiance+=vec3(.55,.9,.8)*smoothstep(.2,0.,abs(q-.5))*.5; }
     if(uCur.w>0.){ float d=length(vLoc-uCur.xy); float a=smoothstep(.16,.04,abs(d-uCur.z))+.13*step(d,uCur.z); diffuseColor.rgb=mix(diffuseColor.rgb,uCurCol,min(1.,a)); totalEmissiveRadiance+=uCurCol*a*.45; }
+    for(int i=0;i<5;i++) if(uOm[i].w>0.){ float d=length(vLoc-uOm[i].xy)/uOm[i].z; float k=step(d,1.)*(.22+.5*step(d,uOm[i].w))+smoothstep(.09,.02,abs(d-1.))*(.7+.3*sin(uTime*22.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.12,.06),min(1.,k)); totalEmissiveRadiance+=vec3(1.1,.12,.05)*k*.7; }
     if(uRange.w>0.){ float d=length(vLoc-uRange.xy); float a=smoothstep(.14,.03,abs(d-uRange.z)); totalEmissiveRadiance+=vec3(.55,.9,.8)*a*.8; }`);
   terrain = new T3.Mesh(geo, mt); terrain.frustumCulled = false; terrain.receiveShadow = true; scene.add(terrain);
   const mw = new T3.MeshPhongMaterial({ flatShading: true, transparent: true, shininess: 24, specular: '#1d3838', depthWrite: false });
@@ -140,7 +142,7 @@ function init(canvas) {
   im.onBeforeCompile = s => { s.vertexShader = 'attribute float tint;\n' + s.vertexShader.replace('#include <color_vertex>', 'vColor=color;\n#ifdef USE_INSTANCING_COLOR\nvColor*=mix(vec3(1.),instanceColor,tint);\n#endif'); };
   const mk = (name, max) => { const m = new T3.InstancedMesh(merge(SHAPES[name]()), im, max); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.setColorAt(0, new T3.Color('#fff')); m.count = 0; scene.add(m); inst[name] = m; };
   for (const k of ['brave', 'warrior', 'fire', 'preacher', 'spy', 'wild']) mk(k, k === 'spy' ? 90 : 300);
-  mk('shaman', 8); for (const k of ['hut1', 'hut2', 'hut3', 'war', 'pit', 'temple', 'tower', 'circle', 'spyhut', 'port', 'hangar', 'stakes', 'frame', 'boat', 'balloon', 'flag']) mk(k, 60); mk('angel', 6); mk('totem', 4); mk('statue', 6); for (const k of TREES) mk(k, 420); mk('log', 400); mk('tuft', 420); mk('stone', 120); inst.tuft.castShadow = false;
+  mk('shaman', 8); for (const k of ['hut1', 'hut2', 'hut3', 'war', 'pit', 'temple', 'tower', 'circle', 'spyhut', 'port', 'hangar', 'stakes', 'frame', 'boat', 'balloon', 'flag']) mk(k, 60); mk('angel', 6); mk('totem', 4); mk('statue', 6); mk('tiny', 80); for (const k of TREES) mk(k, 420); mk('log', 400); mk('tuft', 420); mk('stone', 120); inst.tuft.castShadow = false;
   const bub = new T3.InstancedMesh(new T3.IcosahedronGeometry(0.85, 1), new T3.MeshLambertMaterial({ color: '#9fe8ff', transparent: true, opacity: 0.35, depthWrite: false, emissive: '#2a6a80' }), 120); bub.frustumCulled = false; scene.add(bub); inst.bubble = bub;
   for (const k of ['barA', 'barB']) { const m = new T3.InstancedMesh(new T3.PlaneGeometry(1, 1).translate(0.5, 0, 0), new T3.MeshBasicMaterial({ depthTest: false, transparent: true }), 260); m.renderOrder = k === 'barA' ? 8 : 9; m.frustumCulled = false; m.setColorAt(0, new T3.Color('#fff')); scene.add(m); inst[k] = m; }
   for (const k in BSHAPE) { const m = new T3.Mesh(inst[BSHAPE[k]].geometry, new T3.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false })); m.visible = false; m.matrixAutoUpdate = false; m.frustumCulled = false; scene.add(m); ghosts[k] = m; }
@@ -180,6 +182,8 @@ function fx(e) {
     case 'swamp': puff(30, e.x, e.z, h, ['#8a9a3a', '#7b4a86'], { s: 4, up: 3 }); break;
     case 'bubble': puff(3, e.x, e.z, h, ['#9db04a', '#7b4a86'], { s: 0.6, up: 2, g: 1 }); break;
     case 'hit': puff(5, e.x, e.z, h + 0.8, ['#fff3d0', '#ffcb4d'], { s: 3, up: 3, life: 0.32, sz: 0.9 }); break;
+    case 'surrender': puff(90, e.x, e.z, h + 1, ['#fff', COL[e.to]], { s: 5, up: 8, sz: 1.5, life: 1.5, g: 3 }); break;
+    case 'robbed': puff(60, e.x, e.z, h + 3, [COL[e.tribe], '#fff'], { s: 4, up: 7, sz: 1.4 }); break;
     case 'learn': puff(110, e.x, e.z, h + 2.5, ['#ffe27a', '#8ff0dc', '#fff'], { s: 5, up: 9, sz: 1.7, life: 1.6, g: 3 }); break;
     case 'leaf': break;
     case 'wood': puff(5, e.x, e.z, h + 0.5, ['#8a5a35', '#c89a63'], { s: 2.5, up: 4 }); break;
@@ -216,6 +220,7 @@ function draw(game, dt, view) {
   const zr = Sim.clamp((cam.dist - 22) / 55, 0, 1); R = 74 - 34 * zr * zr * (3 - 2 * zr); uni.uR.value = R; atmo.position.y = -R; atmo.scale.setScalar(R / 40);
   const c = view.cursor; uni.uCur.value.set(c ? wd(cam.x, c.x) : 0, c ? wd(cam.z, c.z) : 0, c ? c.r : 0, c ? 1 : 0); if (c) uni.uCurCol.value.set(c.col);
   uni.uTerOn.value = view.land ? 1 : 0; if (view.land && (landT -= dt) <= 0) { landT = 0.4; terr.fill(0); for (const b of g.buildings) if (b.t === me0(view) && b.done >= 1 && !b.razed) { const q = Sim.landR(b, view.land === 'tower'), k = Math.ceil(q); for (let j = -k; j <= k; j++) for (let i = -k; i <= k; i++) { const d = Math.hypot(i, j); if (d < q + 0.5) { const n = (((Math.round(b.z) + j) & 127) << 7) | ((Math.round(b.x) + i) & 127); terr[n] = Math.max(terr[n], Math.min(255, (q + 0.5 - d) * 255)); } } } terrTex.needsUpdate = true; } else if (!view.land) landT = 0;
+  uni.uOm.value.forEach((q, i) => { const o = g.omens[i]; q.set(o ? wd(cam.x, o.x) : 0, o ? wd(cam.z, o.z) : 0, o ? Math.max(1.8, Sim.SPELL[o.spell].r) : 1, o ? Math.max(0.02, 1 - o.left / o.d) : 0); });
   const r = view.range; uni.uRange.value.set(r ? wd(cam.x, r.x) : 0, r ? wd(cam.z, r.z) : 0, r ? r.r : 0, r ? 1 : 0);
 
   for (const k in inst) inst[k].count = 0; camR.set(1, 0, 0).applyQuaternion(camera.quaternion);
@@ -259,7 +264,8 @@ function draw(game, dt, view) {
   }
   for (const w of g.vehicles) { const h = Math.max(0, heightAt(g, w.x, w.z)) + w.y + (w.type === 'boat' ? Math.sin(time * 1.8 + w.id) * 0.06 - 0.12 : Math.sin(time * 1.4 + w.id) * 0.1 * Math.min(1, w.y)); put(w.type, w.x, w.z, h, w.rot, 1, 1, 1, w.hitT > 0 ? hot : colT[w.t], w.type === 'boat' ? Math.sin(time * 1.3 + w.id) * 0.05 : 0); if (view.selV === w) put('ring', w.x, w.z, Math.max(0.05, heightAt(g, w.x, w.z)), 0, 2.6, 1, 2.6, white); if (w.hp < w.max * 0.97) bar(w.x, w.z, h + 4, 1.6, w.hp / w.max, w.t === me ? '#7fe08a' : '#ff6a5e'); }
   for (const a of g.angels) put('angel', a.x, a.z, a.y + Math.sin(time * 5) * 0.25, a.yaw, 1.15, 1.15, 1.15, colT[a.t], 0.25);
-  for (const T of g.totems) { put(T.statue ? 'statue' : 'totem', T.x, T.z, heightAt(g, T.x, T.z), 0.4, 1.1, T.left ? 1.1 : 0.7, 1.1); if (T.statue && T.left && Math.random() < dt * 6) puff(1, T.x, T.z, heightAt(g, T.x, T.z) + 3.6, '#8ff0dc', { s: 0.6, up: 1.2, g: -0.5, life: 1.3, sz: 0.8 }); if (T.prog > 0 && T.left) bar(T.x, T.z, heightAt(g, T.x, T.z) + 5.2, 2.4, T.prog, COL[T.by]); }
+  for (const T of g.totems) { put(T.statue ? 'statue' : 'totem', T.x + (T.sink ? Math.sin(time * 40) * 0.05 : 0), T.z, heightAt(g, T.x, T.z) - (T.sink || 0) * 4.6, 0.4 + (T.sink || 0) * 2, 1.1, T.left || T.statue ? 1.1 : 0.7, 1.1); if (T.sink && Math.random() < dt * 20) puff(1, T.x + Math.random() * 2 - 1, T.z + Math.random() * 2 - 1, heightAt(g, T.x, T.z), ['#c9ab84', '#ffe27a'], { s: 1.5, up: 3, sz: 1.3 }); if (T.disputed && T.left) put('flag', T.x + 1.9, T.z + 0.6, heightAt(g, T.x + 1.9, T.z + 0.6), Math.sin(time) * 0.3, 1.4, 1.4, 1.4, colT[T.rival]); if (T.statue && T.left && Math.random() < dt * 6) puff(1, T.x, T.z, heightAt(g, T.x, T.z) + 3.6, '#8ff0dc', { s: 0.6, up: 1.2, g: -0.5, life: 1.3, sz: 0.8 }); if (T.prog > 0 && T.left) bar(T.x, T.z, heightAt(g, T.x, T.z) + 5.2, 2.4, T.prog, COL[T.by]); }
+  for (const q of g.rings) for (let i = 0; i < 8; i++) { const a = i * 0.785, X = q.x + Math.cos(a) * 1.3, Z = q.z + Math.sin(a) * 1.3; put('tiny', X, Z, heightAt(g, X, Z), a, 1, 0.8 + (i % 3) * 0.2, 1); }
   for (const t of g.trees) if (Math.hypot(wd(cam.x, t.x), wd(cam.z, t.z)) < 66) { const s = 0.45 + Math.min(4, t.size) * 0.17; put(bio.tree, t.x, t.z, heightAt(g, t.x, t.z) - 0.05, t.rot, s, s * (1 + Math.sin(time + t.id) * 0.015), s); }
   if (quality && cam.dist < 62) for (const d of decor) if (Math.hypot(wd(cam.x, d.x), wd(cam.z, d.z)) < 44) { const i = ((Math.round(d.z) & 127) << 7) | (Math.round(d.x) & 127); if (g.H[i] > 0.4 && g.S[i] < 0.2 && g.W[i] <= 0) put(d.st ? 'stone' : 'tuft', d.x, d.z, heightAt(g, d.x, d.z), d.r, d.s, d.s, d.s, d.c); }
   if (quality && parts.length < 500 && Math.random() < dt * 24) { const a = bio.air[1], up = a === 'ember' ? 1.5 : a === 'pollen' ? 0.4 : -1.4, r = Math.min(40, cam.dist); parts.push({ x: cam.x + (Math.random() - 0.5) * r * 1.6, z: cam.z + (Math.random() - 0.5) * r * 1.6, y: cam.h + (up > 0 ? Math.random() * 4 : 6 + Math.random() * 6), vx: a === 'sand' ? 5 : Math.random() - 0.5, vz: Math.random() - 0.5, vy: up, g: 0, life: 5, t: 0, sz: a === 'leaf' ? 0.7 : 0.4, c: bio.air[0] }); }

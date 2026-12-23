@@ -71,7 +71,7 @@ const MAPS = [
 const HUTS = ['hut', 'hut', 'hut', 'hut', 'hut'];
 const STYLE = [
   { first: 1, pause: 1, army: 9, mana: 1, birth: 1, kinds: { warrior: 5, fire: 3, preacher: 2 }, plan: ['hut', 'hut', 'war', 'hut', 'temple', 'hut', 'fire', 'hut', 'tower', ...HUTS.slice(2), 'tower', 'hut', 'hut'], extra: [] },
-  { first: 0.8, pause: 0.7, army: 7, mana: 0.95, birth: 1, kinds: { warrior: 7, fire: 3 }, plan: ['hut', 'war', 'hut', 'hut', 'fire', 'hut', 'hut', 'war', 'hut', 'tower', 'hut', 'hut'], extra: [] },
+  { first: 0.88, pause: 0.85, army: 7, mana: 0.85, birth: 0.94, kinds: { warrior: 7, fire: 3 }, plan: ['hut', 'war', 'hut', 'hut', 'fire', 'hut', 'hut', 'war', 'hut', 'tower', 'hut', 'hut'], extra: [] },
   { first: 1.25, pause: 1.35, army: 11, mana: 0.9, birth: 1, kinds: { warrior: 5, fire: 2, preacher: 3 }, plan: ['hut', 'hut', 'hut', 'temple', 'hut', 'hut', 'war', 'hut', 'tower', 'hut', 'hut', 'fire', 'hut', 'hut', 'tower', 'hut'], extra: ['temple'] },
   { first: 1.05, pause: 0.95, army: 9, mana: 1.5, birth: 1.08, kinds: { warrior: 4, fire: 5, spy: 1.5 }, plan: ['hut', 'hut', 'fire', 'hut', 'war', 'hut', 'spy', 'hut', 'hangar', 'tower', 'hut', 'hut', 'tower', 'hut'], extra: ['fire', 'spy', 'hangar'] }
 ];
@@ -150,7 +150,7 @@ function newGame(opts) {
   const g = {
     N, map: opts.map, biome: M.biome, meteors: M.meteors || 0, level: opts.level, demo: !!opts.demo, rand: R, time: 0, nextId: 1, H,
     L: new Float32Array(N * N), S: new Float32Array(N * N), W: new Float32Array(N * N), walk: new Uint8Array(N * N), sail: new Uint8Array(N * N), comp: new Int16Array(N * N),
-    navVer: 0, bVer: 0, bmap: new Int16Array(N * N), navDirty: true, navT: 0, texDirty: true, fields: new Map(), units: [], buildings: [], vehicles: [], trees: [], shots: [], tornados: [], swarms: [], angels: [], jobs: [], fx: [], buckets: [],
+    navVer: 0, bVer: 0, bmap: new Int16Array(N * N), navDirty: true, navT: 0, texDirty: true, fields: new Map(), units: [], buildings: [], vehicles: [], trees: [], shots: [], tornados: [], swarms: [], angels: [], jobs: [], omens: [], rings: [], fx: [], buckets: [],
     lavaT: 0, lavaOn: 0, treeT: 0, winner: null, totems: [], alertT: -99, builds: opts.builds,
     tribes: M.starts.slice(0, nt).map(([x, z], i) => ({
       id: i, who: who[i], builds: i ? [...new Set([...opts.builds, ...STYLE[who[i]].extra])] : opts.learn < 0 ? [...opts.builds] : [...knownAt(opts.learn).b], ai: i > 0 || !!opts.demo, base: { x, z }, mult: i ? [0.65, 1, 1.25][opts.level] * (1 - opts.ease * 0.25) * STYLE[who[i]].mana : 1, allow: new Set(i || opts.learn < 0 ? opts.spells : knownAt(opts.learn).s),
@@ -165,9 +165,9 @@ function newGame(opts) {
   updateNav(g);
   if (opts.learn >= 0) { // la première statue est près de la base, les suivantes plus loin
     const B = g.tribes[0].base, foes = g.tribes.slice(1), home = g.comp[cell(B)];
-    lessons(opts.learn).forEach((gifts, k) => { let best = null, bs = 1e9; const want = 14 + k * 9;
-      for (let i = 0; i < N * N; i += 3) { const p = { x: i & 127, z: i >> 7 }; if (g.comp[i] !== home || H[i] < 0.7 || H[i] > 5) continue; const d = dist(p, B); if (d < 12 || foes.some(f => dist(p, f.base) < d + 4) || g.totems.some(t => dist(t, p) < 9)) continue; const q = Math.abs(d - want) + Math.sin(i * 12.9 + k) * 1.5; if (q < bs) { bs = q; best = p; } }
-      if (best) { level(g, best.x, best.z, 3, heightAt(g, best.x, best.z), 1, 3); g.totems.push({ x: best.x, z: best.z, gifts, left: 1, prog: 0, r: 1.4, by: -1, pray: [], statue: true }); } });
+    const all = lessons(opts.learn), n = all.length; all.forEach((gifts, k) => { let best = null, bs = 1e9; const disputed = opts.learn >= 3 && k === n - 1, want = opts.learn && n > 2 && k < 2 ? 16 : 14 + k * 9; // dès la 2e planète, deux premières statues à égale distance
+      for (let i = 0; i < N * N; i += 3) { const p = { x: i & 127, z: i >> 7 }; if (g.comp[i] !== home || H[i] < 0.7 || H[i] > 5) continue; const d = dist(p, B); const df = Math.min(...foes.map(f => dist(p, f.base))); if (d < 12 || (disputed ? df < 15 : df < d + 4) || g.totems.some(t => dist(t, p) < 9)) continue; const q = (disputed ? Math.abs(d - df) * 1.5 + d * 0.25 : Math.abs(d - want)) + Math.sin(i * 12.9 + k) * 1.5; if (q < bs) { bs = q; best = p; } }
+      if (best) { level(g, best.x, best.z, 3, heightAt(g, best.x, best.z), 1, 3); g.totems.push({ x: best.x, z: best.z, gifts, left: 1, prog: 0, r: 1.4, by: -1, pray: [], statue: true, disputed, guarded: n > 2 && k === 1 && opts.learn >= 2 }); } });
     updateNav(g);
   }
   const nTree = Math.round(250 * M.tree);
@@ -184,6 +184,7 @@ function newGame(opts) {
     t.shaman = addUnit(g, t.id, 'shaman', t.base.x, t.base.z + 3);
     for (let i = 0; i < 7; i++) addUnit(g, t.id, 'brave', t.base.x + Math.cos(i) * 4, t.base.z + Math.sin(i) * 4);
   }
+  for (const s of g.totems) { if (s.guarded) for (let i = 0; i < 4 + opts.level; i++) { const a = i / (4 + opts.level) * 6.283, u = addUnit(g, WILD, i === 1 ? 'fire' : 'warrior', s.x + Math.cos(a) * 3, s.z + Math.sin(a) * 3); u.guard = true; u.hp *= 0.7; } if (s.disputed) { const f = g.tribes.slice(1).filter(t => g.comp[cell(t.base)] === g.comp[cell(s)]).sort((a, b) => dist(a.base, s) - dist(b.base, s))[0]; if (f) s.rival = f.id; else s.disputed = false; } }
   const pack = (cx, cz, n) => { for (let i = 0; i < n; i++) { const a = R() * 7, r = R() * 3.5, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; if (g.walk[cell({ x, z })]) addUnit(g, WILD, 'wild', x, z); } };
   for (const t of g.tribes) for (let i = 0, k = 0; i < 60 && k < 3; i++) { const a = R() * 7, r = 10 + R() * 5, p = { x: t.base.x + Math.cos(a) * r, z: t.base.z + Math.sin(a) * r }; if (g.comp[cell(p)] && g.comp[cell(p)] === g.comp[cell(t.base)]) { pack(p.x, p.z, 6); k++; } }
   for (const p of M.packs) pack(...p);
@@ -355,7 +356,10 @@ function castOrder(g, t, spell, x, z) {
   if (s.st === 'ride') { if (dist(s, p) > castRange(g, s, spell)) return false; fire(g, T, spell, p.x, p.z, s); return true; } // depuis un ballon ou une barque
   leave(s); set(s, 'cast', { spell, x: p.x, z: p.z }); return true;
 }
-function fire(g, T, spell, x, z, s) { T.spells[spell].n--; T.casts++; s.inv = 0; CAST[spell](g, T.id, x, z, { x: s.x, z: s.z }); g.fx.push({ t: 'cast', x: s.x, z: s.z }); }
+const OMEN = new Set(['lightning', 'tornado', 'swamp', 'quake', 'erosion', 'hypno', 'firestorm', 'volcano', 'angel', 'arma']);
+function fire(g, T, spell, x, z, s) { T.spells[spell].n--; T.casts++; s.inv = 0;
+  if (T.ai && OMEN.has(spell)) { const d = [2.4, 1.9, 1.4][g.level]; g.omens.push({ spell, t: T.id, x, z, s: { x: s.x, z: s.z }, left: d, d }); g.fx.push({ t: 'omen', x, z, spell, tribe: T.id }); } // les rivales annoncent leurs gros sorts
+  else CAST[spell](g, T.id, x, z, { x: s.x, z: s.z }); g.fx.push({ t: 'cast', x: s.x, z: s.z }); }
 
 /* ---------- Dégâts ---------- */
 function hurt(g, u, d, by, magic) {
@@ -379,14 +383,14 @@ function areaHurt(g, x, z, r, dU, dB, by, push) {
   });
   if (dB) for (const b of [...g.buildings, ...g.vehicles]) if (dist(b, { x, z }) < r + b.r) { hurtB(g, b, dB, by); burn(b, by); }
 }
-const foeOf = (u, t) => u.t !== t && u.t !== WILD;
+const foeOf = (u, t) => u.t !== t && (u.t !== WILD || !!u.guard);
 
 /* ---------- Sorts ---------- */
 const buff = (k, secs) => (g, t, x, z) => { g.fx.push({ t: k, x, z }); near(g, x, z, SPELL[k].r, u => { if (u.t === t) u[k === 'invis' ? 'inv' : k] = secs; }); };
 const CAST = {
   blast(g, t, x, z) {
     g.fx.push({ t: 'blast', x, z });
-    near(g, x, z, SPELL.blast.r, (u, d) => { if (u.t === t || u.t === WILD) return; hurt(g, u, 22, t, 1); const a = Math.atan2(wd(z, u.z), wd(x, u.x)), k = 9 - d * 1.2; fling(g, u, Math.cos(a) * k, 7.5, Math.sin(a) * k); });
+    near(g, x, z, SPELL.blast.r, (u, d) => { if (!foeOf(u, t)) return; hurt(g, u, 22, t, 1); const a = Math.atan2(wd(z, u.z), wd(x, u.x)), k = 9 - d * 1.2; fling(g, u, Math.cos(a) * k, 7.5, Math.sin(a) * k); });
     for (const b of g.buildings) if (b.t !== t && dist(b, { x, z }) < 2.6 + b.r) hurtB(g, b, 75, t);
   },
   convert(g, t, x, z) {
@@ -452,7 +456,7 @@ function chop(g, u, by, dt) { // vrai quand l'unité porte une bûche ; 'none' s
   if (u.carry) return true;
   if (!u.tree || u.tree.size < 1) {
     dropTree(u); let best = null, bd = 1e9; const c = g.comp[cell(u)];
-    for (const t of g.trees) if (t.size >= 1 && t.claims < 2) { const d = dist(by, t) + dist(u, t) * 0.4; if (d < bd && g.comp[cell(t)] === c) { bd = d; best = t; } }
+    const no = g.totems.filter(q => q.guarded && q.left); for (const t of g.trees) if (t.size >= 1 && t.claims < 2 && !no.some(q => dist(q, t) < 9)) { const d = dist(by, t) + dist(u, t) * 0.4; if (d < bd && g.comp[cell(t)] === c) { bd = d; best = t; } }
     if (!best) return 'none'; u.tree = best; best.claims++; u.chopT = 0;
   }
   const r = go(g, u, u.tree.x, u.tree.z, 0.8, dt);
@@ -510,6 +514,7 @@ function unitStep(g, u, dt) {
     if (g.L[c] > 0.12) { hurt(g, u, 130 * dt, -1); if (g.rand() < dt * 5) g.fx.push({ t: 'burn', x: u.x, z: u.z }); }
     if (g.W[c] > 0 && u.k !== 'wild') { hurt(g, u, 60 * dt, -1, 1); if (g.rand() < dt * 4) g.fx.push({ t: 'bubble', x: u.x, z: u.z }); }
   }
+  if (u.guard && u.st === 'idle' && !u.tgt && dist(u, u.home) > 1.5) set(u, 'move', { x: u.home.x, z: u.home.z });
   if (u.st === 'in' && !u.inB) set(u, 'idle');
   const o = u.o;
   if (u.st === 'listen') { u.y = 0; return; }
@@ -520,8 +525,9 @@ function unitStep(g, u, dt) {
     u.think = 0.35 + g.rand() * 0.15;
     const passive = u.st === 'cast' || u.st === 'train' || u.st === 'enter' || u.st === 'in' || u.st === 'board' || u.st === 'pray' && !fighter || u.st === 'move' && (o.calm || !fighter) || o && o.calm || u.st === 'build' || u.st === 'fetch' || u.st === 'repair' || u.st === 'harvest' || u.k === 'spy' && u.reveal <= 0;
     if (u.tgt && (u.tgt.hp <= 0 || u.tgt.t === u.t || u.tgt.st === 'listen' || u.tgt.inB || passive || u.st !== 'attack' && dist(u, u.tgt) > 17)) u.tgt = null;
-    if (!passive && (!u.tgt || u.tgt.bld)) u.tgt = foe(g, u, u.st === 'man' ? 14 : fighter ? u.st === 'move' ? 9 : 12.5 : 3.2) || u.tgt;
-    if (!passive && fighter && !u.tgt && u.st !== 'attack') u.tgt = foeB(g, u, u.st === 'move' ? 7 : 12); // personne en vue : on s'en prend aux bâtiments à portée
+    if (!passive && (!u.tgt || u.tgt.bld)) u.tgt = foe(g, u, u.guard ? 5.5 : u.st === 'man' ? 14 : fighter ? u.st === 'move' ? 9 : 12.5 : 3.2) || u.tgt;
+    if (u.guard && u.tgt && dist(u, u.home) > 7) { set(u, 'move', { x: u.home.x, z: u.home.z, calm: 1 }); return; } // les gardes ne s'éloignent pas de leur statue
+    if (!passive && fighter && !u.guard && !u.tgt && u.st !== 'attack') u.tgt = foeB(g, u, u.st === 'move' ? 7 : 12); // personne en vue : on s'en prend aux bâtiments à portée
   }
   if (u.st === 'man') { if (u.inB) { guard(g, u, 14); return; }
     if (o.b.hp <= 0 || o.b.inside.length) { set(u, 'idle'); return; } const r = go(g, u, o.b.x, o.b.z, o.b.r + 0.5, dt); if (r === 1 && o.b.done >= 1) { u.inB = o.b; o.b.inside.push(u); } else if (r === 2) set(u, 'idle'); return; }
@@ -578,7 +584,7 @@ function preach(g, dt) {
   for (const p of g.units) if (p.k === 'preacher' && p.hp > 0 && !p.air && p.st !== 'drown' && !p.inB && !p.ghost) near(g, p.x, p.z, 5, u => {
     if (u.t === p.t || u.t === WILD || u.k === 'shaman' || u.k === 'preacher' || u.immune > 0 || u.ghost || u.air || u.st === 'drown' || u.inB) return;
     if (u.st !== 'listen') { set(u, 'listen'); u.carry = 0; g.fx.push({ t: 'preach', x: u.x, z: u.z }); }
-    u.heard = true; p.act = true; u.conv += dt / 5; u.yaw = Math.atan2(wd(u.x, p.x), wd(u.z, p.z));
+    u.heard = true; p.act = true; u.conv += dt / (p.t ? [9, 6.5, 5][g.level] : 5); u.yaw = Math.atan2(wd(u.x, p.x), wd(u.z, p.z));
     if (u.conv >= 1) { g.tribes[p.t].converted++; u.t = p.t; u.conv = 0; set(u, 'idle'); u.immune = 1; u.hypT = 0; u.q = null; g.fx.push({ t: 'convert', x: u.x, z: u.z, small: 1 }); }
   });
   for (const u of g.units) if (u.st === 'listen' && !u.heard) { set(u, 'idle'); u.conv = 0; }
@@ -590,13 +596,17 @@ function tribeStep(g, T, dt) {
   if (T.out) { T.pop = 0; return; }
   let inc = 0, n = 0;
   for (const u of g.units) if (u.t === T.id && u.hp > 0 && !u.ghost) { if (u.k !== 'shaman') n++; inc += u.k === 'shaman' ? 1.4 : u.k === 'brave' ? (u.st === 'in' ? 0.62 : u.st === 'build' || u.st === 'fetch' || u.st === 'harvest' ? 0.5 : 0.3) : 0.1; }
-  T.income = inc * T.mult * (1 + T.allow.size * 0.02); T.pop = n; T.room = housing(g, T.id);
+  // une rivale brisée se rend au lieu de se cacher jusqu'à la dernière unité
+  if (T.ai && !g.demo && g.time > 200 && n <= 6 && !g.buildings.some(b => b.t === T.id && b.type === 'hut' && b.done >= 1)) { T.broken = (T.broken || 0) + dt;
+    if (T.broken > 10) { const near1 = g.tribes.filter(q => q !== T && !q.out).sort((a, b) => Math.min(...g.units.filter(u => u.t === a.id).map(u => dist(u, T.base)), 999) - Math.min(...g.units.filter(u => u.t === b.id).map(u => dist(u, T.base)), 999))[0];
+      if (near1) { g.fx.push({ t: 'surrender', tribe: T.id, to: near1.id, x: T.base.x, z: T.base.z }); for (const u of g.units) if (u.t === T.id) { if (u.k === 'shaman' || u.ghost) { u.hp = 0; continue; } if (u.st === 'ride') continue; leave(u); u.t = near1.id; u.hypT = 0; u.q = null; set(u, 'idle'); near1.converted++; } T.shaman = null; n = 0; } } } else T.broken = 0;
+  T.income = inc * T.mult * (1 + T.allow.size * 0.075); T.pop = n; T.room = housing(g, T.id);
   const training = g.buildings.filter(b => b.t === T.id && b.done >= 1 && BUILD[b.type].trains && b.inside.length);
   let budget = T.income * dt;
   if (training.length) { const share = budget * 0.5 / training.length; budget *= 0.5; for (const b of training) {
     b.train += share + dt * 1.2; if (b.train >= BUILD[b.type].mana) { b.train = 0; const u = b.inside[0]; leave(u); u.k = BUILD[b.type].trains; u.hp = KIND[u.k].hp; set(u, 'idle'); if (b.rally) order(g, [u], 'move', b.rally); g.fx.push({ t: 'trained', x: u.x, z: u.z, tribe: T.id }); } } }
-  let w = 0; const open = []; for (const k of T.allow) { const s = T.spells[k]; if (s.on && s.n < SPELL[k].max) { open.push(k); w += 1 / Math.sqrt(SPELL[k].cost); } }
-  for (const k of open) { const s = T.spells[k], S = SPELL[k]; s.m += Math.min(1 / Math.sqrt(S.cost) / w * budget, 0.3 * budget, 3.2 * dt); if (s.m >= S.cost) { s.m = 0; s.n++; if (T.id === 0) g.fx.push({ t: 'charged', spell: k, ui: 1 }); } }
+  let w = 0; const open = [], weight = k => (T.prio === k ? 5 : 1) / Math.sqrt(SPELL[k].cost); for (const k of T.allow) { const s = T.spells[k]; s.r = 0; if (s.n < SPELL[k].max) { open.push(k); w += weight(k); } }
+  for (const k of open) { const s = T.spells[k], S = SPELL[k], p = T.prio === k, add = Math.min(weight(k) / w * budget, (p ? 0.5 : 0.3) * budget, (p ? 4.5 : 3.2) * dt); s.r = add / dt; s.m += add; if (s.m >= S.cost) { s.m = 0; s.n++; if (T.id === 0) g.fx.push({ t: 'charged', spell: k, ui: 1 }); } } // même prioritaire, un sort puissant reste long
   if (!T.shaman) {
     if (n > 0) { T.respawn -= dt; if (T.respawn <= 0) { const b = T.circle; if (heightAt(g, b.x, b.z) < 0.5) level(g, b.x, b.z, 3, 1.2, 1, 3); T.shaman = addUnit(g, T.id, 'shaman', b.x, b.z + 1); g.fx.push({ t: 'convert', x: b.x, z: b.z }); } }
     else { T.out = true; for (const b of g.buildings) if (b.t === T.id && b.type !== 'circle') b.razed = true; g.fx.push({ t: 'out', tribe: T.id, ui: 1 }); const left = g.tribes.filter(q => !q.out); if (g.winner == null) { if (left.length <= 1) g.winner = left.length ? left[0].id : 1; else if (T.id === 0 && !g.demo) g.winner = 1; } }
@@ -694,6 +704,7 @@ function load(text) {
   const g = objs[0], bin = atob(d.H), grid = l => { const a = new Float32Array(N * N); for (let i = 0; i < l.length; i += 2) a[l[i]] = l[i + 1]; return a; };
   g.H = new Float32Array(N * N); for (let i = 0; i < N * N; i++) g.H[i] = (bin.charCodeAt(i * 2) + bin.charCodeAt(i * 2 + 1) * 256 - 32768) / 800;
   Object.assign(g, { L: grid(d.L), S: grid(d.S), W: grid(d.W), walk: new Uint8Array(N * N), sail: new Uint8Array(N * N), comp: new Int16Array(N * N), bmap: new Int16Array(N * N), bVer: 1, bDone: 0, fields: new Map(), buckets: [], jobs: [], fx: [], rand: rng(Date.now()), texDirty: true });
+  g.omens = g.omens || []; g.rings = g.rings || []; for (const t of g.tribes) for (const k in t.spells) t.spells[k].on = true; // parties enregistrées avant cette version
   updateNav(g); return g;
 }
 
@@ -725,6 +736,8 @@ function brain(g, T, dt) {
     else if (!coming && !v.inside.length && dist(v, home) < 26) { const l = army.filter(u => u.k === 'fire' && u.st === 'idle').slice(0, 3); if (l.length > 1) order(g, l, 'board', { v }); }
     else if (!coming && v.inside.length === 1) unload(g, v);
   }
+  // Statue disputée : la rivale la plus proche vient y prier
+  const D = g.totems.find(t => t.disputed && t.left && t.rival === T.id); if (D && !B.attacking && g.time > [260, 170, 110][g.level] && !(D.cool > g.time)) { const there = mine.filter(u => u.st === 'pray').length; if (there < 4) order(g, army.filter(u => u.st === 'idle' && !u.tgt).slice(0, 4 - there), 'pray', { t: D }); }
   // Défendre
   const threat = g.units.find(u => foeOf(u, T.id) && u.hp > 0 && u.st !== 'listen' && !u.inB && dist(u, home) < 22 && !(u.inv > 0) && !(u.k === 'spy' && u.reveal <= 0));
   if (threat) order(g, army.filter(u => u.st === 'idle'), 'move', { x: threat.x, z: threat.z });
@@ -735,7 +748,7 @@ function brain(g, T, dt) {
     if (!ref || army.length < 3 || g.time - B.since > 190) { B.attacking = false; B.attackAt = g.time + [130, 80, 45][g.level] * Y.pause; B.army = Math.min(26, B.army + 3); order(g, army, 'move', { x: home.x, z: home.z + 5 }); if (s) order(g, [s], 'move', { x: home.x, z: home.z + 3, calm: 1 }); }
     else {
       const goal = g.buildings.filter(b => b.t === E.id && b.type !== 'circle').sort(by)[0] || g.units.filter(u => u.t === E.id && u.hp > 0 && !u.inB).sort(by)[0] || E.base;
-      const free = army.filter(u => u.st === 'idle' && !u.tgt);
+      const free = army.filter(u => (u.st === 'idle' || u.st === 'pray') && !u.tgt);
       if (free.length) { if (g.comp[cell(ref)] === g.comp[cell(goal)]) { if (goal.hp > 0) order(g, free.filter(u => dist(u, goal) < 9), 'attack', { target: goal }); order(g, free.filter(u => dist(u, goal) >= 9), 'move', { x: goal.x, z: goal.z }); } else order(g, free, 'move', { x: goal.x, z: goal.z }); }
       if (s && s.st !== 'cast') { const lead = army.slice().sort((a, b) => dist(a, goal) - dist(b, goal))[Math.floor(army.length / 2)]; if (lead && g.comp[cell(lead)] === g.comp[cell(goal)] && dist(s, lead) > 5) order(g, [s], 'move', { x: lead.x, z: lead.z, calm: 1 }); }
     }
@@ -795,6 +808,10 @@ function step(g, dt) {
     for (const b of g.buildings) if (dist(b, t) < b.r + 1.6) { hurtB(g, b, 85 * dt, t.t); if (g.rand() < dt * 8) g.fx.push({ t: 'wood', x: b.x, z: b.z }); }
     for (const r of g.trees) if (r.size > 0 && dist(r, t) < 1.4) r.size = 0;
     if (t.life <= 0) g.tornados.splice(i, 1); }
+  for (const o of g.omens) { o.left -= dt; if (o.left <= 0) CAST[o.spell](g, o.t, o.x, o.z, o.s); }
+  if (g.omens.length) g.omens = g.omens.filter(o => o.left > 0);
+  for (const T of g.totems) if (T.statue && !T.left) T.sink = (T.sink || 0) + dt / 3.5; // le savoir acquis, la statue s'enfonce
+  if (g.totems.some(T => T.sink >= 1)) { for (const T of g.totems) if (T.sink >= 1) g.rings.push({ x: T.x, z: T.z }); g.totems = g.totems.filter(T => !(T.sink >= 1)); }
   for (const s of g.swarms) { s.life -= dt; let q = null, bd = 9; near(g, s.x, s.z, 9, (u, d) => { if (!foeOf(u, s.t)) return; if (d < bd) { bd = d; q = u; } if (d < SPELL.swarm.r) { hurt(g, u, 8 * dt, s.t, 1); if (u.k !== 'shaman' && !u.shield && !u.air && !u.inB && u.st !== 'listen' && !u.fleeing && g.rand() < dt * 1.5) { const a = g.rand() * 7, p = { x: u.x + Math.cos(a) * 6, z: u.z + Math.sin(a) * 6 }; if (g.walk[cell(p)]) set(u, 'move', { x: p.x, z: p.z, calm: 1 }); } } }); for (const b of g.buildings) if (b.t !== s.t && b.type !== 'circle' && dist(b, s) < SPELL.swarm.r + b.r) { hurtB(g, b, 12 * dt, s.t); if (b.inside.length && g.rand() < dt) { const u = b.inside[0]; leave(u); set(u, 'idle'); } } if (q) { const d = Math.max(0.1, bd); s.x = wrap(s.x + wd(s.x, q.x) / d * 1.7 * dt); s.z = wrap(s.z + wd(s.z, q.z) / d * 1.7 * dt); } }
   g.swarms = g.swarms.filter(s => s.life > 0);
   for (const a of g.angels) { a.life -= dt; a.cd -= dt; let q = a.tgt; if (!q || q.hp <= 0 || !foeOf(q, a.t) || q.inB || q.bld) { q = null; let bd = 40; for (const u of g.units) if (foeOf(u, a.t) && u.hp > 0 && !u.inB && !(u.inv > 0)) { const d = dist(a, u); if (d < bd) { bd = d; q = u; } } if (!q) { let bd = 40; for (const b of g.buildings) if (b.t !== a.t && b.type !== 'circle' && !b.razed) { const d = dist(a, b); if (d < bd) { bd = d; q = b; } } } a.tgt = q; }
@@ -802,7 +819,7 @@ function step(g, dt) {
   g.angels = g.angels.filter(a => a.life > 0);
   if (g.meteors) { g.metT = (g.metT || g.meteors) - dt; if (g.metT <= 0) { g.metT = g.meteors * (0.6 + g.rand() * 0.8); for (let i = 0; i < 40; i++) { const p = { x: g.rand() * N, z: g.rand() * N }; if (g.walk[cell(p)] && !g.tribes.some(t => dist(t.base, p) < 14)) { for (let k = 0; k < 4; k++) meteor(g, -1, p.x + g.rand() * 6 - 3, p.z + g.rand() * 6 - 3); break; } } } }
   // Totems : la tribu la plus nombreuse en prière reçoit un sort en cadeau
-  for (const T of g.totems) if (T.left) { let t = -1, a = 0, b = 0; T.pray.forEach((n, i) => { if (n > a) { b = a; a = n; t = i; } else if (n > b) b = n; }); if (t >= 0 && a > b) { if (T.by !== t) { T.by = t; T.prog = 0; } T.prog += Math.min(12, a - b) * dt / (T.statue ? 130 : 380); if (T.prog >= 1 && T.statue) { T.left = 0; const q = g.tribes[t]; for (const x of T.gifts) if (x.b) { if (!q.builds.includes(x.id)) q.builds.push(x.id); } else { q.allow.add(x.id); if (SPELL[x.id].cost < 500) q.spells[x.id].n = Math.max(1, q.spells[x.id].n); } g.fx.push({ t: 'learn', x: T.x, z: T.z, tribe: t, gifts: T.gifts }); } else if (T.prog >= 1) { T.prog = 0; T.left--; g.tribes[t].spells[T.gift].n += T.gift === 'arma' || T.gift === 'angel' || T.gift === 'volcano' ? 1 : 2; g.fx.push({ t: 'totem', x: T.x, z: T.z, tribe: t, gift: T.gift }); } } }
+  for (const T of g.totems) if (T.left) { let t = -1, a = 0, b = 0; T.pray.forEach((n, i) => { if (n > a) { b = a; a = n; t = i; } else if (n > b) b = n; }); if (t >= 0 && a > b) { if (T.by !== t) { T.by = t; T.prog = 0; if (T.disputed && t === T.rival) g.fx.push({ t: 'contest', tribe: t, x: T.x, z: T.z, ui: 1 }); } T.prog += Math.min(12, a - b) * dt / (T.statue ? t ? 260 : 130 : 380); if (T.prog >= 1 && T.statue && t) { T.prog = 0; T.by = -1; T.cool = g.time + 110; const q = g.tribes[t], k = T.gifts[0].b || SPELL[T.gifts[0].id].cost > 400 ? 'lightning' : T.gifts[0].id; q.spells[k].n++; for (const u of g.units) if (u.t === t && u.st === 'pray') set(u, 'idle'); g.fx.push({ t: 'robbed', tribe: t, x: T.x, z: T.z, spell: k }); } else if (T.prog >= 1 && T.statue) { T.left = 0; const q = g.tribes[t]; for (const x of T.gifts) if (x.b) { if (!q.builds.includes(x.id)) q.builds.push(x.id); } else { q.allow.add(x.id); if (SPELL[x.id].cost < 500) q.spells[x.id].n = Math.max(1, q.spells[x.id].n); } g.fx.push({ t: 'learn', x: T.x, z: T.z, tribe: t, gifts: T.gifts }); } else if (T.prog >= 1) { T.prog = 0; T.left--; g.tribes[t].spells[T.gift].n += T.gift === 'arma' || T.gift === 'angel' || T.gift === 'volcano' ? 1 : 2; g.fx.push({ t: 'totem', x: T.x, z: T.z, tribe: t, gift: T.gift }); } } }
   // Sol
   g.lavaT += dt; if (g.lavaT > 0.1) { g.lavaT = 0; if (g.lavaOn) lavaStep(g); }
   g.navT += dt; if (g.navT > 0.25) { const e = g.navT; g.navT = 0; if (g.navDirty) updateNav(g); groundCheck(g); let ch = false; for (let i = 0; i < N * N; i++) { if (g.W[i] > 0) { g.W[i] = Math.max(0, g.W[i] - e); ch = ch || !g.W[i]; } if (g.S[i] > 0 && !g.L[i]) { g.S[i] = Math.max(0, g.S[i] - e * 0.012); ch = ch || g.rand() < 0.01; } } if (ch) g.texDirty = true; }
