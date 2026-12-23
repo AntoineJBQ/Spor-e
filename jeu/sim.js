@@ -564,7 +564,7 @@ function hurt(g, u, d, by, magic) {
 }
 function alarm(g, p) { if (g.time - g.alertT > 15) { g.alertT = g.time; g.fx.push({ t: 'alert', x: p.x, z: p.z, ui: 1 }); } }
 function fling(g, u, vx, vy, vz) { if (u.inB || u.st === 'captive' || u.shield > 0) return; if (u.st === 'cast' || u.st === 'listen') set(u, 'idle'); u.vx = vx; u.vy = vy; u.vz = vz; u.y = Math.max(u.y, 0.05); u.air = true; u.light = false; }
-function hurtB(g, b, d, by) { if (b.type === 'circle') return; if (by === 0 && b.t) g.tribes[b.t].provoked = g.time; if (b.outpost && b.hp > 0 && b.hp <= d) { g.fx.push({ t: 'outpost', x: b.x, z: b.z, tribe: by, old: b.t }); for (const u of g.units) if (u.post && u.post.b === b) u.post = null; } b.hp -= d; b.hitT = 0.2; b.hitAt = g.time; if (b.t === 0 && by > 0) alarm(g, b); }
+function hurtB(g, b, d, by) { if (b.type === 'circle') return; if (by === 0 && b.t) g.tribes[b.t].provoked = g.time; if (b.outpost && b.hp > 0 && b.hp <= d) { if (by >= 0 && by < WILD) g.tribes[by].posts = (g.tribes[by].posts || 0) + 1; g.fx.push({ t: 'outpost', x: b.x, z: b.z, tribe: by, old: b.t }); for (const u of g.units) if (u.post && u.post.b === b) u.post = null; } b.hp -= d; b.hitT = 0.2; b.hitAt = g.time; b.hitBy = by; if (b.t === 0 && by > 0) alarm(g, b); }
 function burn(b, t) { if (b.type !== 'circle' && !b.veh) { b.burn = 7; b.burnBy = t; } }
 function areaHurt(g, x, z, r, dU, dB, by, push) {
   near(g, x, z, r, (u, d) => {
@@ -981,7 +981,9 @@ function cluster(g, T, foes, r, own) { // le point qui touche le plus d'ennemis,
 }
 const MAGIC = { blast: 0.5, lightning: 2.2, swarm: 1.2, tornado: 1.8, hypno: 4, firestorm: 5, angel: 6, volcano: 3, quake: 2, swamp: 1.5, shield: 1.5, rage: 1.5, ghost: 0.8 };
 const magic = T => { if (!T.shaman) return 0; let n = 2; for (const k in MAGIC) n += MAGIC[k] * Math.min(2, T.spells[k].n); return n; }; // ce que vaut la chamane avec ses sorts prêts
-const hated = (g, T) => T.hate != null && g.tribes[T.hate] && !g.tribes[T.hate].out && !(T.provoked && g.time - T.provoked < 75) ? T.hate : null;
+/* Caractère : la Furieuse (1) se venge, la Patiente (2) contre-attaque après avoir repoussé un assaut, la Sournoise (3) frappe quand ton armée est loin */
+const talk = (g, T, k) => { if (T && T.id && T.ai && !g.demo && !g.calm) g.fx.push({ t: 'say', tribe: T.id, k }); };
+const hated = (g, T) => T.fix > g.time && !g.tribes[0].out ? 0 : T.hate != null && g.tribes[T.hate] && !g.tribes[T.hate].out && !(T.provoked && g.time - T.provoked < 75) ? T.hate : null;
 function pickTarget(g, T, from, r) { // la cible la plus rentable : proche, utile, mal défendue
   let best = null, bs = 1e9; const home = g.comp[cell(T.base)], only0 = g.mission === 'siege', foeX = hated(g, T), feud = T.aims.includes('feud') && g.time < 720 && g.tribes.some(q => q.id && q !== T && !q.out);
   for (const b of g.buildings) { if (b.t === T.id || b.type === 'circle' || b.razed || g.tribes[b.t].out || feud && !b.t || only0 && b.t || foeX != null && b.t !== foeX) continue; const d = dist(from, b); if (r && d > r) continue;
@@ -1084,18 +1086,26 @@ function brain(g, T, dt) {
     const us = p + force(g, threat, 10, u => u.t === T.id); if (lv && dist(threat, home) < 14 && us < hot && us + 2.8 > hot * 0.8 && braves.length > 14) order(g, spare.sort((a, b) => dist(a, threat) - dist(b, threat)).slice(0, 8), 'attack', { target: threat }); // quelques fidèles en renfort, seulement si cela suffit à gagner
   }
   function ref0(l) { return l.length ? l[Math.floor(l.length / 2)] : null; }
-  function retreat() { B.attacking = false; for (const u of army) u.keep = false; B.goal = null; B.attackAt = g.time + [130, 85, 50][lv] * Y.pause * (g.mission === 'siege' ? 0.75 : 1) * (lv ? clamp(1.35 - g.time / 1500, 0.45, 1) : 1); // la pression monte avec le temps
+  function retreat() { if (B.attacking && B.foe === 0) talk(g, T, 'repel'); B.attacking = false; for (const u of army) u.keep = false; B.goal = null; B.attackAt = g.time + [130, 85, 50][lv] * Y.pause * (g.mission === 'siege' ? 0.75 : 1) * (lv ? clamp(1.35 - g.time / 1500, 0.45, 1) : 1); // la pression monte avec le temps
     order(g, troop, 'move', threat ? { x: threat.x, z: threat.z } : { x: home.x, z: home.z + 5, calm: 1 }); if (s && s.st !== 'cast') order(g, [s], 'move', { x: home.x, z: home.z + 3, calm: 1 }); }
 
   // Attaquer : seulement une cible à sa portée
   if (g.mission === 'siege' && !B.attacking && g.time > B.attackAt && hot < 3) { const want = Math.round([4, 6, 8, 10, 13, 16, 19][Math.min(6, B.wave)] * [0.5, 0.65, 0.85][lv]), ks = ['warrior', 'fire', 'warrior', T.who === 2 ? 'preacher' : 'warrior']; for (let i = troop.length; i < want; i++) { const u = addUnit(g, T.id, ks[i % 4], home.x + Math.cos(i) * 3, home.z + Math.sin(i) * 3); troop.push(u); army.push(u); } B.wait = 99; troop.forEach((u, i) => { u.keep = i >= want; }); troop.length = Math.min(troop.length, want); } // renforts du siège
+  if (hot >= 4 && threat && threat.t === 0) B.peak = g.time;
+  let why = null; const me0 = g.tribes[0];
+  if (lv && !g.calm && !g.mission && !me0.out && !g.demo && !B.attacking && !B.rite && troop.length >= 5 && g.time > (B.moodT || 0) && g.time > 150 && g.comp[cell(me0.base)] === C) {
+    if (T.who === 1 && T.grudgeAt && g.time - T.grudgeAt < 90 && hot < 3) why = 'grudge';
+    else if (T.who === 2 && B.peak && g.time - B.peak > 4 && g.time - B.peak < 30 && hot < 1) why = 'counter';
+    else if (T.who === 3 && hot < 2) { const A = g.units.filter(u => u.t === 0 && u.hp > 0 && u.st !== 'man' && (u.k === 'warrior' || u.k === 'fire' || u.k === 'preacher')); if (A.length >= 6 && A.filter(u => dist(u, me0.base) > 42).length > A.length * 0.65) why = 'far'; }
+    if (why) { T.grudgeAt = B.peak = 0; B.moodT = g.time + [0, 200, 130][lv]; T.fix = g.time + 120; B.foe = 0; B.attackAt = g.time - 0.1; B.wait = 0; talk(g, T, why); }
+  }
   // Une voisine qui grandit sans se défendre invite au raid
   const bold = lv && !g.calm && !g.mission && !B.attacking && !B.rite && hot < 2 && troop.length >= 6 && g.time > [0, 170, 125][lv] * (1 + (T.ease || 0) * 0.4) && g.time > (B.boldT || 0) && !(g.large && T.hate != null && g.time < 420) && g.comp[cell(E.base)] === C && g.units.reduce((n, u) => n + (u.t === E.id && u.hp > 0 && (u.k === 'warrior' || u.k === 'fire' || u.k === 'preacher') ? 1 : 0), 0) < troop.length * 0.45;
   if (bold) { B.boldT = g.time + 110; B.attackAt = Math.min(B.attackAt, g.time - 0.1); }
-  if (!B.attacking && !B.rite && !praying && g.time > B.attackAt && hot < 3 && troop.length >= Math.min(waveSize(g, T), Math.max(5, g.popmax * 0.4), g.mission === 'siege' ? 3 : bold ? 6 : 99)) {
+  if (!B.attacking && !B.rite && !praying && g.time > B.attackAt && hot < 3 && troop.length >= Math.min(waveSize(g, T), Math.max(5, g.popmax * 0.4), g.mission === 'siege' ? 3 : why ? 5 : bold ? 6 : 99)) {
     const t = pickTarget(g, T, home); if (t) { const q = g.tribes[t.t], near2 = dist(t, q.base) < 30, def = force(g, t, 22, u => u.t === t.t) + (near2 ? magic(q) * 0.8 : 0), me = troop.reduce((a, u) => a + worth(u), 0) + magic(T) * 0.8;
-      if (lv && me < def * [0, 1.15, 1.05][lv] && (B.wait || 0) < 9) { B.wait = (B.wait || 0) + 1; B.attackAt = g.time + 18; } // pas encore : on grossit la troupe
-      else { B.wait = 0; B.attacking = true; B.wave++; B.since = B.gather = g.time; B.goal = t; B.foe = t.t; B.phase = 0; if (lv && troop.length > 9 && g.mission !== 'siege') troop.slice().sort((a, b) => (b.k === 'fire') - (a.k === 'fire') || dist(a, home) - dist(b, home)).slice(0, Math.round(troop.length * 0.2)).forEach(u => { u.keep = true; }); if (bold && lv < 2) troop.slice(8).forEach(u => { u.keep = true; }); B.start = troop.filter(u => !u.keep).length; } } else B.attackAt = g.time + 30;
+      if (lv && me < def * [0, 1.15, 1.05][lv] * (why ? 0.6 : 1) && (B.wait || 0) < 9) { B.wait = (B.wait || 0) + 1; B.attackAt = g.time + 18; } // pas encore : on grossit la troupe
+      else { B.wait = 0; B.attacking = true; B.wave++; if (t.t === 0 && !why) talk(g, T, 'attack'); B.since = B.gather = g.time; B.goal = t; B.foe = t.t; B.phase = 0; if (lv && troop.length > 9 && g.mission !== 'siege') troop.slice().sort((a, b) => (b.k === 'fire') - (a.k === 'fire') || dist(a, home) - dist(b, home)).slice(0, Math.round(troop.length * 0.2)).forEach(u => { u.keep = true; }); if (bold && lv < 2) troop.slice(8).forEach(u => { u.keep = true; }); B.start = troop.filter(u => !u.keep).length; } } else B.attackAt = g.time + 30;
   }
   const goalOk = b => b && b.hp > 0 && b.t !== T.id && !b.razed && g.buildings.includes(b);
   if (B.attacking) {
@@ -1206,7 +1216,7 @@ function step(g, dt) {
   g.angels = g.angels.filter(a => a.life > 0);
   if (g.meteors) { g.metT = (g.metT || g.meteors) - dt; if (g.metT <= 0) { g.metT = g.meteors * (0.6 + g.rand() * 0.8); for (let i = 0; i < 40; i++) { const p = { x: g.rand() * N, z: g.rand() * N }; if (g.walk[cell(p)] && !g.tribes.some(t => dist(t.base, p) < 14)) { for (let k = 0; k < 4; k++) meteor(g, -1, p.x + g.rand() * 6 - 3, p.z + g.rand() * 6 - 3); break; } } } }
   // Sources : la tribu seule autour la capte en 6 s et la garde ensuite, même en partant
-  if ((g.sprT = (g.sprT || 0) - dt) <= 0) { g.sprT = 0.5; for (const p of g.springs) { const c = {}; near(g, p.x, p.z, 4.5, u => { if (u.t !== WILD && !u.ghost && u.st !== 'listen') c[u.t] = (c[u.t] || 0) + 1; }); const l = Object.keys(c); if (p.by >= 0 && g.tribes[p.by].out) p.by = -1;
+  if ((g.sprT = (g.sprT || 0) - dt) <= 0) { g.sprT = 0.5; if (g.springs.length && g.springs.every(p => p.by === 0)) g.tribes[0].allSpr = true; for (const p of g.springs) { const c = {}; near(g, p.x, p.z, 4.5, u => { if (u.t !== WILD && !u.ghost && u.st !== 'listen') c[u.t] = (c[u.t] || 0) + 1; }); const l = Object.keys(c); if (p.by >= 0 && g.tribes[p.by].out) p.by = -1;
     if (l.length === 1 && +l[0] !== p.by) { if (p.claim !== +l[0]) { p.claim = +l[0]; p.hold = 0; } p.hold += 0.5 / 6; if (p.hold >= 1) { const old = p.by; p.by = p.claim; p.hold = 0; g.fx.push({ t: 'spring', x: p.x, z: p.z, tribe: p.by, old }); } } else p.hold = Math.max(0, p.hold - 0.08); } }
   // Totems : la tribu la plus nombreuse en prière reçoit un sort en cadeau
   for (const T of g.totems) if (T.left) {
@@ -1224,12 +1234,13 @@ function step(g, dt) {
   g.treeT += dt; if (g.treeT > 2.5) { g.treeT = 0; for (const t of g.trees) { if (t.size > 0 && t.size < 4) t.size = Math.min(4, t.size + 0.05); if (g.H[cell(t)] < 0.05 || g.L[cell(t)] > 0.1) t.size = 0; } if (g.trees.length < g.maxTrees && g.trees.length) { const p = g.trees[Math.floor(g.rand() * g.trees.length)], a = g.rand() * 7, q = { x: wrap(p.x + Math.cos(a) * 2), z: wrap(p.z + Math.sin(a) * 2) }; if (p.size > 1.5 && g.H[cell(q)] > 0.5 && g.H[cell(q)] < 4.5 && !g.buildings.some(b => dist(b, q) < b.r + 1.5)) addTree(g, q.x, q.z, 0.4); } }
   g.trees = g.trees.filter(t => t.size > 0.2 || t.claims > 0 && t.size > 0);
   // Morts
+  for (const b of g.buildings) if (b.hp <= 0 && b.type === 'hut' && b.done >= 1 && !b.razed) { g.tribes[b.t].hutsLost = (g.tribes[b.t].hutsLost || 0) + 1; if (b.hitBy === 0 && b.t) g.tribes[b.t].grudgeAt = g.time; }
   for (const b of g.buildings) if (b.hp <= 0) { while (b.inside.length) { const u = b.inside[0]; leave(u); set(u, 'idle'); } g.fx.push({ t: 'fall', x: b.x, z: b.z, tribe: b.t }); }
   for (const v of g.vehicles) if (v.hp <= 0) { const y = v.y; for (const u of [...v.inside]) { u.inB = null; set(u, 'idle'); fling(g, u, g.rand() * 4 - 2, 3, g.rand() * 4 - 2); u.y = Math.max(u.y, y); u.air = true; } v.inside = []; g.fx.push({ t: 'fall', x: v.x, z: v.z, tribe: v.t }); }
   if (g.vehicles.some(v => v.hp <= 0)) g.vehicles = g.vehicles.filter(v => v.hp > 0);
   if (g.buildings.some(b => b.hp <= 0)) { g.buildings = g.buildings.filter(b => b.hp > 0); g.bVer++; }
   let dead = false;
-  for (const u of g.units) if (u.hp <= 0) { dead = true; if (u.tree) { u.tree.claims--; u.tree = null; } leave(u); g.fx.push({ t: u.ghost !== 0 ? 'ghost' : 'die', x: u.x, z: u.z, tribe: u.t, k: u.k, yaw: u.yaw, y: u.y, wet: u.st === 'drown' }); if (u.ghost) { continue; } if (u.t < WILD) { const T = g.tribes[u.t]; T.lost++; if (u.lastBy != null && u.lastBy !== u.t) g.tribes[u.lastBy].kills++; if (u === T.shaman) { T.shaman = null; T.respawn = 14; g.fx.push({ t: 'shamandead', tribe: u.t, by: u.lastBy, ui: 1 }); } } }
+  for (const u of g.units) if (u.hp <= 0) { dead = true; if (u.tree) { u.tree.claims--; u.tree = null; } leave(u); g.fx.push({ t: u.ghost !== 0 ? 'ghost' : 'die', x: u.x, z: u.z, tribe: u.t, k: u.k, yaw: u.yaw, y: u.y, wet: u.st === 'drown' }); if (u.ghost) { continue; } if (u.t < WILD) { const T = g.tribes[u.t]; T.lost++; if (u.st === 'drown') T.drowned = (T.drowned || 0) + 1; if (u.k === 'shaman') { T.shDead = (T.shDead || 0) + 1; if (u.lastBy === 0 && T.id) { T.grudgeAt = g.time; talk(g, T, 'dead'); } else if (!T.id && u.lastBy > 0 && u.lastBy < WILD) talk(g, g.tribes[u.lastBy], 'kill'); } if (u.lastBy != null && u.lastBy !== u.t) g.tribes[u.lastBy].kills++; if (u === T.shaman) { T.shaman = null; T.respawn = 14; g.fx.push({ t: 'shamandead', tribe: u.t, by: u.lastBy, ui: 1 }); } } }
   if (dead) g.units = g.units.filter(u => u.hp > 0);
   if (g.mission && g.winner == null) missionStep(g, dt);
   chronicle(g, dt, seenFx);

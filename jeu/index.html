@@ -37,6 +37,7 @@ h1,h2{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;margi
 #stat{background:var(--panel);border:2px solid var(--edge);border-radius:12px;padding:0 12px;height:40px;display:flex;gap:14px;align-items:center;white-space:nowrap}
 #sx{color:var(--dim);font-size:13px}#foes{display:flex;gap:10px}#foes i{font-style:normal;font-weight:700;display:flex;align-items:center;gap:5px}#foes i::before{content:"";flex:none;width:14px;height:14px;border-radius:50% 50% 30% 30%;background:var(--c)}#foes .out{opacity:.4;text-decoration:line-through}
 #goal{background:var(--sun);color:#3a1f1a;border-radius:12px;height:40px;line-height:40px;padding:0 14px;white-space:nowrap}#goal.bad{background:var(--red);color:#2b0d0d}
+#voice{position:absolute;right:12px;top:62px;max-width:300px;background:var(--panel);border:2px solid var(--c,var(--edge));border-radius:14px 4px 14px 14px;padding:8px 14px 10px;display:flex;gap:8px;pointer-events:none!important}#voice .cap{margin:4px 0 0;flex:none}#voice b{font-size:14px;color:var(--dim)}#voice p{margin:0;line-height:1.3}
 #tuto{position:absolute;left:222px;top:64px;width:290px;background:var(--panel);border:2px solid var(--sun);border-radius:14px;padding:10px 14px 12px;display:grid;gap:4px}#tuto i{font-style:normal;font-size:13px;color:var(--dim)}#tuto b{font-size:18px;line-height:1.2}#tuto p{margin:0 0 6px}#tuto div{display:flex;gap:6px}#tuto button{min-height:32px;padding:0 10px;font-size:13px}
 #hud .tut{border-color:var(--sun)!important;animation:tut 1s infinite alternate}@keyframes tut{to{box-shadow:0 0 0 5px #ffcb4d99}}
 #alarm{position:absolute;left:50%;top:64px;transform:translateX(-50%);background:var(--red);border-color:var(--red);color:#2b0d0d;border-radius:12px;padding:8px 14px;font-weight:700;text-align:center}#alarm small{display:block;font-weight:500;font-size:14px}
@@ -83,7 +84,7 @@ h1,h2{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;margi
 <div id="hud" hidden>
   <div id="left"><canvas id="map" width="296" height="296" aria-label="Carte du monde"></canvas><div id="folk"></div></div>
   <div id="top"><b id="goal" hidden></b><div id="stat"><span title="Population et places de logement"><span class="desk">Tribu </span><b id="sp"></b> <small id="sx"></small></span><span title="Mana produit par seconde"><span class="desk">Mana </span><b id="sm"></b></span><span id="foes" title="Population de chaque rivale"></span></div><button id="spd" title="Vitesse du jeu">x1</button><button id="planb" title="Carte de la planète (Tab)">Plan</button><button id="pause" title="Pause (P)">Pause</button><button id="menub" title="Menu (Échap)">Menu</button></div>
-  <button id="alarm" hidden>On t’attaque<small>Clique ici pour y aller</small></button><div id="tip" hidden></div><div id="tuto" hidden><i></i><b></b><p></p><div><button data-t="next">Passer l’étape</button><button data-t="end">Quitter le tutoriel</button></div></div>
+  <button id="alarm" hidden>On t’attaque<small>Clique ici pour y aller</small></button><div id="tip" hidden></div><div id="voice" hidden><i class="cap"></i><div><b></b><p></p></div></div><div id="tuto" hidden><i></i><b></b><p></p><div><button data-t="next">Passer l’étape</button><button data-t="end">Quitter le tutoriel</button></div></div>
   <div id="bot"><div id="mana" hidden></div><div id="sinfo" hidden></div><div id="msg" role="status"></div><div id="card" hidden></div><div id="rows"><div class="bar" id="build"></div><div class="bar" id="spells"></div></div></div>
 </div>
 <style>
@@ -107,6 +108,7 @@ h1,h2{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;margi
 #pl button:disabled{opacity:.42;cursor:not-allowed;border-color:var(--edge)}
 #hud.back{visibility:hidden}
 #sty{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#sty button{padding:10px 4px;display:grid;justify-items:center;gap:6px}#sty svg{width:58px;height:58px}#sty b{font-size:14px}#ui h3{margin:2px 0 -6px;font:700 16px/1.2 Figtree,system-ui,sans-serif;color:var(--mint)}.hue{display:flex;gap:6px;flex-wrap:wrap}.hue button{width:36px;height:36px;border-radius:50%;background:var(--c)!important;border:3px solid var(--edge)}#ui .hue button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px var(--sun)}
+#pl .st,.goals .st{color:var(--sun);letter-spacing:1px;font-size:15px}.goals{display:grid;gap:6px;margin:0;padding:0;list-style:none}.goals li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;align-items:baseline;font-size:16px}.goals li>i{font-style:normal;color:var(--dim);font-size:18px;text-align:center}.goals .ok>i{color:var(--sun)}.goals .ko{color:var(--dim);text-decoration:line-through}.goals small{color:var(--dim)}
 #pl em{font-style:normal;color:var(--sun);font-size:13px}
 #ui .info{color:var(--dim);font-size:15px}
 #ui .new{display:flex;gap:6px;flex-wrap:wrap}#ui .new span{display:flex;gap:6px;align-items:center;background:var(--panel);border-radius:10px;padding:4px 10px 4px 6px;font-size:14px}#ui .new svg{width:24px;height:24px}
@@ -117,5 +119,5 @@ h1,h2{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;margi
 </style>
 <div id="ui"><div id="scr"><h1>Sporée</h1><p>Chargement de la planète…</p></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="sim.js"></script><script src="render.js"></script><script src="tuto.js"></script><script src="ui.js"></script>
+<script src="sim.js"></script><script src="render.js"></script><script src="tuto.js"></script><script src="campagne.js"></script><script src="ui.js"></script>
 </body></html>

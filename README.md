@@ -21,7 +21,7 @@ Le jeu charge Three.js 0.160 et ses polices depuis internet. Il est prévu pour 
 | `jeu/ui.js` | Menus, commandes, barre de sorts, plan, bilan de partie, son. |
 | `jeu/index.html` | Page et styles. |
 
-Aussi dans `jeu/` : `tuto.js`, le tutoriel de la première planète, une étape par geste.
+Aussi dans `jeu/` : `tuto.js`, le tutoriel de la première planète, une étape par geste ; `campagne.js`, les objectifs à étoiles et les répliques des chamanes.
 
 ## Modifier une planète
 
