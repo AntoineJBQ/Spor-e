@@ -17,9 +17,9 @@ const KINDS = {
 };
 const PLANETS = [
   [['time', 900], ['sham', 0], ['conv', 20]], [['time', 780], ['spr', 1], ['lost', 60]], [['time', 900], ['rite', 1], ['sham', 0]], [['time', 900], ['spr', 1], ['huts', 0]],
-  [['time', 1080], ['rite', 1], ['lost', 80]], [['time', 1200], ['spr', 1], ['sham', 0]], [['time', 900], ['lost', 60], ['sham', 2]], [['huts', 0], ['sham', 1], ['pop', 80]],
-  [['drown', 3], ['pop', 100], ['sham', 1]], [['time', 1500], ['rite', 2], ['posts', 2]], [['time', 1500], ['spr', 1], ['sham', 1]], [['time', 2100], ['posts', 3], ['rite', 1]],
-  [['time', 1800], ['spr', 1], ['rite', 1]], [['time', 2100], ['spr', 1], ['lost', 150]]
+  [['time', 1080], ['rite', 1], ['lost', 80]], [['time', 1200], ['spr', 1], ['sham', 0]], [['time', 900], ['lost', 60], ['sham', 2]], [['huts', 0], ['sham', 1], ['rite', 1]],
+  [['drown', 3], ['pop', 100], ['sham', 1]], [['time', 1500], ['rite', 2], ['posts', 2]], [['time', 1500], ['spr', 1], ['sham', 1]], [['time', 1800], ['posts', 2], ['rite', 1]],
+  [['time', 1500], ['spr', 1], ['sham', 2]], [['time', 2400], ['spr', 1], ['sham', 3]]
 ];
 /* État de chaque objectif : ok (acquis), ko (raté), ou en cours. À la victoire, les limites respectées deviennent acquises. */
 function state(g, m, won) {
@@ -55,6 +55,9 @@ const LINES = [null, {
   dead: ['Tu as frappé une illusion. Presque.', 'Bien visé. Je m’en souviendrai.'], kill: ['Elle parlait trop fort.', 'Oh. Elle était seule ?'],
   other: ['Je l’avais prévenue. Enfin, non.', 'Plus que quelques témoins.'], last: ['Je n’avais pas prévu ça. Bravo.'], yield: ['Je me rends. Vraiment. Cette fois.'], big: ['Il y a plus de mes espions chez toi que tu ne crois.']
 }];
-const ROLE = { captives: 'Ses guerrières gardent une partie des enclos.', siege: 'Elle t’assiège, par vagues de plus en plus fortes.' };
-window.Campagne = { ROLE, PLANETS, KINDS, state, names, SHAMANS, MIND, LINES, MAX: PLANETS.length * 3 };
+const role = (m, w) => m === 'ally' ? w === 2 ? 'Ton alliée. Attaquée de deux côtés, elle compte sur toi.' : 'Elle veut la citadelle du centre. Tu passes après.' : ROLE[m];
+const ROLE = { race: 'Elle veut l’Armageddon avant toi, et priera dès qu’elle aura une troupe.', league: 'Liguée contre toi avec les deux autres : quand l’une attaque, toutes attaquent.', captives: 'Ses guerrières gardent une partie des enclos.', siege: 'Elle t’assiège, par vagues de plus en plus fortes.' };
+Object.assign(LINES[2], { ally: ['Voisine, on m’attaque de deux côtés. Aide-moi, et je m’en souviendrai.'], help: ['Elles sont à ma porte ! Viens vite !', 'Mes huttes brûlent. Où es-tu ?', 'Je tiens, mais plus pour longtemps.'], thanks: ['Une de moins. Je te dois un verger entier.'], saved: ['La citadelle est debout. Grâce à toi.'], league: ['J’ai longtemps attendu. C’est aujourd’hui.'] });
+Object.assign(LINES[1], { league: ['On s’est mises d’accord, pour une fois : toi d’abord.'], race: ['Ce totem est à MOI. Pousse-toi.'] }); Object.assign(LINES[3], { league: ['Trois contre une. J’ai préparé le terrain.'], race: ['J’ai déjà commencé à prier. Tu n’avais pas vu ?'] }); LINES[2].race = ['Prier demande de la patience. J’en ai plus que toi.'];
+window.Campagne = { role, PLANETS, KINDS, state, names, SHAMANS, MIND, LINES, MAX: PLANETS.length * 3 };
 })();

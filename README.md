@@ -32,7 +32,7 @@ Dans `sim.js`, en coordonnées d'un monde de 128 cases (agrandies ensuite selon 
 - `RIDGES` : chaînes de montagnes infranchissables et leurs cols.
 - `RELIEF` : plateaux à rampes, rivières à gués, points forts à fortifier.
 
-- `mission` dans `PLAN` : `captives`, `siege` ou `tide`. `hate` : qui fait la guerre à qui. `FOG` : planètes sous brouillard. `ONLY` : planètes avec barques ou ballons.
+- `mission` dans `PLAN` : `captives`, `siege`, `tide`, `ally`, `race` ou `league`. `g.side` : les camps (deux tribus du même camp ne s'attaquent pas). `hate` : qui fait la guerre à qui. `FOG` : planètes sous brouillard. `ONLY` : planètes avec barques ou ballons.
 - `ORDER` : ordre de la campagne (quatorze planètes).
 - `UNLOCK` : une ou deux nouveautés apprises par planète. Les sorts de `RARE` ne s'apprennent jamais, ils viennent des totems.
 
