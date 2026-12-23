@@ -308,6 +308,7 @@ function showHint(reset) {
   const st = g.totems.filter(q => q.statue), left = st.filter(q => q.left), far = [`Prie devant ${left.length > 1 ? `les ${left.length} statues` : 'la statue'} du savoir`, `Envoie la chamane, clic droit sur la statue (points clairs de la carte). Prochain savoir : ${left[0] ? gifts(left[0]) + (left[0].disputed ? `, disputée par les ${tribe(left[0].rival)}` : '') : ''}.`, !left.length];
   let H; if (setup.camp && setup.map === 0) H = [['Rallie des sauvages : sort Conversion, puis clique un groupe', 'Ce sont les petits champignons bruns près de ta base.', t.converted >= 3], ['Bâtis deux huttes (touche T)', 'Près de tes bâtiments. Les fidèles inactifs s’en chargent seuls.', cnt('hut') >= 2], ['Prie devant la première statue', 'Sélectionne la chamane, clic droit sur la statue proche de ta base. Tu apprendras le camp guerrier.', t.builds.includes('war')], ['Bâtis un camp guerrier (touche U)', 'Clique ensuite dessus et choisis « Former 5 ».', cnt('war') >= 1], ['Forme 5 combattants', 'Seuls les fidèles inactifs y vont. « En hutte » en fait sortir.', FIGHT.reduce((a, k) => a + mine(k).length, 0) >= 5], ['Anéantis les Amanites', 'Bouton « Armée », puis clic droit sur leur base. Une seconde statue enseigne l’Éclair.', false]];
   else H = [...(st.length ? [far] : []), [g.tribes.length > 2 ? `Élimine les ${g.tribes.length - 1} tribus rivales` : 'Élimine la tribu rivale', PLAN[setup.map].but, false]];
+  hintN = Math.min(hintN, H.length - 1); // la liste raccourcit quand la dernière statue disparaît
   while (hintN < H.length - 1 && H[hintN][2]) hintN++; const h = $('hint'); if (h.classList.contains('alarm') && hintT > 0) return;
   const hk = hintN + '/' + left.length; if (h.dataset.n !== hk) { h.classList.remove('alarm'); h.innerHTML = `${H[hintN][0]}<small>${H[hintN][1]}</small>`; h.dataset.n = hk; h.hidden = false; hintT = hintN === H.length - 1 ? 16 : 1e9; }
 }
@@ -364,6 +365,8 @@ function frame(dt) {
 window.SPOREE = { frame, launch, setup, opt, manual: false, sel, show, get g2() { return g; } };
 let ok3d = true; { let m = 0; while (m < 7 && prog.won[m] != null) m++; setup.map = m; }
 try { V.init(cv); if (!opt.hd) V.quality = 0; launch(true); show('home', false); } catch (e) { ok3d = false; $('scr').innerHTML = '<h1>Sporée</h1><p>Ce navigateur n’affiche pas la 3D (WebGL 2). Essaie avec un navigateur récent, accélération matérielle activée.</p>'; console.error(e); }
-let prev = performance.now();
-requestAnimationFrame(function loop(t) { const dt = Math.min(0.05, Math.max(0.001, (t - prev) / 1000)); prev = t; if (ok3d && !window.SPOREE.manual) frame(dt); requestAnimationFrame(loop); });
+let prev = performance.now(), broken = 0;
+requestAnimationFrame(function loop(t) { const dt = Math.min(0.05, Math.max(0.001, (t - prev) / 1000)); prev = t; requestAnimationFrame(loop);
+  if (ok3d && !window.SPOREE.manual) try { frame(dt); broken = 0; } catch (e) { if (!broken++) { console.error(e); saveGame(); say('Petit accroc corrigé, la partie continue.', 4); } } // une erreur isolée ne fige plus le jeu
+});
 }
