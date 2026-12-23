@@ -21,6 +21,8 @@ Le jeu charge Three.js 0.160 et ses polices depuis internet. Il est prévu pour 
 | `jeu/ui.js` | Menus, commandes, barre de sorts, plan, bilan de partie, son. |
 | `jeu/index.html` | Page et styles. |
 
+Aussi dans `jeu/` : `tuto.js`, le tutoriel de la première planète, une étape par geste.
+
 ## Modifier une planète
 
 Dans `sim.js`, en coordonnées d'un monde de 128 cases (agrandies ensuite selon `k`) :
@@ -30,6 +32,7 @@ Dans `sim.js`, en coordonnées d'un monde de 128 cases (agrandies ensuite selon 
 - `RIDGES` : chaînes de montagnes infranchissables et leurs cols.
 - `RELIEF` : plateaux à rampes, rivières à gués, points forts à fortifier.
 
+- `mission` dans `PLAN` : `captives`, `siege` ou `tide`. `hate` : qui fait la guerre à qui. `FOG` : planètes sous brouillard. `ONLY` : planètes avec barques ou ballons.
 - `ORDER` : ordre de la campagne (quatorze planètes).
 - `UNLOCK` : une ou deux nouveautés apprises par planète. Les sorts de `RARE` ne s'apprennent jamais, ils viennent des totems.
 

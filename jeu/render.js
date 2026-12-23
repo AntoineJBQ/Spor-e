@@ -101,6 +101,8 @@ const SHAPES = {
   spring: () => [[cyl(1.7, 2, 0.35, 10), STONE, 0, 0, 0.14], [cyl(1.4, 1.4, 0.08, 10), '#8ff0dc', 0, 0, 0.33], ...[0, 1, 2, 3, 4].map(i => [cone(0.2, 0.9 + (i % 2) * 0.6, 5), '#c9fff2', 0, Math.cos(i * 1.257) * 1.55, 0.6, Math.sin(i * 1.257) * 1.55]), [cyl(0.05, 0.05, 2.6, 5), WOOD, 0, 0, 1.5], [cone(0.42, 1.2, 3), '#fff', 1, 0.6, 2.4, 0, [1, 1, 0.12], 0, -1.57]],
   tiny: () => [[cyl(0.07, 0.1, 0.35, 5), CREAM, 0, 0, 0.17], [dome(0.22, 7), '#d9b45a', 0, 0, 0.32]],
   statue: () => [[cyl(1.2, 1.5, 0.35, 8), '#cfc4b4', 0, 0, 0.17], [cyl(0.5, 0.75, 2, 8), '#e3d9c9', 0, 0, 1.3], [dome(1.25, 9), '#d9b45a', 0, 0, 2.2, 0, [1, 0.8, 1]], [cyl(1.23, 0.7, 0.12, 9), '#e3d9c9', 0, 0, 2.18], ...[0, 1, 2, 3, 4].map(i => [ball(0.13), '#8ff0dc', 0, Math.cos(i * 1.257) * 1.35, 0.5, Math.sin(i * 1.257) * 1.35]), [ball(0.09), '#1c1210', 0, -0.17, 1.7, 0.52], [ball(0.09), '#1c1210', 0, 0.17, 1.7, 0.52], [ball(0.24), '#8ff0dc', 0, 0, 3.5]],
+  cage: () => [...Array(12)].map((_, i) => [cyl(0.09, 0.13, 1.9, 5), i % 2 ? '#6b4429' : '#7d5233', 0, Math.cos(i * 0.5236) * 2, 0.85, Math.sin(i * 0.5236) * 2]).concat([0.6, 1.35].map(y => [ringG(2, 0.07, 12), '#a37a4c', 0, 0, y]), [0, 3, 6, 9].map(i => [cone(0.12, 0.4, 4), '#f3e3c3', 0, Math.cos(i * 0.5236) * 2, 1.95, Math.sin(i * 0.5236) * 2])),
+  arrow: () => [[cone(0.5, 1, 6), '#ffcb4d', 0, 0, 0.5, 0, [1, -1, 1]], [cyl(0.17, 0.17, 0.8, 6), '#ffe27a', 0, 0, 1.3]],
   log: () => [[cyl(0.09, 0.09, 0.7, 5), WOOD, 0, 0, 0, 0, [1, 1, 1], 0, 1.57]]
 };
 /* Parures du joueur : portées par la chamane et les combattants, posées sur le chapeau */
@@ -119,14 +121,15 @@ vec3 sph(vec2 l, float h){ float d=length(l), t=d/uR, r=uR+h; float k=d>1e-4?sin
 function patch(mat, vert, frag, extra) {
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, uni); s.vertexShader = SPH + s.vertexShader.replace('#include <begin_vertex>', `vLoc=position.xz-uFrac; ivec2 ic=(ivec2(position.xz)+uBase)&(uN-1); vMap=vec2(ivec2(position.xz)+uBase); vD=texelFetch(uMap,ic,0); ${vert} vW=transformed;`);
-    s.fragmentShader = `uniform int uN; uniform sampler2D uRoad; uniform sampler2D uTer; uniform float uTerOn; uniform float uTime; uniform float uR; uniform vec3 uP[8]; uniform vec4 uCur; uniform vec3 uCurCol; uniform vec4 uRange; uniform vec4 uOm[5]; varying vec4 vD; varying vec2 vLoc; varying vec2 vMap; varying vec3 vW;
+    s.fragmentShader = `uniform int uN; uniform sampler2D uRoad; uniform sampler2D uTer; uniform sampler2D uFog; uniform float uFogOn; uniform float uTerOn; uniform float uTime; uniform float uR; uniform vec3 uP[8]; uniform vec4 uCur; uniform vec3 uCurCol; uniform vec4 uRange; uniform vec4 uOm[5]; varying vec4 vD; varying vec2 vLoc; varying vec2 vMap; varying vec3 vW;
     float hs(vec2 p){ p=mod(p,float(uN)); return fract(sin(dot(p,vec2(12.98,78.23)))*43758.54); }
     ` + s.fragmentShader.replace('#include <color_fragment>', frag).replace('#include <emissivemap_fragment>', extra || '');
   };
 }
-let roadTex;
+let roadTex, fogTex, fogT = 0;
 function textures() { // une case du monde = un pixel
-  if (tex) { tex.dispose(); terrTex.dispose(); roadTex.dispose(); }
+  if (tex) { tex.dispose(); terrTex.dispose(); roadTex.dispose(); fogTex.dispose(); }
+  fogTex = new T3.DataTexture(new Uint8Array(N * N), N, N, T3.RedFormat, T3.UnsignedByteType); fogTex.unpackAlignment = 1; fogTex.minFilter = fogTex.magFilter = T3.LinearFilter; fogTex.wrapS = fogTex.wrapT = T3.RepeatWrapping;
   roadTex = new T3.DataTexture(new Uint8Array(N * N), N, N, T3.RedFormat, T3.UnsignedByteType); roadTex.unpackAlignment = 1; roadTex.minFilter = roadTex.magFilter = T3.LinearFilter; roadTex.wrapS = roadTex.wrapT = T3.RepeatWrapping;
   data = new Float32Array(N * N * 4); tex = new T3.DataTexture(data, N, N, T3.RGBAFormat, T3.FloatType);
   terr = new Uint8Array(N * N); terrTex = new T3.DataTexture(terr, N, N, T3.RedFormat, T3.UnsignedByteType); terrTex.unpackAlignment = 1; terrTex.minFilter = terrTex.magFilter = T3.LinearFilter; terrTex.wrapS = terrTex.wrapT = T3.RepeatWrapping;
@@ -142,7 +145,7 @@ function init(canvas) {
   flash = new T3.PointLight('#cfe6ff', 0, 40, 1.2); scene.add(flash);
 
   textures();
-  uni = { uRoad: { value: roadTex }, uN: { value: 128 }, uTer: { value: terrTex }, uTerOn: { value: 0 }, uMap: { value: tex }, uBase: { value: new Int32Array([0, 0]) }, uFrac: { value: new T3.Vector2() }, uTime: { value: 0 }, uR: { value: 40 }, uP: { value: BIOME.prairie.p.map(rgb) }, uCur: { value: new T3.Vector4(0, 0, 0, 0) }, uCurCol: { value: new T3.Color('#fff') }, uRange: { value: new T3.Vector4(0, 0, 0, 0) }, uOm: { value: [0, 1, 2, 3, 4].map(() => new T3.Vector4()) } };
+  uni = { uRoad: { value: roadTex }, uN: { value: 128 }, uTer: { value: terrTex }, uTerOn: { value: 0 }, uFog: { value: fogTex }, uFogOn: { value: 0 }, uMap: { value: tex }, uBase: { value: new Int32Array([0, 0]) }, uFrac: { value: new T3.Vector2() }, uTime: { value: 0 }, uR: { value: 40 }, uP: { value: BIOME.prairie.p.map(rgb) }, uCur: { value: new T3.Vector4(0, 0, 0, 0) }, uCurCol: { value: new T3.Color('#fff') }, uRange: { value: new T3.Vector4(0, 0, 0, 0) }, uOm: { value: [0, 1, 2, 3, 4].map(() => new T3.Vector4()) } };
   const M = 129, P = new Float32Array(M * M * 3), Nn = new Float32Array(M * M * 3), ix = [];
   for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const k = (j * M + i) * 3; P[k] = i - 64; P[k + 2] = j - 64; Nn[k + 1] = 1; if (i < 128 && j < 128) { const a = j * M + i; ix.push(a, a + M, a + 1, a + 1, a + M, a + M + 1); } }
   const geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.BufferAttribute(P, 3)); geo.setAttribute('normal', new T3.BufferAttribute(Nn, 3)); geo.setIndex(ix);
@@ -156,6 +159,7 @@ function init(canvas) {
     col=mix(col,vec3(.17,.12,.13),vD.b*.85*(1.-.3*r)); float sw=smoothstep(0.,.3,vD.a); col=mix(col,mix(vec3(.3,.36,.12),vec3(.45,.26,.5),step(.6,r)),sw);
     diffuseColor.rgb=pow(col,vec3(2.2));`, `
     float lv=smoothstep(.05,.45,vD.g); totalEmissiveRadiance+=lv*mix(vec3(1.4,.22,.02),vec3(2.2,1.1,.15),smoothstep(.3,1.4,vD.g)+.25*sin(uTime*3.+vMap.x*2.+vMap.y));
+    if(uFogOn>0.){ float f=texture2D(uFog,(vMap+.5)/float(uN)).r; float n=.5+.5*sin(vMap.x*.35+uTime*.4+sin(vMap.y*.3-uTime*.3)*2.); float k=smoothstep(.04,.36,f+(n-.5)*.08); vec3 dim=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.5,.2))),.55)*.42; diffuseColor.rgb=mix(dim,diffuseColor.rgb,smoothstep(.5,.95,f))*k; totalEmissiveRadiance=totalEmissiveRadiance*k+vec3(.035,.022,.06)*(1.-k)*(.7+.9*n); }
     if(uTerOn>0.){ float q=texture2D(uTer,(vMap+.5)/float(uN)).r; diffuseColor.rgb*=mix(.34,1.,smoothstep(.35,.65,q)); totalEmissiveRadiance+=vec3(.55,.9,.8)*smoothstep(.2,0.,abs(q-.5))*.5; }
     if(uCur.w>0.){ float d=length(vLoc-uCur.xy); float a=smoothstep(.16,.04,abs(d-uCur.z))+.13*step(d,uCur.z); diffuseColor.rgb=mix(diffuseColor.rgb,uCurCol,min(1.,a)); totalEmissiveRadiance+=uCurCol*a*.45; }
     for(int i=0;i<5;i++) if(uOm[i].w>0.){ float d=length(vLoc-uOm[i].xy)/uOm[i].z; float k=step(d,1.)*(.22+.5*step(d,uOm[i].w))+smoothstep(.09,.02,abs(d-1.))*(.7+.3*sin(uTime*22.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.12,.06),min(1.,k)); totalEmissiveRadiance+=vec3(1.1,.12,.05)*k*.7; }
@@ -163,7 +167,7 @@ function init(canvas) {
   terrain = new T3.Mesh(geo, mt); terrain.frustumCulled = false; terrain.receiveShadow = true; scene.add(terrain);
   const mw = new T3.MeshPhongMaterial({ flatShading: true, transparent: true, shininess: 24, specular: '#1d3838', depthWrite: false });
   patch(mw, 'float ww=.05*sin(vMap.x*.785+uTime*1.3)+.05*sin(vMap.y*.982-uTime)+.03*sin((vMap.x+vMap.y)*1.571+uTime*1.9); vec3 transformed=sph(vLoc, ww-.02);', `
-    float dp=clamp(-vD.r/2.2,0.,1.); vec3 col=mix(uP[6],uP[7],dp); float foam=smoothstep(-.42,-.08,vD.r+.07*sin(uTime*1.6+vMap.x)); col=mix(col,vec3(.93,.98,.95),foam*.8); diffuseColor=vec4(pow(col,vec3(2.2)), mix(.62,.93,dp)+foam*.2);`);
+    float dp=clamp(-vD.r/2.2,0.,1.); vec3 col=mix(uP[6],uP[7],dp); float foam=smoothstep(-.42,-.08,vD.r+.07*sin(uTime*1.6+vMap.x)); col=mix(col,vec3(.93,.98,.95),foam*.8); diffuseColor=vec4(pow(col,vec3(2.2)), mix(.62,.93,dp)+foam*.2); if(uFogOn>0.){ float f=texture2D(uFog,(vMap+.5)/float(uN)).r; float k=smoothstep(.04,.36,f); diffuseColor.rgb*=k*mix(.42,1.,smoothstep(.5,.95,f)); }`);
   water = new T3.Mesh(geo, mw); water.frustumCulled = false; water.receiveShadow = true; scene.add(water);
   // Atmosphère et étoiles
   const at = new T3.Mesh(new T3.SphereGeometry(R + 4.5, 48, 32), new T3.ShaderMaterial({ uniforms: { hc: { value: new T3.Vector3(1, 0.62, 0.5) } }, side: T3.BackSide, transparent: true, depthWrite: false, blending: T3.AdditiveBlending, vertexShader: 'varying vec3 n; varying vec3 e; void main(){ n=normalize(normalMatrix*normal); vec4 p=modelViewMatrix*vec4(position,1.); e=normalize(-p.xyz); gl_Position=projectionMatrix*p; }', fragmentShader: 'uniform vec3 hc; varying vec3 n; varying vec3 e; void main(){ float f=pow(clamp(-dot(n,e),0.,1.)*2.1,2.2); gl_FragColor=vec4(hc*f*.55,1.); }' })); atmo = at; scene.add(at);
@@ -175,13 +179,17 @@ function init(canvas) {
   const mk = (name, max, as) => { const m = new T3.InstancedMesh(merge((SHAPES[name] || CROWNS[name])()), im, max); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.setColorAt(0, new T3.Color('#fff')); m.count = 0; scene.add(m); inst[as || name] = m; };
   const mk1 = mk, sty = (k, n) => { for (SP = 0; SP < NSP; SP++) mk1(k, n, k + SP); SP = 0; };
   for (const k of ['brave', 'warrior', 'fire', 'preacher', 'spy']) sty(k, k === 'spy' ? 60 : 200); mk('wild', 200);
-  sty('shaman', 8); for (const k of ['hut1', 'hut2', 'hut3', 'war', 'pit', 'temple', 'tower', 'circle', 'spyhut', 'port', 'hangar', 'stakes', 'frame', 'boat', 'balloon', 'flag']) STYLED.includes(k) ? sty(k, 60) : mk(k, 80); mk('angel', 6); mk('totem', 4); mk('statue', 6); mk('tiny', 80); mk('spring', 6); for (const k of TREES) mk(k, 420); mk('log', 400); mk('tuft', 420); mk('stone', 120); inst.tuft.castShadow = false;
+  sty('shaman', 8); for (const k of ['hut1', 'hut2', 'hut3', 'war', 'pit', 'temple', 'tower', 'circle', 'spyhut', 'port', 'hangar', 'stakes', 'frame', 'boat', 'balloon', 'flag']) STYLED.includes(k) ? sty(k, 60) : mk(k, 80); mk('angel', 6); mk('totem', 4); mk('statue', 6); mk('tiny', 80); mk('spring', 6); mk('cage', 6); mk('arrow', 1); for (const k of TREES) mk(k, 420); mk('log', 400); mk('tuft', 420); mk('stone', 120); inst.tuft.castShadow = false;
   for (const k in CROWNS) mk1(k, 120);
   const bub = new T3.InstancedMesh(new T3.IcosahedronGeometry(0.85, 1), new T3.MeshLambertMaterial({ color: '#9fe8ff', transparent: true, opacity: 0.35, depthWrite: false, emissive: '#2a6a80' }), 120); bub.frustumCulled = false; scene.add(bub); inst.bubble = bub;
   for (const k of ['barA', 'barB']) { const m = new T3.InstancedMesh(new T3.PlaneGeometry(1, 1).translate(0.5, 0, 0), new T3.MeshBasicMaterial({ depthTest: false, transparent: true }), 260); m.renderOrder = k === 'barA' ? 8 : 9; m.frustumCulled = false; m.setColorAt(0, new T3.Color('#fff')); scene.add(m); inst[k] = m; }
   for (const k in BSHAPE) { const m = new T3.Mesh((inst[BSHAPE[k]] || inst[BSHAPE[k] + 0]).geometry, new T3.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false })); m.visible = false; m.matrixAutoUpdate = false; m.frustumCulled = false; scene.add(m); ghosts[k] = m; }
   const rg = new T3.RingGeometry(0.5, 0.64, 18).rotateX(-Math.PI / 2).translate(0, 0.12, 0); inst.ring = new T3.InstancedMesh(rg, new T3.MeshBasicMaterial({ depthWrite: false, transparent: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 260); inst.ring.frustumCulled = false; inst.ring.setColorAt(0, new T3.Color('#fff')); scene.add(inst.ring);
   partMesh = new T3.InstancedMesh(new T3.OctahedronGeometry(0.16, 0), new T3.MeshBasicMaterial(), 900); partMesh.frustumCulled = false; partMesh.setColorAt(0, new T3.Color('#fff')); scene.add(partMesh);
+  { const glow = () => new T3.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T3.AdditiveBlending, side: T3.DoubleSide }), add = (k, geo, n) => { const m = new T3.InstancedMesh(geo, glow(), n); m.frustumCulled = false; m.setColorAt(0, new T3.Color('#fff')); scene.add(m); inst[k] = m; };
+    add('slash', new T3.RingGeometry(0.62, 1, 12, 1, Math.PI * 0.12, Math.PI * 0.76).rotateX(Math.PI / 2), 160); // entaille en croissant devant le guerrier
+    add('dash', new T3.BoxGeometry(1, 0.05, 0.13), 700); inst.dash.material.blending = T3.NormalBlending; inst.dash.material.opacity = 0.9; // ondes au sol : prêche et impacts
+  }
   const tm = new T3.InstancedMesh(new T3.TorusGeometry(1, 0.32, 5, 9).rotateX(Math.PI / 2), new T3.MeshLambertMaterial({ color: '#d9cdd8', transparent: true, opacity: 0.5, flatShading: true }), 80); tm.frustumCulled = false; scene.add(tm); inst.wind = tm;
   resize();
 }
@@ -215,7 +223,11 @@ function fx(e) {
     case 'burn': puff(4, e.x, e.z, h + 0.5, ['#ffb52e', '#ff6a1a', '#4a3a38'], { s: 0.8, up: 3, g: -1, life: 0.6 }); break;
     case 'swamp': puff(30, e.x, e.z, h, ['#8a9a3a', '#7b4a86'], { s: 4, up: 3 }); break;
     case 'bubble': puff(3, e.x, e.z, h, ['#9db04a', '#7b4a86'], { s: 0.6, up: 2, g: 1 }); break;
-    case 'hit': puff(5, e.x, e.z, h + 0.8, ['#fff3d0', '#ffcb4d'], { s: 3, up: 3, life: 0.32, sz: 0.9 }); break;
+    case 'hit': if (e.k === 'warrior') { slashes.push({ x: e.x, z: e.z, yaw: e.yaw, t: 0, w: Math.random() < 0.5 ? -1 : 1, y: h + 0.95 }); puff(7, e.x, e.z, h + 0.9, ['#fff', '#ffe9a8', '#ffcb4d'], { s: 4.5, up: 3, life: 0.3 }); } else puff(4, e.x, e.z, h + 0.7, ['#e8d5b8', '#c9ab84'], { s: 2, up: 2, life: 0.32, sz: 0.9 }); break;
+    case 'shot': puff(4, e.x, e.z, h + 1.1, ['#ffb52e', '#ff7a1a'], { s: 1.2, up: 1.6, life: 0.3, g: 0 }); break;
+    case 'sear': waves.push({ x: e.x, z: e.z, r: 1.5, d: 0.32, t: 0, c: '#ff7a1a', n: 12 }); puff(12, e.x, e.z, h + 0.5, ['#fff2b0', '#ffb52e', '#ff6a1a'], { s: 4, up: 5, life: 0.45, sz: 1.5 }); puff(3, e.x, e.z, h + 0.7, '#4a3a38', { s: 0.6, up: 2, life: 1, g: -1, sz: 1.6 }); break;
+    case 'won': waves.push({ x: e.x, z: e.z, r: 2, d: 0.6, t: 0, c: COL[e.tribe], n: 14 }); puff(16, e.x, e.z, h + 0.8, [COL[e.tribe], '#ffe27a', '#fff'], { s: 1.4, up: 5, g: 2, life: 0.9, sz: 1.2 }); break;
+    case 'freed': waves.push({ x: e.x, z: e.z, r: 8, d: 0.9, t: 0, c: '#ffe27a', n: 34 }); puff(40, e.x, e.z, h + 0.8, ['#8a5a35', '#c89a63'], { s: 7, up: 8, sz: 1.6, life: 1.2 }); puff(60, e.x, e.z, h + 1, ['#ffe27a', '#fff', COL[0]], { s: 3, up: 9, g: 3, sz: 1.4, life: 1.5 }); shake = Math.max(shake, 0.35); break;
     case 'spring': puff(50, e.x, e.z, h + 0.5, ['#8ff0dc', COL[e.tribe]], { s: 3, up: 7, sz: 1.3, life: 1.3 }); break;
     case 'surrender': puff(90, e.x, e.z, h + 1, ['#fff', COL[e.to]], { s: 5, up: 8, sz: 1.5, life: 1.5, g: 3 }); break;
     case 'outpost': puff(80, e.x, e.z, h + 2, [COL[e.tribe], '#fff', '#ffe27a'], { s: 5, up: 8, sz: 1.6, life: 1.5, g: 3 }); shake = Math.max(shake, 0.3); break;
@@ -224,7 +236,7 @@ function fx(e) {
     case 'learn': puff(110, e.x, e.z, h + 2.5, ['#ffe27a', '#8ff0dc', '#fff'], { s: 5, up: 9, sz: 1.7, life: 1.6, g: 3 }); break;
     case 'leaf': break;
     case 'wood': puff(5, e.x, e.z, h + 0.5, ['#8a5a35', '#c89a63'], { s: 2.5, up: 4 }); break;
-    case 'die': if (e.k && !e.wet) corpses.push({ k: e.k, tribe: e.tribe, x: e.x, z: e.z, y: e.y > 0 ? e.y : 0, yaw: e.yaw, vx: -Math.sin(e.yaw) * 3, vz: -Math.cos(e.yaw) * 3, vy: 5.5, t: 0 }); puff(12, e.x, e.z, h + 0.4, [COL[e.tribe] || '#b9a68a', '#f3e3c3'], { s: 1.4, up: 3, g: 2, life: 1 }); break;
+    case 'die': if (e.k && !e.wet) corpses.push({ k: e.k, tribe: e.tribe, x: e.x, z: e.z, y: e.y > 0 ? e.y : 0, yaw: e.yaw, vx: -Math.sin(e.yaw) * 3, vz: -Math.cos(e.yaw) * 3, vy: 5.5, t: 0 }); if (e.k === 'shaman') { waves.push({ x: e.x, z: e.z, r: 6, d: 0.8, t: 0, c: '#8ff0dc', n: 30 }); puff(50, e.x, e.z, h + 1, ['#8ff0dc', '#fff', COL[e.tribe]], { s: 5, up: 7, sz: 1.5, life: 1.3, g: 3 }); } puff(12, e.x, e.z, h + 0.4, [COL[e.tribe] || '#b9a68a', '#f3e3c3'], { s: 1.4, up: 3, g: 2, life: 1 }); break;
     case 'splash': puff(12, e.x, e.z, 0.1, ['#dff7f2', '#7fd0cc'], { s: 1.6, up: 4 }); break;
     case 'fall': puff(50, e.x, e.z, h + 0.6, ['#8a5a35', COL[e.tribe], '#f3e3c3', '#b9a08a'], { s: 4, up: 6, sz: 2 }); shake = Math.max(shake, 0.35); break;
     case 'built': puff(24, e.x, e.z, h + 1.5, ['#ffe27a', '#fff'], { s: 3, up: 4, g: 3 }); break;
@@ -236,8 +248,8 @@ function fx(e) {
 
 /* ---------- Rendu d'une image ---------- */
 const colT = COL.map(c => new T3.Color(c)), white = new T3.Color('#fff'), pale = new T3.Color('#dfe6ff'); colT[Sim.WILD] = new T3.Color('#b9a68a');
-const hot = new T3.Color('#ffffff'), tmpC = new T3.Color(), v2 = new T3.Vector3();
-const hidden = (x, z) => Math.hypot(wd(cam.x, x), wd(cam.z, z)) > 70; // de l'autre côté de la planète
+const fade = new T3.Color(), gold = new T3.Color('#ffd76a'), hot = new T3.Color('#ffffff'), tmpC = new T3.Color(), v2 = new T3.Vector3();
+const hidden = (x, z) => Math.hypot(wd(cam.x, x), wd(cam.z, z)) > 70 || !!g.seen && !g.seen[((Math.round(z) & (N - 1)) << NS) | (Math.round(x) & (N - 1))]; // de l'autre côté de la planète
 /* Allure : couleur et espèce de chaque tempérament (le joueur choisit la sienne, la rivale concernée prend l'autre) */
 const LOOK = { col: [0, 1, 2, 3].map(i => PAL[i]), sty: [0, 1, 2, 3], stem: null, crown: null };
 const CAPTOP = [0.42, 0.9, 0.78, 1.42, 1.04, 2, 1.72, 1.04], CAPAT = { shaman: [1.1, 0.54], warrior: [0.62, 0.47], preacher: [0.82, 0.32], spy: [0.74, 0.34] }; // sommet du chapeau, pour poser la parure
@@ -248,7 +260,7 @@ const nm = (k, t) => inst[k] ? k : k + (byT[t] || 0);
 function put(name, x, z, h, yaw, sx, sy, sz, col, lean) { if (hidden(x, z)) return; const m = inst[name]; if (m.count >= m.instanceMatrix.count) return; m.setMatrixAt(m.count, matrix(x, z, h, yaw, sx, sy, sz, lean)); if (col) m.setColorAt(m.count, col); m.count++; }
 let landT = 0; const me0 = v => v.me || 0;
 function setWorld() { // change d'ambiance quand la planète change
-  lastG = g; corpses = []; if (g.N !== N) { N = g.N; NS = Math.log2(N); textures(); uni.uMap.value = tex; uni.uTer.value = terrTex; uni.uRoad.value = roadTex; uni.uN.value = N; } g.texDirty = true; roadTex.image.data.set(g.road || new Uint8Array(N * N)); roadTex.needsUpdate = true; dress(); bio = BIOME[g.biome]; uni.uP.value = bio.p.map(rgb); scene.background.set(bio.sky); atmo.material.uniforms.hc.value.set(...bio.halo); sun.color.set(bio.sun); hemi.groundColor.set(bio.p[5]); decor = [];
+  lastG = g; corpses = []; slashes = []; waves = []; if (g.N !== N) { N = g.N; NS = Math.log2(N); textures(); uni.uMap.value = tex; uni.uTer.value = terrTex; uni.uRoad.value = roadTex; uni.uFog.value = fogTex; uni.uN.value = N; } g.texDirty = true; roadTex.image.data.set(g.road || new Uint8Array(N * N)); roadTex.needsUpdate = true; uni.uFogOn.value = g.seen ? 1 : 0; if (g.seen) { fogTex.image.data.set(g.seen); fogTex.needsUpdate = true; } dress(); bio = BIOME[g.biome]; uni.uP.value = bio.p.map(rgb); scene.background.set(bio.sky); atmo.material.uniforms.hc.value.set(...bio.halo); sun.color.set(bio.sun); hemi.groundColor.set(bio.p[5]); decor = [];
   const cols = bio.tuft.map(c => new T3.Color(c)), rock = new T3.Color(bio.p[5]).multiplyScalar(0.72);
   for (let i = 0; i < 3000 * (N / 128) ** 2 && decor.length < 480 * (N / 128) ** 1.6; i++) { const x = Math.random() * N, z = Math.random() * N, h = heightAt(g, x, z), st = decor.length % 5 === 4; if (h < 0.55 || h > 6 || g.road && g.road[(Math.round(z) & (N - 1)) << NS | (Math.round(x) & (N - 1))] > 60 || g.tribes.some(t => Sim.dist(t.base, { x, z }) < 4)) continue; decor.push({ x, z, st, r: Math.random() * 6, s: st ? 0.6 + Math.random() * 0.4 : 0.7 + Math.random() * 0.7, c: st ? rock : cols[i % 3] }); }
 }
@@ -263,6 +275,7 @@ function draw(game, dt, view) {
   if (g.texDirty) { g.texDirty = false; for (let i = 0; i < N * N; i++) { const k = i * 4; data[k] = g.H[i]; data[k + 1] = g.L[i]; data[k + 2] = g.S[i]; data[k + 3] = g.W[i]; } tex.needsUpdate = true; }
   const bx = Math.floor(cam.x), bz = Math.floor(cam.z); uni.uBase.value[0] = bx; uni.uBase.value[1] = bz; uni.uFrac.value.set(cam.x - bx, cam.z - bz);
   const zr = Sim.clamp((cam.dist - 22) / 55, 0, 1); R = 74 - 34 * zr * zr * (3 - 2 * zr); uni.uR.value = R; atmo.position.y = -R; atmo.scale.setScalar(R / 40);
+  if (g.seen && (fogT -= dt) <= 0) { fogT = 0.07; const a = fogTex.image.data, b = g.seen; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) { const d = b[i] - a[i]; a[i] += d > 0 ? Math.min(d, 42) : Math.max(d, -16); } fogTex.needsUpdate = true; }
   const c = view.cursor; uni.uCur.value.set(c ? wd(cam.x, c.x) : 0, c ? wd(cam.z, c.z) : 0, c ? c.r : 0, c ? 1 : 0); if (c) uni.uCurCol.value.set(c.col);
   uni.uTerOn.value = view.land ? 1 : 0; if (view.land && (landT -= dt) <= 0) { landT = 0.4; terr.fill(0); for (const b of g.buildings) if (b.t === me0(view) && b.done >= 1 && !b.razed) { const q = Sim.landR(b, view.land === 'tower'), k = Math.ceil(q); for (let j = -k; j <= k; j++) for (let i = -k; i <= k; i++) { const d = Math.hypot(i, j); if (d < q + 0.5) { const n = (((Math.round(b.z) + j) & (N - 1)) << NS) | ((Math.round(b.x) + i) & (N - 1)); terr[n] = Math.max(terr[n], Math.min(255, (q + 0.5 - d) * 255)); } } } terrTex.needsUpdate = true; } else if (!view.land) landT = 0;
   uni.uOm.value.forEach((q, i) => { const o = g.omens[i]; q.set(o ? wd(cam.x, o.x) : 0, o ? wd(cam.z, o.z) : 0, o ? Math.max(1.8, Sim.SPELL[o.spell].r) : 1, o ? Math.max(0.02, 1 - o.left / o.d) : 0); });
@@ -271,15 +284,16 @@ function draw(game, dt, view) {
   for (const k in inst) inst[k].count = 0; camR.set(1, 0, 0).applyQuaternion(camera.quaternion);
   const riders = new Map(), me = view.me;
   for (const u of g.units) {
-    if (u.inB && u.st !== 'man' && u.st !== 'ride' || u.inv > 0 && u.t !== me && me != null) continue;
+    if (u.inB && u.st !== 'man' && u.st !== 'ride' || u.inv > 0 && u.t !== me && me != null || g.seen && u.t !== me && Sim.sight(g, u) < 255) continue;
     let ux = u.x, uz = u.z, h = heightAt(g, u.x, u.z) + (u.st === 'drown' ? u.y : Math.max(0, u.y)) + (u.st === 'man' && u.inB ? 3.25 : 0); if (u.st === 'man' && u.inB && u.inB.inside.length > 1) { const q = u.k === 'shaman' ? 0.42 : -0.42; ux += q * Math.cos(cam.yaw); uz -= q * Math.sin(cam.yaw); }
     if (u.st === 'ride') { const w = u.inB, i = riders.get(w) || 0; riders.set(w, i + 1); const a = i * 2.1 + w.rot, q = w.type === 'boat' ? 0.55 : 0.22; ux += Math.cos(a) * q; uz += Math.sin(a) * q; h = Math.max(0, heightAt(g, w.x, w.z)) + w.y + 0.45; }
-    const hop = u.moving ? Math.abs(Math.sin(u.walkT * 11)) * 0.16 : u.act ? Math.abs(Math.sin(time * 9 + u.id)) * 0.1 : u.st === 'listen' ? 0 : Math.sin(time * 2 + u.id) * 0.02;
-    const s = u.st === 'listen' ? 0.75 : 1; let lean = u.air ? time * 9 : u.moving ? 0.12 : u.act ? Math.sin(time * 9 + u.id) * 0.22 : 0;
+    const hop = u.moving ? Math.abs(Math.sin(u.walkT * 11)) * 0.16 : u.act ? Math.abs(Math.sin(time * 9 + u.id)) * 0.1 : u.st === 'listen' || u.st === 'captive' ? 0 : Math.sin(time * 2 + u.id) * 0.02;
+    const s = u.st === 'listen' ? 0.75 : u.st === 'captive' ? 0.8 : 1; let lean = u.air ? time * 9 : u.moving ? 0.12 : u.act ? Math.sin(time * 9 + u.id) * 0.22 : 0;
     let col = u.hitT > 0 ? hot : colT[u.t]; if (col !== hot && (u.inv > 0 || u.ghost && u.t === me || u.k === 'spy' && u.reveal <= 0)) col = tmpC2.copy(col).lerp(pale, u.k === 'spy' ? 0.35 : 0.65); if (u.hypT && Math.sin(time * 8) > 0.3) col = hyp; if (u.rage > 0 && Math.sin(time * 14 + u.id) > 0.4) col = red;
     const strike = (u.k === 'warrior' || u.k === 'brave' || u.k === 'preacher' || u.k === 'shaman') && u.cd > 0.55 && u.cd <= 0.8 && u.tgt || u.k === 'fire' && u.cd > 1.3, veil = me != null && u.k === 'spy' && u.t !== me && u.reveal <= 0; if (strike && !u.air) lean = u.k === 'fire' ? -0.35 : 0.75; if (veil) col = colT[me];
     put(veil ? nm('brave', me) : nm(u.k, u.t), ux, uz, h + hop + (strike ? 0.12 : 0), u.yaw, SIZE[u.k], SIZE[u.k] * s * (1 + hop * 0.5), SIZE[u.k], col, lean);
     if (LOOK.crown && u.t === 0 && CAPAT[u.k] && !u.air) { const [y, q] = CAPAT[u.k], f = { shaman: 0.78, warrior: 0.62, preacher: 0.7, spy: 0.8 }[u.k], z = SIZE[u.k], k = z * (u.k === 'shaman' ? 1.25 : 0.95); put(LOOK.crown, ux, uz, h + hop + (y + q * CAPTOP[byT[0]] * ([0, 2, 3, 5, 6, 7].includes(byT[0]) ? 1 : f / 0.8) * 0.96) * z * s, u.yaw, k, k, k, null, lean); }
+    if (u.st === 'listen' && u.conv > 0) { bar(ux, uz, h + 1.75, 1, u.conv, COL[u.ear || 0], 0.15); if (Math.random() < dt * 2.5) puff(1, ux, uz, h + 1.3, '#ffe27a', { s: 0.3, up: 1.3, g: -0.6, life: 1, sz: 0.8 }); }
     if (u.shield > 0) put('bubble', ux, uz, h + 0.7, 0, 1, 1, 1);
     if (u.carry) put('log', ux, uz, h + 1.4, u.yaw, 1, 1, 1);
     if (view.sel.has(u)) { const f = u.hp / Sim.KIND[u.k].hp, q = u.k === 'shaman' ? 1.6 : 1.15; put('ring', ux, uz, h - Math.max(0, u.y), 0, q, 1, q, tmpC.setHSL(f * 0.33, 0.9, 0.6)); if (f < 0.97) bar(ux, uz, h + 1.9, 0.9, f, f > 0.5 ? '#7fe08a' : '#ff6a5e', 0.1); }
@@ -287,6 +301,12 @@ function draw(game, dt, view) {
     else if (u.k === 'shaman' && u.hp < Sim.KIND.shaman.hp * 0.97) bar(ux, uz, h + 2.6, 1.2, u.hp / Sim.KIND.shaman.hp, u.t === me ? '#7fe08a' : '#ff6a5e', 0.12);
   }
   for (let i = corpses.length - 1; i >= 0; i--) { const c = corpses[i]; c.t += dt; if (c.t > 1.1) { corpses.splice(i, 1); continue; } c.vy -= 20 * dt; c.x += c.vx * dt; c.z += c.vz * dt; c.y = Math.max(0, c.y + c.vy * dt); const q = SIZE[c.k] * Math.min(1, (1.1 - c.t) * 4); put(nm(c.k, c.tribe), c.x, c.z, heightAt(g, c.x, c.z) + c.y + 0.2, c.yaw, q, q, q, colT[c.tribe], -Math.min(1.6, c.t * 7)); }
+  for (let i = slashes.length - 1; i >= 0; i--) { const q = slashes[i]; q.t += dt; const k = q.t / 0.2; if (k > 1) { slashes.splice(i, 1); continue; } const S = 0.9 + k * 0.6; put('slash', q.x - Math.sin(q.yaw) * 0.7, q.z - Math.cos(q.yaw) * 0.7, q.y, q.yaw + q.w * (0.7 - k * 1.4), S, 1, S, fade.set('#fff3d0').multiplyScalar(1 - k * k), q.w * 0.25); }
+  const wave = (x, z, r, n, col, w = 1) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832, X = x + Math.sin(a) * r, Z = z + Math.cos(a) * r, y = heightAt(g, X, Z); if (y > -0.2) put('dash', X, Z, y + 0.12, a, r * 6.2832 / n * 0.62, 1, w, col); } };
+  for (let i = waves.length - 1; i >= 0; i--) { const q = waves[i]; q.t += dt; const k = q.t / q.d; if (k > 1) { waves.splice(i, 1); continue; } wave(q.x, q.z, q.r * (0.25 + 0.75 * Math.sqrt(k)), q.n, fade.set(q.c), 2.6 * (1 - k)); }
+  for (const u of g.units) if (u.k === 'preacher' && !u.inB && u.hp > 0 && u.preachT != null && g.time - u.preachT < 0.4) { const k = (time * 0.55 + u.id * 0.37) % 1; wave(u.x, u.z, 0.8 + k * (Sim.PREACH - 0.8), 26, fade.set(COL[u.t]).lerp(gold, k < 0.5 ? 0.15 : 0.4), 2.4 * (1 - k * k)); }
+  for (const c of g.cages || []) { const h = heightAt(g, c.x, c.z); if (!c.free) { put('cage', c.x, c.z, h - 0.05, c.k, 1, 1, 1); if (c.prog > 0) bar(c.x, c.z, h + 2.9, 2.2, c.prog, '#ffe27a'); } }
+  if (view.beacon) { const p = view.beacon, h = Math.max(0, heightAt(g, p.x, p.z)); put('arrow', p.x, p.z, h + (p.h || 2.6) + Math.sin(time * 4) * 0.3, time * 1.5, 1, 1, 1); wave(p.x, p.z, 1.2 + (time * 0.9 % 1) * 1.2, 14, fade.set('#ffcb4d'), 1.8 * (1 - time * 0.9 % 1)); }
   if (view.path) for (const p of view.path) put('flag', p.x, p.z, heightAt(g, p.x, p.z), time * 0.5, 0.55, 0.55, 0.55, white);
   const logs = (b, n) => { const c = Math.cos(b.rot), q = Math.sin(b.rot); for (let i = 0; i < Math.min(n, 9); i++) { const row = i < 4 ? 0 : i < 7 ? 1 : 2, k = i - [0, 4, 7][row], lx = (k - (3 - row) / 2) * 0.24 + b.r * 0.55, lz = b.r + 0.55, X = b.x + lx * c + lz * q, Z = b.z - lx * q + lz * c; put('log', X, Z, heightAt(g, X, Z) + 0.12 + row * 0.17, b.rot + 1.57, 1.3, 1.3, 1.3); } };
   for (const b of g.buildings) {
@@ -309,7 +329,7 @@ function draw(game, dt, view) {
     }
     if (view.selB === b) { put('ring', b.x, b.z, h + 0.08, 0, b.r * 2.1, 1, b.r * 2.1, white); if (b.rally) put('flag', b.rally.x, b.rally.z, heightAt(g, b.rally.x, b.rally.z), time, 1, 1, 1, c); }
   }
-  for (const w of g.vehicles) { const h = Math.max(0, heightAt(g, w.x, w.z)) + w.y + (w.type === 'boat' ? Math.sin(time * 1.8 + w.id) * 0.06 - 0.12 : Math.sin(time * 1.4 + w.id) * 0.1 * Math.min(1, w.y)); put(w.type, w.x, w.z, h, w.rot, 1, 1, 1, w.hitT > 0 ? hot : colT[w.t], w.type === 'boat' ? Math.sin(time * 1.3 + w.id) * 0.05 : 0); if (view.selV === w) put('ring', w.x, w.z, Math.max(0.05, heightAt(g, w.x, w.z)), 0, 2.6, 1, 2.6, white); if (w.hp < w.max * 0.97) bar(w.x, w.z, h + 4, 1.6, w.hp / w.max, w.t === me ? '#7fe08a' : '#ff6a5e'); }
+  for (const w of g.vehicles) if (w.t === me || Sim.sight(g, w) === 255) { const h = Math.max(0, heightAt(g, w.x, w.z)) + w.y + (w.type === 'boat' ? Math.sin(time * 1.8 + w.id) * 0.06 - 0.12 : Math.sin(time * 1.4 + w.id) * 0.1 * Math.min(1, w.y)); put(w.type, w.x, w.z, h, w.rot, 1, 1, 1, w.hitT > 0 ? hot : colT[w.t], w.type === 'boat' ? Math.sin(time * 1.3 + w.id) * 0.05 : 0); if (view.selV === w) put('ring', w.x, w.z, Math.max(0.05, heightAt(g, w.x, w.z)), 0, 2.6, 1, 2.6, white); if (w.hp < w.max * 0.97) bar(w.x, w.z, h + 4, 1.6, w.hp / w.max, w.t === me ? '#7fe08a' : '#ff6a5e'); }
   for (const a of g.angels) put('angel', a.x, a.z, a.y + Math.sin(time * 5) * 0.25, a.yaw, 1.15, 1.15, 1.15, colT[a.t], 0.25);
   for (const T of g.totems) { put(T.statue ? 'statue' : 'totem', T.x + (T.sink ? Math.sin(time * 40) * 0.05 : 0), T.z, heightAt(g, T.x, T.z) - (T.sink || 0) * 4.6, 0.4 + (T.sink || 0) * 2, 1.1, T.left || T.statue ? 1.1 : 0.7, 1.1); if (T.sink && Math.random() < dt * 20) puff(1, T.x + Math.random() * 2 - 1, T.z + Math.random() * 2 - 1, heightAt(g, T.x, T.z), ['#c9ab84', '#ffe27a'], { s: 1.5, up: 3, sz: 1.3 }); if (!T.statue && T.prog > 0 && T.left && Math.random() < dt * 30) puff(1, T.x + Math.random() - 0.5, T.z + Math.random() - 0.5, heightAt(g, T.x, T.z) + 3.4, ['#ffb52e', COL[T.by]][Math.random() < 0.5 ? 0 : 1], { s: 0.7, up: 5, g: -1, life: 2, sz: 1.5 }); if (T.statue && T.left) put('flag', T.x + 1.7, T.z + 0.5, heightAt(g, T.x + 1.7, T.z + 0.5), Math.sin(time) * 0.3, 1.2, 1.2, 1.2, colT[0]); if (T.statue && T.left && Math.random() < dt * 6) puff(1, T.x, T.z, heightAt(g, T.x, T.z) + 3.6, '#8ff0dc', { s: 0.6, up: 1.2, g: -0.5, life: 1.3, sz: 0.8 }); if (T.prog > 0 && T.left) bar(T.x, T.z, heightAt(g, T.x, T.z) + 5.2, 2.4, T.prog, COL[T.by]); }
   for (const p of g.springs) { const h = heightAt(g, p.x, p.z); put('spring', p.x, p.z, h, 0.3, 1, 1, 1, p.by >= 0 ? colT[p.by] : white); if (p.hold > 0) bar(p.x, p.z, h + 3.6, 2.2, p.hold, COL[p.claim]); if (Math.random() < dt * 5) puff(1, p.x, p.z, h + 0.4, '#8ff0dc', { s: 0.8, up: 2, g: -0.3, life: 1.6, sz: 0.8 }); }
@@ -322,7 +342,7 @@ function draw(game, dt, view) {
   let n = 0;
   const pp = (x, z, y, s, col) => { if (n >= 900 || hidden(x, z)) return; partMesh.setMatrixAt(n, matrix(x, z, y, time * 5 + n, s, s, s)); partMesh.setColorAt(n++, tmpC.set(col)); };
   for (const s of g.swarms) for (let i = 0; i < 34; i++) { const a = time * (3 + i % 5) + i * 1.7, q = 0.5 + (i % 7) * 0.33; pp(s.x + Math.cos(a) * q, s.z + Math.sin(a * 1.1) * q, heightAt(g, s.x, s.z) + 0.6 + Math.sin(a * 1.7 + i) * 0.5 + (i % 4) * 0.25, 0.65, i % 3 ? '#2a1c12' : '#e8b13a'); }
-  for (const s of g.shots) pp(s.x, s.z, s.y, s.kind === 'meteor' ? 4 : 1.8, '#ffd23c');
+  for (const s of g.shots) if (Sim.sight(g, s) === 255) pp(s.x, s.z, s.y, s.kind === 'meteor' ? 4 : 1.8, '#ffd23c');
   for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.t += dt; if (p.t > p.life) { parts[i] = parts[parts.length - 1]; parts.pop(); continue; } p.vy -= p.g * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; pp(p.x, p.z, p.y, p.sz * (1 - p.t / p.life), p.c); }
   partMesh.count = n; partMesh.instanceMatrix.needsUpdate = true; partMesh.instanceColor.needsUpdate = true;
   for (const k in inst) { const m = inst[k]; m.visible = m.count > 0; if (!m.count) continue; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
@@ -342,7 +362,7 @@ function draw(game, dt, view) {
   renderer.render(scene, camera);
 }
 const colB = PAL.map(c => new T3.Color(c));
-let corpses = [];
+let corpses = [], slashes = [], waves = [];
 const tmpC2 = new T3.Color(), hyp = new T3.Color('#d58aff'), red = new T3.Color('#ff2a1a');
 const boltMat = new T3.MeshBasicMaterial({ color: '#eaf4ff' });
 
