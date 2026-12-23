@@ -21,17 +21,22 @@ h1,h2{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;margi
 #box{position:fixed;border:2px solid var(--mint);background:#8ff0dc22;pointer-events:none}
 #hud{position:fixed;inset:0;pointer-events:none}
 #hud>*{pointer-events:auto}
-#left{position:absolute;left:12px;top:12px;width:160px;display:grid;gap:6px}
+#left{position:absolute;left:12px;top:12px;width:196px;display:grid;gap:6px}
 #map{width:148px;height:148px;border-radius:50%;border:3px solid var(--edge);cursor:pointer;background:#14506a}
 #folk{display:grid;gap:4px}
 #folk button{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 10px 0 6px;text-align:left}
 #folk b{margin-left:auto;font-size:17px}#folk svg{width:27px;height:27px;flex:none}
+#folk>div{display:flex;gap:4px}#folk>div>button:first-child{flex:1}
+#folk [data-i]{flex:none;width:36px;min-height:36px;padding:0;text-align:center;justify-content:center;font-weight:700;color:var(--dim)}
+#folk .hot{border-color:var(--mint);color:var(--mint)}
+#grp button{flex:1;padding:0!important;justify-content:center!important;font-weight:700;color:var(--dim);font-size:14px}
 #folk button[data-zero="1"]{opacity:.5}
+#tip{position:fixed;left:0;top:0;pointer-events:none!important;color:#2a1526;font-weight:700;font-size:14px;border-radius:8px;padding:2px 9px;white-space:nowrap}
 #top{position:absolute;right:12px;top:12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 190px)}
 #top button{min-width:44px;height:40px;padding:0 10px}
 #stat{background:var(--panel);border:2px solid var(--edge);border-radius:12px;padding:0 12px;height:40px;display:flex;gap:14px;align-items:center;white-space:nowrap}
 #foes{display:flex;gap:10px}#foes i{font-style:normal;font-weight:700;display:flex;align-items:center;gap:5px}#foes i::before{content:"";flex:none;width:14px;height:14px;border-radius:50% 50% 30% 30%;background:var(--c)}#foes .out{opacity:.4;text-decoration:line-through}
-#hint{position:absolute;left:50%;top:64px;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - 360px));background:var(--ink);color:#3a1f33;border-radius:12px;padding:8px 14px;font-weight:700;text-align:center}
+#hint{position:absolute;left:50%;top:64px;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - 430px));background:var(--ink);color:#3a1f33;border-radius:12px;padding:8px 14px;font-weight:700;text-align:center}
 #hint small{display:block;font-weight:500;font-size:14px}
 #hint.alarm{background:var(--red);color:#2b0d0d;cursor:pointer}
 #bot{position:absolute;left:0;right:0;bottom:0;padding:0 12px 12px;display:grid;gap:8px;justify-items:center;pointer-events:none}
@@ -54,14 +59,14 @@ h1,h2{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;margi
 .bar button.on{border-color:var(--sun);background:#6d3f2b}
 #build{width:max-content;max-width:260px}#spells{max-width:640px}
 @media(max-width:1000px){.bar button{width:50px;height:54px}#build{max-width:224px}#spells{max-width:560px}}
-@media(max-width:760px){#left{width:92px;left:8px;top:8px}#map{width:92px;height:92px}#folk button{min-height:40px;padding:0 6px 0 2px}#folk span{display:none}#top{right:8px;top:8px;max-width:calc(100% - 112px)}#stat{gap:9px;padding:0 9px;font-size:14px}#hint{left:108px;right:8px;top:150px;transform:none;max-width:none;width:auto;font-size:14px}#bot{padding:0 6px 8px}#rows{flex-direction:column-reverse;align-items:center;width:100%;gap:4px}.bar{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;max-width:100%!important;scrollbar-width:none}.bar button{width:54px;height:56px}.desk{display:none}}
+@media(max-width:760px){#left{width:116px;left:8px;top:8px}#folk [data-i]{width:32px;min-height:40px}#grp{display:none!important}#map{width:92px;height:92px}#folk button{min-height:40px;padding:0 6px 0 2px}#folk span{display:none}#top{right:8px;top:8px;max-width:calc(100% - 136px)}#stat{gap:9px;padding:0 9px;font-size:14px}#hint{left:132px;right:8px;top:150px;transform:none;max-width:none;width:auto;font-size:14px}#bot{padding:0 6px 8px}#rows{flex-direction:column-reverse;align-items:center;width:100%;gap:4px}.bar{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;max-width:100%!important;scrollbar-width:none}.bar button{width:54px;height:56px}.desk{display:none}}
 @media(max-height:620px){#hint small{display:none}#folk button{min-height:30px}#map{width:90px;height:90px}.bar button{height:50px;width:46px}.bar svg{top:3px;width:26px;height:26px}}
 </style>
 <canvas id="c" aria-label="Planète de jeu"></canvas><div id="box" hidden></div>
 <div id="hud" hidden>
   <div id="left"><canvas id="map" width="296" height="296" aria-label="Carte du monde"></canvas><div id="folk"></div></div>
   <div id="top"><div id="stat"><span title="Population et places de logement"><span class="desk">Tribu </span><b id="sp"></b></span><span title="Mana produit par seconde"><span class="desk">Mana </span><b id="sm"></b></span><span id="foes" title="Population de chaque rivale"></span></div><button id="spd" title="Vitesse du jeu">x1</button><button id="pause" title="Pause (P)">Pause</button><button id="menub" title="Menu (Échap)">Menu</button></div>
-  <button id="hint" hidden></button>
+  <button id="hint" hidden></button><div id="tip" hidden></div>
   <div id="bot"><div id="msg" role="status"></div><div id="card" hidden></div><div id="rows"><div class="bar" id="build"></div><div class="bar" id="spells"></div></div></div>
 </div>
 <style>
@@ -73,6 +78,7 @@ h1,h2{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;margi
 #ui p{margin:0;font-size:17px;max-width:46ch}
 #ui .m{display:grid;gap:8px;justify-items:start}
 #ui .m button{min-height:50px;width:min(300px,100%);padding:0 20px;font-size:18px;font-weight:700;text-align:left}
+#ui .m small{display:block;font-weight:500;font-size:14px}#ui .m button:has(small){padding-block:8px}.cap{display:inline-block;width:16px;height:13px;border-radius:50% 50% 25% 25%;background:var(--c);margin-right:8px;vertical-align:-1px}
 #ui .go{background:var(--sun);border-color:var(--sun);color:#3a1f1a}
 #ui .r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #ui .r button{min-height:46px;padding:0 16px;font-weight:700}
