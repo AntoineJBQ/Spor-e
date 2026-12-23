@@ -35,7 +35,7 @@ h1,h2{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;margi
 #top{position:absolute;right:12px;top:12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 190px)}
 #top button{min-width:44px;height:40px;padding:0 10px}
 #stat{background:var(--panel);border:2px solid var(--edge);border-radius:12px;padding:0 12px;height:40px;display:flex;gap:14px;align-items:center;white-space:nowrap}
-#foes{display:flex;gap:10px}#foes i{font-style:normal;font-weight:700;display:flex;align-items:center;gap:5px}#foes i::before{content:"";flex:none;width:14px;height:14px;border-radius:50% 50% 30% 30%;background:var(--c)}#foes .out{opacity:.4;text-decoration:line-through}
+#sx{color:var(--dim);font-size:13px}#foes{display:flex;gap:10px}#foes i{font-style:normal;font-weight:700;display:flex;align-items:center;gap:5px}#foes i::before{content:"";flex:none;width:14px;height:14px;border-radius:50% 50% 30% 30%;background:var(--c)}#foes .out{opacity:.4;text-decoration:line-through}
 #hint{position:absolute;left:50%;top:64px;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - 430px));background:var(--ink);color:#3a1f33;border-radius:12px;padding:8px 14px;font-weight:700;text-align:center}
 #hint small{display:block;font-weight:500;font-size:14px}
 #hint{cursor:pointer}#hint .go2{display:flex;gap:6px;justify-content:center;margin-top:6px}#hint .go2 button{background:#3a1f33;color:var(--ink);border-color:#3a1f33;min-height:30px;padding:0 12px;font-size:14px;font-weight:700}#hint .go2 button:hover{border-color:#b0761c}#hint.alarm{background:var(--red);color:#2b0d0d;cursor:pointer}
@@ -81,7 +81,7 @@ h1,h2{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;margi
 <canvas id="c" aria-label="Planète de jeu"></canvas><div id="box" hidden></div>
 <div id="hud" hidden>
   <div id="left"><canvas id="map" width="296" height="296" aria-label="Carte du monde"></canvas><div id="folk"></div></div>
-  <div id="top"><div id="stat"><span title="Population et places de logement"><span class="desk">Tribu </span><b id="sp"></b></span><span title="Mana produit par seconde"><span class="desk">Mana </span><b id="sm"></b></span><span id="foes" title="Population de chaque rivale"></span></div><button id="spd" title="Vitesse du jeu">x1</button><button id="planb" title="Carte stratégique et conseils (Tab)">Plan</button><button id="pause" title="Pause (P)">Pause</button><button id="menub" title="Menu (Échap)">Menu</button></div>
+  <div id="top"><div id="stat"><span title="Population et places de logement"><span class="desk">Tribu </span><b id="sp"></b> <small id="sx"></small></span><span title="Mana produit par seconde"><span class="desk">Mana </span><b id="sm"></b></span><span id="foes" title="Population de chaque rivale"></span></div><button id="spd" title="Vitesse du jeu">x1</button><button id="planb" title="Carte stratégique et conseils (Tab)">Plan</button><button id="pause" title="Pause (P)">Pause</button><button id="menub" title="Menu (Échap)">Menu</button></div>
   <div id="hint" role="status" hidden></div><div id="tip" hidden></div>
   <div id="bot"><div id="mana" hidden></div><div id="sinfo" hidden></div><div id="msg" role="status"></div><div id="card" hidden></div><div id="rows"><div class="bar" id="build"></div><div class="bar" id="spells"></div></div></div>
 </div>
