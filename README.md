@@ -47,3 +47,7 @@ node tests/coherence.js     # textes, objectifs et cartes d'accord
 node tests/duels.js         # triangle des unités et armées variées
 node tests/parties.js 5     # cinq minutes de partie sur chaque planète, avec sauvegarde et reprise
 ```
+
+## Publier sur itch.io
+
+`python3 outils/itch.py` construit `sporee-itch.zip`, le jeu autonome (bibliothèque 3D et polices incluses) à déposer tel quel sur itch.io.
