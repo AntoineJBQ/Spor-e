@@ -1,6 +1,8 @@
 /* Sporée : règles du jeu, sans aucun affichage.
    Le monde est une grille N x N dont les bords se rejoignent (un tore).
    Tout l'état est dans l'objet g ; step(g, dt) le fait avancer. */
+/* Hors du navigateur (tests), lang.js n'est pas chargé : les textes restent en français. */
+if (!globalThis.tr) globalThis.tr = (s, ...v) => typeof s === 'string' ? s : String.raw({ raw: s }, ...v);
 (function (root) {
 'use strict';
 const WILD = 9;
@@ -14,48 +16,48 @@ const enemy = (a, b) => a !== b && !(SIDE && a >= 0 && b >= 0 && SIDE[a] != null
 
 /* ---------- Réglages d'équilibrage ---------- */
 const KIND = {
-  brave:    { nom: 'Fidèle',    hp: 50,  dmg: 6,  spd: 3.2, reach: 1.35 },
-  warrior:  { nom: 'Guerrier',  hp: 140, dmg: 17, spd: 3.2, reach: 1.6 },
-  fire:     { nom: 'Cracheur',  hp: 80,  dmg: 21, spd: 3.1, reach: 9 },
-  preacher: { nom: 'Prêcheur',  hp: 80,  dmg: 7,  spd: 3.0, reach: 1.4 },
-  spy:      { nom: 'Espion',    hp: 60,  dmg: 9,  spd: 3.6, reach: 1.0 },
-  shaman:   { nom: 'Chamane',   hp: 190, dmg: 14, spd: 3.8, reach: 1.0 },
-  wild:     { nom: 'Sauvage',   hp: 40,  dmg: 0,  spd: 1.4, reach: 1.0 }
+  brave:    { nom: tr('Fidèle'),    hp: 50,  dmg: 6,  spd: 3.2, reach: 1.35 },
+  warrior:  { nom: tr('Guerrier'),  hp: 140, dmg: 17, spd: 3.2, reach: 1.6 },
+  fire:     { nom: tr('Cracheur'),  hp: 80,  dmg: 21, spd: 3.1, reach: 9 },
+  preacher: { nom: tr('Prêcheur'),  hp: 80,  dmg: 7,  spd: 3.0, reach: 1.4 },
+  spy:      { nom: tr('Espion'),    hp: 60,  dmg: 9,  spd: 3.6, reach: 1.0 },
+  shaman:   { nom: tr('Chamane'),   hp: 190, dmg: 14, spd: 3.8, reach: 1.0 },
+  wild:     { nom: tr('Sauvage'),   hp: 40,  dmg: 0,  spd: 1.4, reach: 1.0 }
 };
 const BUILD = { // quantités de bois de l'original pour les huttes et les engins
-  circle:  { nom: 'Rond de sorcières', r: 2.2, wood: 0, hp: 9999 },
-  hut:     { nom: 'Hutte',          r: 1.7, wood: 3, hp: 260 },
-  tower:   { nom: 'Tour de guet',   r: 1.1, wood: 3, hp: 220 },
-  war:     { nom: 'Camp guerrier',  r: 2.2, wood: 6, hp: 420, trains: 'warrior',  mana: 22 },
-  fire:    { nom: 'Fosse à feu',    r: 2.2, wood: 6, hp: 420, trains: 'fire',     mana: 32 },
-  temple:  { nom: 'Temple',         r: 2.2, wood: 6, hp: 420, trains: 'preacher', mana: 34 },
-  spy:     { nom: 'Repaire',        r: 2.0, wood: 6, hp: 380, trains: 'spy',      mana: 28 },
-  port:    { nom: 'Chantier naval', r: 2.0, wood: 5, hp: 360, makes: 'boat',    vwood: 4 },
-  hangar:  { nom: 'Atelier à ballons', r: 2.1, wood: 8, hp: 360, makes: 'balloon', vwood: 3 }
+  circle:  { nom: tr('Rond de sorcières'), r: 2.2, wood: 0, hp: 9999 },
+  hut:     { nom: tr('Hutte'),          r: 1.7, wood: 3, hp: 260 },
+  tower:   { nom: tr('Tour de guet'),   r: 1.1, wood: 3, hp: 220 },
+  war:     { nom: tr('Camp guerrier'),  r: 2.2, wood: 6, hp: 420, trains: 'warrior',  mana: 22 },
+  fire:    { nom: tr('Fosse à feu'),    r: 2.2, wood: 6, hp: 420, trains: 'fire',     mana: 32 },
+  temple:  { nom: tr('Temple'),         r: 2.2, wood: 6, hp: 420, trains: 'preacher', mana: 34 },
+  spy:     { nom: tr('Repaire'),        r: 2.0, wood: 6, hp: 380, trains: 'spy',      mana: 28 },
+  port:    { nom: tr('Chantier naval'), r: 2.0, wood: 5, hp: 360, makes: 'boat',    vwood: 4 },
+  hangar:  { nom: tr('Atelier à ballons'), r: 2.1, wood: 8, hp: 360, makes: 'balloon', vwood: 3 }
 };
-const VEH = { boat: { nom: 'Barque', cap: 5, spd: 5.2, hp: 240 }, balloon: { nom: 'Ballon', cap: 3, spd: 4.6, hp: 150 } };
-const HUT = { cap: [0, 3, 4, 5], room: [0, 3, 6, 9], birth: [0, 46, 32, 23], nom: ['', 'Petite hutte', 'Hutte moyenne', 'Grande hutte'] };
+const VEH = { boat: { nom: tr('Barque'), cap: 5, spd: 5.2, hp: 240 }, balloon: { nom: tr('Ballon'), cap: 3, spd: 4.6, hp: 150 } };
+const HUT = { cap: [0, 3, 4, 5], room: [0, 3, 6, 9], birth: [0, 46, 32, 23], nom: ['', tr('Petite hutte'), tr('Hutte moyenne'), tr('Grande hutte')] };
 const SPELL = {
-  blast:     { nom: 'Souffle',       cost: 26,  max: 4, range: 9,  r: 3.4 },
-  convert:   { nom: 'Conversion',    cost: 26,  max: 4, range: 9,  r: 4.5 },
-  lightning: { nom: 'Éclair',        cost: 110,  max: 4, range: 12, r: 1.6 },
-  swarm:     { nom: 'Essaim',        cost: 60,  max: 4, range: 12, r: 2.8 },
-  invis:     { nom: 'Invisibilité',  cost: 95,  max: 3, range: 10, r: 4 },
-  shield:    { nom: 'Bouclier',      cost: 115,  max: 3, range: 10, r: 4 },
-  bridge:    { nom: 'Pont de terre', cost: 120,  max: 4, range: 15, r: 2 },
-  tornado:   { nom: 'Tornade',       cost: 190,  max: 3, range: 12, r: 2.5 },
-  swamp:     { nom: 'Marécage',      cost: 190,  max: 3, range: 11, r: 3 },
-  flatten:   { nom: 'Aplanir',       cost: 140,  max: 3, range: 11, r: 5.5 },
-  quake:     { nom: 'Séisme',        cost: 270, max: 2, range: 13, r: 6 },
-  hypno:     { nom: 'Hypnose',       cost: 280, max: 2, range: 11, r: 3.6 },
-  ghost:     { nom: 'Armée fantôme', cost: 80,  max: 3, range: 11, r: 2 },
-  teleport:  { nom: 'Téléportation', cost: 220,  max: 2, range: 45, r: 2.6 },
-  rage:      { nom: 'Rage',          cost: 180,  max: 3, range: 10, r: 4 },
-  erosion:   { nom: 'Érosion',       cost: 340, max: 2, range: 13, r: 6 },
-  firestorm: { nom: 'Pluie de feu',  cost: 420, max: 2, range: 14, r: 7 },
-  angel:     { nom: 'Ange de la mort', cost: 600, max: 1, range: 14, r: 2 },
-  volcano:   { nom: 'Volcan',        cost: 650, max: 1, range: 13, r: 7 },
-  arma:      { nom: 'Armageddon',    cost: 1000, max: 1, range: 16, r: 9 }
+  blast:     { nom: tr('Souffle'),       cost: 26,  max: 4, range: 9,  r: 3.4 },
+  convert:   { nom: tr('Conversion'),    cost: 26,  max: 4, range: 9,  r: 4.5 },
+  lightning: { nom: tr('Éclair'),        cost: 110,  max: 4, range: 12, r: 1.6 },
+  swarm:     { nom: tr('Essaim'),        cost: 60,  max: 4, range: 12, r: 2.8 },
+  invis:     { nom: tr('Invisibilité'),  cost: 95,  max: 3, range: 10, r: 4 },
+  shield:    { nom: tr('Bouclier'),      cost: 115,  max: 3, range: 10, r: 4 },
+  bridge:    { nom: tr('Pont de terre'), cost: 120,  max: 4, range: 15, r: 2 },
+  tornado:   { nom: tr('Tornade'),       cost: 190,  max: 3, range: 12, r: 2.5 },
+  swamp:     { nom: tr('Marécage'),      cost: 190,  max: 3, range: 11, r: 3 },
+  flatten:   { nom: tr('Aplanir'),       cost: 140,  max: 3, range: 11, r: 5.5 },
+  quake:     { nom: tr('Séisme'),        cost: 270, max: 2, range: 13, r: 6 },
+  hypno:     { nom: tr('Hypnose'),       cost: 280, max: 2, range: 11, r: 3.6 },
+  ghost:     { nom: tr('Armée fantôme'), cost: 80,  max: 3, range: 11, r: 2 },
+  teleport:  { nom: tr('Téléportation'), cost: 220,  max: 2, range: 45, r: 2.6 },
+  rage:      { nom: tr('Rage'),          cost: 180,  max: 3, range: 10, r: 4 },
+  erosion:   { nom: tr('Érosion'),       cost: 340, max: 2, range: 13, r: 6 },
+  firestorm: { nom: tr('Pluie de feu'),  cost: 420, max: 2, range: 14, r: 7 },
+  angel:     { nom: tr('Ange de la mort'), cost: 600, max: 1, range: 14, r: 2 },
+  volcano:   { nom: tr('Volcan'),        cost: 650, max: 1, range: 13, r: 7 },
+  arma:      { nom: tr('Armageddon'),    cost: 1000, max: 1, range: 16, r: 9 }
 };
 const POPMAX = 100, ALLB = Object.keys(BUILD).filter(k => k !== 'circle'), ALLS = Object.keys(SPELL), LEARN = ALLS.filter(k => !['hypno', 'rage', 'teleport', 'firestorm', 'angel', 'volcano', 'arma'].includes(k));
 
@@ -64,24 +66,24 @@ const POPMAX = 100, ALLB = Object.keys(BUILD).filter(k => k !== 'circle'), ALLS 
    starts : la première place est celle du joueur · totems [x, z, sort offert, rituels possibles, charges par rituel] */
 const ring = (n, r, f) => [...Array(n)].map((_, i) => f(64 + Math.cos(i / n * 6.2832) * r, 64 + Math.sin(i / n * 6.2832) * r, i));
 const MAPS = [
-  { nom: 'La Clairière', foes: [1], biome: 'prairie', seed: 11, tree: 1, isles: [[42, 64, 25], [82, 64, 25]], peaks: [[62, 48, 9, 2.6]], lakes: [[62, 80, 5]], starts: [[34, 64], [92, 64]], totems: [[64, 64, 'lightning', 1, 2]], packs: [[52, 64, 8]], txt: 'Une seule île, une seule rivale. Idéale pour prendre la main.' },
-  { nom: 'Les Deux Isthmes', foes: [2], biome: 'prairie', seed: 7, tree: 1, isles: [[34, 34, 21], [94, 94, 21], [94, 34, 15], [34, 94, 15]], paths: [[34, 34, 94, 34, 4.6], [94, 94, 94, 34, 4.6]], starts: [[34, 34], [94, 94]], totems: [[96, 32, 'quake', 1, 1]], packs: [[34, 94, 9], [39, 89, 8], [28, 97, 8], [89, 30, 5], [98, 39, 5]], txt: 'Deux langues de terre mènent au totem. Une île sauvage attend qui saura la rejoindre.' },
-  { nom: 'L’Archipel', foes: [3], biome: 'tropique', seed: 23, tree: 1.1, isles: [[30, 30, 20], [98, 98, 20], [64, 64, 13], [98, 30, 14], [30, 98, 14], [64, 18, 7], [64, 110, 7]], starts: [[30, 30], [98, 98]], totems: [[64, 64, 'volcano', 1, 1]], packs: [[98, 30, 9], [94, 34, 7], [30, 98, 9], [34, 94, 7], [64, 68, 5]], txt: 'Rien que des îles. Ponts de terre et barques décident de la partie.' },
-  { nom: 'Les Dunes', foes: [1, 2], biome: 'desert', seed: 31, tree: 0.55, isles: [[64, 64, 47]], lakes: [[64, 62, 9], [42, 84, 5], [86, 40, 5]], peaks: [[48, 48, 8, 2.4], [82, 80, 9, 2.6]], starts: [[32, 44], [98, 54], [56, 98]], totems: [[64, 82, 'firestorm', 1, 1]], packs: [[50, 62, 7], [78, 64, 7], [66, 44, 6]], txt: 'Un vaste continent aride, peu d’arbres. Le bois vaut de l’or.' },
-  { nom: 'Le Croissant de givre', foes: [3, 1], biome: 'neige', seed: 44, tree: 1.2, isles: [[27, 64, 20], [40, 36, 17], [68, 24, 19], [40, 92, 17], [70, 106, 19], [82, 64, 10]], peaks: [[34, 46, 9, 3.4], [34, 82, 9, 3.4]], starts: [[26, 64], [76, 23], [78, 106]], totems: [[84, 64, 'teleport', 1, 2]], packs: [[44, 34, 7], [44, 94, 7], [82, 60, 5]], txt: 'Les cols enneigés allongent la portée des sorts. Tiens les hauteurs.' },
-  { nom: 'La Tourbière', foes: [2, 3], biome: 'automne', seed: 58, tree: 1.3, isles: [[64, 64, 50]], lakes: [[64, 64, 7], [46, 50, 5], [82, 52, 5], [50, 78, 5], [80, 80, 6], [64, 36, 5], [40, 66, 4], [90, 66, 4], [66, 94, 4]], starts: [[34, 32], [98, 36], [64, 106]], totems: [[64, 50, 'hypno', 1, 2]], packs: [[56, 62, 7], [72, 68, 7], [66, 82, 5], [48, 40, 5]], txt: 'Entre les mares, les passages sont étroits. Parfait pour les pièges.' },
-  { nom: 'La Caldeira', foes: [1, 2, 3], biome: 'volcan', seed: 63, tree: 0.8, meteors: 38, isles: [...ring(8, 41, (x, z) => [x, z, 16]), [64, 64, 14]], paths: [[64, 64, 100, 64, 3.6], [64, 64, 28, 64, 3.6]], peaks: [], starts: [[64, 22], [105, 72], [64, 106], [23, 72]], totems: [[64, 64, 'volcano', 1, 2]], packs: [[90, 34, 7], [36, 34, 7], [90, 94, 6], [36, 94, 6]], txt: 'Un anneau de cendres sous une pluie de météores. Au centre, le totem du volcan.' },
-  { nom: 'Le Grand Rond', foes: [1, 2, 3], biome: 'crepuscule', seed: 77, tree: 1, isles: [[32, 32, 22], [96, 32, 22], [96, 96, 22], [32, 96, 22], [64, 64, 12]], paths: [[32, 32, 96, 32, 4.2], [96, 32, 96, 96, 4.2], [96, 96, 32, 96, 4.2], [32, 96, 32, 32, 4.2], [64, 64, 32, 32, 3.2]], starts: [[32, 32], [96, 32], [96, 96], [32, 96]], totems: [[66, 66, 'arma', 1, 1]], packs: [[60, 58, 6], [40, 38, 5], [88, 40, 5], [88, 88, 5], [40, 88, 5]], txt: 'Quatre continents, toutes les magies. La dernière tribu debout hérite du monde.' }
+  { nom: tr('La Clairière'), foes: [1], biome: 'prairie', seed: 11, tree: 1, isles: [[42, 64, 25], [82, 64, 25]], peaks: [[62, 48, 9, 2.6]], lakes: [[62, 80, 5]], starts: [[34, 64], [92, 64]], totems: [[64, 64, 'lightning', 1, 2]], packs: [[52, 64, 8]], txt: tr('Une seule île, une seule rivale. Idéale pour prendre la main.') },
+  { nom: tr('Les Deux Isthmes'), foes: [2], biome: 'prairie', seed: 7, tree: 1, isles: [[34, 34, 21], [94, 94, 21], [94, 34, 15], [34, 94, 15]], paths: [[34, 34, 94, 34, 4.6], [94, 94, 94, 34, 4.6]], starts: [[34, 34], [94, 94]], totems: [[96, 32, 'quake', 1, 1]], packs: [[34, 94, 9], [39, 89, 8], [28, 97, 8], [89, 30, 5], [98, 39, 5]], txt: tr('Deux langues de terre mènent au totem. Une île sauvage attend qui saura la rejoindre.') },
+  { nom: tr('L’Archipel'), foes: [3], biome: 'tropique', seed: 23, tree: 1.1, isles: [[30, 30, 20], [98, 98, 20], [64, 64, 13], [98, 30, 14], [30, 98, 14], [64, 18, 7], [64, 110, 7]], starts: [[30, 30], [98, 98]], totems: [[64, 64, 'volcano', 1, 1]], packs: [[98, 30, 9], [94, 34, 7], [30, 98, 9], [34, 94, 7], [64, 68, 5]], txt: tr('Rien que des îles. Ponts de terre et barques décident de la partie.') },
+  { nom: tr('Les Dunes'), foes: [1, 2], biome: 'desert', seed: 31, tree: 0.55, isles: [[64, 64, 47]], lakes: [[64, 62, 9], [42, 84, 5], [86, 40, 5]], peaks: [[48, 48, 8, 2.4], [82, 80, 9, 2.6]], starts: [[32, 44], [98, 54], [56, 98]], totems: [[64, 82, 'firestorm', 1, 1]], packs: [[50, 62, 7], [78, 64, 7], [66, 44, 6]], txt: tr('Un vaste continent aride, peu d’arbres. Le bois vaut de l’or.') },
+  { nom: tr('Le Croissant de givre'), foes: [3, 1], biome: 'neige', seed: 44, tree: 1.2, isles: [[27, 64, 20], [40, 36, 17], [68, 24, 19], [40, 92, 17], [70, 106, 19], [82, 64, 10]], peaks: [[34, 46, 9, 3.4], [34, 82, 9, 3.4]], starts: [[26, 64], [76, 23], [78, 106]], totems: [[84, 64, 'teleport', 1, 2]], packs: [[44, 34, 7], [44, 94, 7], [82, 60, 5]], txt: tr('Les cols enneigés allongent la portée des sorts. Tiens les hauteurs.') },
+  { nom: tr('La Tourbière'), foes: [2, 3], biome: 'automne', seed: 58, tree: 1.3, isles: [[64, 64, 50]], lakes: [[64, 64, 7], [46, 50, 5], [82, 52, 5], [50, 78, 5], [80, 80, 6], [64, 36, 5], [40, 66, 4], [90, 66, 4], [66, 94, 4]], starts: [[34, 32], [98, 36], [64, 106]], totems: [[64, 50, 'hypno', 1, 2]], packs: [[56, 62, 7], [72, 68, 7], [66, 82, 5], [48, 40, 5]], txt: tr('Entre les mares, les passages sont étroits. Parfait pour les pièges.') },
+  { nom: tr('La Caldeira'), foes: [1, 2, 3], biome: 'volcan', seed: 63, tree: 0.8, meteors: 38, isles: [...ring(8, 41, (x, z) => [x, z, 16]), [64, 64, 14]], paths: [[64, 64, 100, 64, 3.6], [64, 64, 28, 64, 3.6]], peaks: [], starts: [[64, 22], [105, 72], [64, 106], [23, 72]], totems: [[64, 64, 'volcano', 1, 2]], packs: [[90, 34, 7], [36, 34, 7], [90, 94, 6], [36, 94, 6]], txt: tr('Un anneau de cendres sous une pluie de météores. Au centre, le totem du volcan.') },
+  { nom: tr('Le Grand Rond'), foes: [1, 2, 3], biome: 'crepuscule', seed: 77, tree: 1, isles: [[32, 32, 22], [96, 32, 22], [96, 96, 22], [32, 96, 22], [64, 64, 12]], paths: [[32, 32, 96, 32, 4.2], [96, 32, 96, 96, 4.2], [96, 96, 32, 96, 4.2], [32, 96, 32, 32, 4.2], [64, 64, 32, 32, 3.2]], starts: [[32, 32], [96, 32], [96, 96], [32, 96]], totems: [[66, 66, 'arma', 1, 1]], packs: [[60, 58, 6], [40, 38, 5], [88, 40, 5], [88, 88, 5], [40, 88, 5]], txt: tr('Quatre continents, toutes les magies. La dernière tribu debout hérite du monde.') }
 ];
 MAPS.push(
-  { nom: 'Le Continent', size: 256, foes: [1, 2, 3], biome: 'prairie', seed: 91, tree: 2.6, isles: [[128, 128, 90]], lakes: [[128, 100, 12], [92, 140, 9], [166, 134, 10], [128, 164, 9], [100, 82, 7], [158, 178, 7]], peaks: [[98, 112, 14, 3], [160, 100, 14, 3], [140, 146, 13, 2.8], [106, 176, 12, 2.6]], starts: [[66, 76], [190, 76], [186, 186], [68, 182]], totems: [[128, 128, 'hypno', 1, 2], [128, 62, 'firestorm', 1, 2], [128, 196, 'angel', 1, 1]], packs: [[104, 66, 8], [152, 70, 8], [200, 128, 9], [54, 128, 9], [104, 200, 8], [150, 196, 8], [118, 122, 7], [142, 116, 7]], txt: 'Un continent immense. L’espace pour bâtir loin, s’étendre de tour en tour et manœuvrer.' },
-  { nom: 'Les Mille Îles', size: 256, foes: [3, 1, 2], biome: 'tropique', seed: 97, tree: 2.2, isles: [[58, 58, 27], [198, 58, 27], [198, 198, 27], [58, 198, 27], [128, 128, 24], [128, 48, 17], [208, 128, 17], [128, 208, 17], [48, 128, 17], [96, 96, 11], [160, 96, 11], [160, 160, 11], [96, 160, 11], [92, 58, 8], [164, 58, 8], [198, 94, 8], [198, 164, 8], [164, 198, 8], [92, 198, 8], [58, 164, 8], [58, 94, 8]], starts: [[58, 58], [198, 58], [198, 198], [58, 198]], totems: [[128, 128, 'volcano', 1, 1], [96, 96, 'rage', 1, 2]], packs: [[128, 48, 9], [208, 128, 9], [128, 208, 9], [48, 128, 9], [96, 96, 6], [160, 96, 6], [160, 160, 6], [96, 160, 6], [120, 136, 8]], txt: 'Vingt et une îles sur une mer immense. Ponts, barques et ballons deviennent indispensables.' }
+  { nom: tr('Le Continent'), size: 256, foes: [1, 2, 3], biome: 'prairie', seed: 91, tree: 2.6, isles: [[128, 128, 90]], lakes: [[128, 100, 12], [92, 140, 9], [166, 134, 10], [128, 164, 9], [100, 82, 7], [158, 178, 7]], peaks: [[98, 112, 14, 3], [160, 100, 14, 3], [140, 146, 13, 2.8], [106, 176, 12, 2.6]], starts: [[66, 76], [190, 76], [186, 186], [68, 182]], totems: [[128, 128, 'hypno', 1, 2], [128, 62, 'firestorm', 1, 2], [128, 196, 'angel', 1, 1]], packs: [[104, 66, 8], [152, 70, 8], [200, 128, 9], [54, 128, 9], [104, 200, 8], [150, 196, 8], [118, 122, 7], [142, 116, 7]], txt: tr('Un continent immense. L’espace pour bâtir loin, s’étendre de tour en tour et manœuvrer.') },
+  { nom: tr('Les Mille Îles'), size: 256, foes: [3, 1, 2], biome: 'tropique', seed: 97, tree: 2.2, isles: [[58, 58, 27], [198, 58, 27], [198, 198, 27], [58, 198, 27], [128, 128, 24], [128, 48, 17], [208, 128, 17], [128, 208, 17], [48, 128, 17], [96, 96, 11], [160, 96, 11], [160, 160, 11], [96, 160, 11], [92, 58, 8], [164, 58, 8], [198, 94, 8], [198, 164, 8], [164, 198, 8], [92, 198, 8], [58, 164, 8], [58, 94, 8]], starts: [[58, 58], [198, 58], [198, 198], [58, 198]], totems: [[128, 128, 'volcano', 1, 1], [96, 96, 'rage', 1, 2]], packs: [[128, 48, 9], [208, 128, 9], [128, 208, 9], [48, 128, 9], [96, 96, 6], [160, 96, 6], [160, 160, 6], [96, 160, 6], [120, 136, 8]], txt: tr('Vingt et une îles sur une mer immense. Ponts, barques et ballons deviennent indispensables.') }
 );
 MAPS.push(
-  { nom: 'Le Val aux Gués', foes: [1], biome: 'automne', seed: 103, tree: 1.1, isles: [[44, 64, 27], [86, 64, 26], [65, 64, 22]], starts: [[32, 62], [98, 66]], totems: [[76, 62, 'tornado', 1, 1]], packs: [[52, 64, 8], [44, 40, 6], [80, 86, 7]], txt: 'Une rivière, deux gués. Qui les tient choisit la bataille.' },
-  { nom: 'Les Trois Terrasses', foes: [2], biome: 'prairie', seed: 111, tree: 1.1, isles: [[64, 64, 45]], starts: [[31, 64], [99, 60]], totems: [[65, 64, 'hypno', 1, 1]], packs: [[40, 84, 8], [64, 84, 7], [64, 44, 6]], txt: 'Trois terrasses séparées par deux murailles. On ne passe que par les portes.' },
-  { nom: 'Le Labyrinthe', foes: [1, 3], biome: 'crepuscule', seed: 127, tree: 1.1, isles: [[64, 64, 48]], starts: [[27, 58], [103, 56], [56, 101]], totems: [[78, 72, 'rage', 1, 2]], packs: [[34, 82, 8], [56, 30, 7], [78, 30, 6], [54, 66, 6]], txt: 'Des murs de roche et des brèches étroites. Le chemin le plus court n’est pas le plus sûr.' },
-  { nom: 'La Grande Faille', foes: [1, 3], biome: 'desert', seed: 139, tree: 0.9, isles: [[64, 64, 50]], starts: [[34, 36], [94, 36], [64, 102]], totems: [[90, 84, 'firestorm', 1, 1], [38, 84, 'teleport', 1, 2]], packs: [[50, 28, 7], [28, 52, 7], [40, 92, 7], [66, 78, 7]], txt: 'Une faille coupe le monde en deux. Un seul pont naturel, tout le monde le veut.' }
+  { nom: tr('Le Val aux Gués'), foes: [1], biome: 'automne', seed: 103, tree: 1.1, isles: [[44, 64, 27], [86, 64, 26], [65, 64, 22]], starts: [[32, 62], [98, 66]], totems: [[76, 62, 'tornado', 1, 1]], packs: [[52, 64, 8], [44, 40, 6], [80, 86, 7]], txt: tr('Une rivière, deux gués. Qui les tient choisit la bataille.') },
+  { nom: tr('Les Trois Terrasses'), foes: [2], biome: 'prairie', seed: 111, tree: 1.1, isles: [[64, 64, 45]], starts: [[31, 64], [99, 60]], totems: [[65, 64, 'hypno', 1, 1]], packs: [[40, 84, 8], [64, 84, 7], [64, 44, 6]], txt: tr('Trois terrasses séparées par deux murailles. On ne passe que par les portes.') },
+  { nom: tr('Le Labyrinthe'), foes: [1, 3], biome: 'crepuscule', seed: 127, tree: 1.1, isles: [[64, 64, 48]], starts: [[27, 58], [103, 56], [56, 101]], totems: [[78, 72, 'rage', 1, 2]], packs: [[34, 82, 8], [56, 30, 7], [78, 30, 6], [54, 66, 6]], txt: tr('Des murs de roche et des brèches étroites. Le chemin le plus court n’est pas le plus sûr.') },
+  { nom: tr('La Grande Faille'), foes: [1, 3], biome: 'desert', seed: 139, tree: 0.9, isles: [[64, 64, 50]], starts: [[34, 36], [94, 36], [64, 102]], totems: [[90, 84, 'firestorm', 1, 1], [38, 84, 'teleport', 1, 2]], packs: [[50, 28, 7], [28, 52, 7], [40, 92, 7], [66, 78, 7]], txt: tr('Une faille coupe le monde en deux. Un seul pont naturel, tout le monde le veut.') }
 );
 /* ---------- Plan de chaque niveau ----------
    k : échelle (1 = monde de 128 cases, au-delà = monde de 256) · steps : statues, de la plus sûre à la plus risquée, réservées au joueur
@@ -89,22 +91,22 @@ MAPS.push(
    Buts : rush attaque tôt · spring tient les sources · turtle se fortifie puis frappe fort · expand s'étend par des tours
           raid harcèle les huttes · hunt traque ta chamane · feud s'en prend d'abord aux autres rivales */
 const PLAN = [
-  { k: 1, time: '8 à 10 min', steps: [[44, 54], [44, 82]], springs: [], groves: [[26, 78]], aims: [['turtle']], but: 'Apprends à grandir : deux statues de ton côté, puis un col à prendre avant la base des Amanites.' },
-  { k: 1, time: '10 à 12 min', steps: [[46, 26], [20, 47], [84, 40]], springs: [[62, 34]], groves: [[34, 94]], aims: [['spring']], but: 'Apprends le Pont de terre, va chercher les sauvages de l’île d’en face, puis force le col.' },
-  { k: 1.25, time: '12 à 15 min', steps: [[22, 40], [42, 24], [64, 20]], springs: [[98, 30], [30, 98]], groves: [[98, 36], [36, 98]], aims: [['raid', 'spring']], but: 'Rien que de l’eau entre vous : ponts de terre ou barques, à toi de choisir ta route.' },
-  { k: 1.4, time: '15 min', steps: [[22, 54], [47, 32], [66, 52]], springs: [[44, 76], [80, 64]], groves: [[30, 64], [90, 78]], aims: [['rush'], ['expand', 'spring']], but: 'Le bois est rare : avance de bosquet en bosquet avant que les Girolles n’occupent les oasis.' },
-  { k: 1.4, time: '15 à 18 min', steps: [[22, 56], [34, 94], [79, 58]], springs: [[46, 28], [48, 98]], groves: [[30, 76]], aims: [['raid', 'feud'], ['rush', 'feud']], but: 'Tes rivales se détestent. Profite de leur guerre pour rejoindre l’îlot central en ballon.' },
-  { k: 1.5, time: '18 min', steps: [[24, 44], [72, 62]], springs: [[50, 48], [84, 62], [50, 88]], groves: [[30, 60], [84, 86]], aims: [['turtle', 'spring'], ['hunt']], but: 'Trois sources entre les mares, et des Cortinaires qui traquent ta chamane. Ne la laisse pas seule.' },
-  { k: 1.45, time: '20 min', steps: [[52, 26], [56, 60]], springs: [[94, 36], [34, 36], [94, 94], [34, 94]], groves: [[84, 28]], aims: [['rush'], ['turtle'], ['hunt', 'spring']], but: 'Une source sépare chaque tribu de sa voisine. Au cœur du cratère, la statue du Volcan.' },
-  { k: 1.6, time: '20 à 25 min', steps: [[24, 38], [57, 59]], springs: [[64, 32], [96, 64], [64, 96], [32, 64]], groves: [[36, 24], [92, 100]], aims: [['rush', 'feud'], ['expand'], ['hunt', 'spring']], but: 'Quatre tribus, quatre passages, une source sur chacun. L’Armageddon attend au centre.' },
-  { time: '25 min et plus', springs: [[128, 90], [90, 128], [168, 128], [128, 172]], groves: [[84, 98], [176, 98], [172, 160], [88, 164]], aims: [['rush'], ['expand', 'spring'], ['raid', 'spring']], but: 'Étends-toi de tour en tour et tiens les quatre sources du cœur.' },
-  { time: '25 min et plus', springs: [[128, 48], [208, 128], [128, 208], [48, 128]], groves: [[96, 96], [160, 160]], aims: [['raid', 'spring'], ['rush'], ['expand', 'spring']], but: 'Chaque île médiane abrite une source. Qui tient la mer tient le mana.' }
+  { k: 1, time: tr('8 à 10 min'), steps: [[44, 54], [44, 82]], springs: [], groves: [[26, 78]], aims: [['turtle']], but: tr('Apprends à grandir : deux statues de ton côté, puis un col à prendre avant la base des Amanites.') },
+  { k: 1, time: tr('10 à 12 min'), steps: [[46, 26], [20, 47], [84, 40]], springs: [[62, 34]], groves: [[34, 94]], aims: [['spring']], but: tr('Apprends le Pont de terre, va chercher les sauvages de l’île d’en face, puis force le col.') },
+  { k: 1.25, time: tr('12 à 15 min'), steps: [[22, 40], [42, 24], [64, 20]], springs: [[98, 30], [30, 98]], groves: [[98, 36], [36, 98]], aims: [['raid', 'spring']], but: tr('Rien que de l’eau entre vous : ponts de terre ou barques, à toi de choisir ta route.') },
+  { k: 1.4, time: tr('15 min'), steps: [[22, 54], [47, 32], [66, 52]], springs: [[44, 76], [80, 64]], groves: [[30, 64], [90, 78]], aims: [['rush'], ['expand', 'spring']], but: tr('Le bois est rare : avance de bosquet en bosquet avant que les Girolles n’occupent les oasis.') },
+  { k: 1.4, time: tr('15 à 18 min'), steps: [[22, 56], [34, 94], [79, 58]], springs: [[46, 28], [48, 98]], groves: [[30, 76]], aims: [['raid', 'feud'], ['rush', 'feud']], but: tr('Tes rivales se détestent. Profite de leur guerre pour rejoindre l’îlot central en ballon.') },
+  { k: 1.5, time: '18 min', steps: [[24, 44], [72, 62]], springs: [[50, 48], [84, 62], [50, 88]], groves: [[30, 60], [84, 86]], aims: [['turtle', 'spring'], ['hunt']], but: tr('Trois sources entre les mares, et des Cortinaires qui traquent ta chamane. Ne la laisse pas seule.') },
+  { k: 1.45, time: '20 min', steps: [[52, 26], [56, 60]], springs: [[94, 36], [34, 36], [94, 94], [34, 94]], groves: [[84, 28]], aims: [['rush'], ['turtle'], ['hunt', 'spring']], but: tr('Une source sépare chaque tribu de sa voisine. Au cœur du cratère, la statue du Volcan.') },
+  { k: 1.6, time: tr('20 à 25 min'), steps: [[24, 38], [57, 59]], springs: [[64, 32], [96, 64], [64, 96], [32, 64]], groves: [[36, 24], [92, 100]], aims: [['rush', 'feud'], ['expand'], ['hunt', 'spring']], but: tr('Quatre tribus, quatre passages, une source sur chacun. L’Armageddon attend au centre.') },
+  { time: tr('25 min et plus'), springs: [[128, 90], [90, 128], [168, 128], [128, 172]], groves: [[84, 98], [176, 98], [172, 160], [88, 164]], aims: [['rush'], ['expand', 'spring'], ['raid', 'spring']], but: tr('Étends-toi de tour en tour et tiens les quatre sources du cœur.') },
+  { time: tr('25 min et plus'), springs: [[128, 48], [208, 128], [128, 208], [48, 128]], groves: [[96, 96], [160, 160]], aims: [['raid', 'spring'], ['rush'], ['expand', 'spring']], but: tr('Chaque île médiane abrite une source. Qui tient la mer tient le mana.') }
 ];
 PLAN.push(
-  { k: 1, time: '10 min', steps: [[42, 46], [40, 82]], springs: [[82, 84]], groves: [[24, 76]], aims: [['raid']], but: 'La rivière te protège : tiens les deux gués, puis traverse en force.' },
-  { k: 1.25, time: '12 min', steps: [[36, 44]], springs: [[65, 90], [65, 38]], groves: [[30, 82]], aims: [['expand', 'spring']], but: 'Trois terrasses, deux murailles. Prends celle du milieu avant les Girolles.' },
-  { k: 1.4, time: '15 min', steps: [[30, 38], [54, 46]], springs: [[56, 62], [78, 40]], groves: [[30, 80]], aims: [['rush'], ['raid', 'hunt']], but: 'Des brèches étroites entre les murs : espionne, leurre, et frappe là où personne ne regarde.' },
-  { k: 1.5, time: '18 min', steps: [[22, 48]], springs: [[44, 52], [84, 52], [64, 80]], groves: [[30, 24]], aims: [['rush', 'feud'], ['turtle', 'spring']], but: 'Un seul pont naturel sur la faille. Le Séisme peut le détruire, le Pont de terre en refaire un.' }
+  { k: 1, time: '10 min', steps: [[42, 46], [40, 82]], springs: [[82, 84]], groves: [[24, 76]], aims: [['raid']], but: tr('La rivière te protège : tiens les deux gués, puis traverse en force.') },
+  { k: 1.25, time: '12 min', steps: [[36, 44]], springs: [[65, 90], [65, 38]], groves: [[30, 82]], aims: [['expand', 'spring']], but: tr('Trois terrasses, deux murailles. Prends celle du milieu avant les Girolles.') },
+  { k: 1.4, time: tr('15 min'), steps: [[30, 38], [54, 46]], springs: [[56, 62], [78, 40]], groves: [[30, 80]], aims: [['rush'], ['raid', 'hunt']], but: tr('Des brèches étroites entre les murs : espionne, leurre, et frappe là où personne ne regarde.') },
+  { k: 1.5, time: '18 min', steps: [[22, 48]], springs: [[44, 52], [84, 52], [64, 80]], groves: [[30, 24]], aims: [['rush', 'feud'], ['turtle', 'spring']], but: tr('Un seul pont naturel sur la faille. Le Séisme peut le détruire, le Pont de terre en refaire un.') }
 );
 /* Chaînes de montagnes infranchissables : [ax, az, bx, bz, largeur, hauteur, cols], un col = [position 0 à 1 le long de la chaîne, demi-largeur] */
 const RIDGES = [
@@ -127,59 +129,59 @@ const RIDGES = [
    rivers [ax, az, bx, bz, demi-largeur, gués] : un gué = [position 0 à 1, demi-largeur]
    sites [x, z, nom] : points forts où une tour change la partie */
 const RELIEF = [
-  { mesas: [[44, 82, 6.5, 2.8, [270]], [84, 46, 6.5, 3, [100]]], sites: [[59, 64, 'le Col du Milieu']] },
-  { mesas: [[96, 32, 7.5, 3, [180, 75]], [20, 47, 5, 2.6, [0]]], sites: [[93, 33, 'le Belvédère']] },
-  { mesas: [[64, 64, 7, 3, [180, 0]], [96, 28, 5.5, 2.8, [200]]], sites: [[40, 40, 'la Pointe sud']] },
-  { mesas: [[64, 82, 7.5, 3.2, [270, 150]], [86, 74, 5.5, 3, [200]], [47, 32, 5.5, 2.8, [120]]], sites: [[60, 31, 'le Col du Nord'], [47, 73, 'le Col de la Source']] },
-  { mesas: [[84, 64, 6, 3, [180]], [34, 94, 5, 2.6, [270]]], sites: [[32, 50, 'le Col du Nord'], [32, 77, 'le Col du Sud']] },
-  { mesas: [[64, 50, 6, 2.8, [180, 0]], [84, 94, 6, 3, [250]]], rivers: [[46, 50, 40, 66, 1.7, [[0.5, 1.8]]], [40, 66, 50, 78, 1.7, [[0.5, 1.8]]], [82, 52, 90, 66, 1.7, [[0.5, 1.8]]], [90, 66, 80, 80, 1.7, [[0.5, 1.8]]], [46, 50, 64, 36, 1.7, [[0.45, 1.8]]]], sites: [[54, 43, 'le Gué du Nord'], [43, 58, 'le Gué de l’Ouest']] },
-  { mesas: [[64, 64, 7.5, 3.2, [0, 180]]], sites: [[90, 32, 'le Col de l’Est'], [38, 32, 'le Col de l’Ouest']] },
-  { mesas: [[66, 66, 7, 3, [225]], [47, 24, 5.5, 3, [110]], [24, 47, 5.5, 3, [340]]], sites: [[47, 26, 'le Belvédère de l’Est'], [26, 47, 'le Belvédère du Sud']] },
-  { mesas: [[128, 128, 10, 3.2, [0, 90, 180, 270]], [92, 96, 8, 3, [300]], [160, 164, 8, 3, [120]]], rivers: [[128, 100, 92, 140, 2.4, [[0.5, 2.6]]], [128, 100, 166, 134, 2.4, [[0.5, 2.6]]], [92, 140, 128, 164, 2.4, [[0.5, 2.6]]], [166, 134, 128, 164, 2.4, [[0.5, 2.6]]]], sites: [[108, 118, 'le Gué de l’Ouest'], [120, 60, 'le Col du Nord']] },
-  { mesas: [[128, 128, 9, 3.2, [45, 225]], [128, 46, 7, 3, [180]]], sites: [[74, 66, 'la Pointe est']] },
-  { mesas: [[40, 82, 6, 2.8, [270]], [86, 44, 6, 3, [90]]], rivers: [[65, 34, 65, 96, 2.2, [[0.27, 2.2], [0.72, 2.2]]]], sites: [[58, 50, 'le Gué du Nord'], [58, 78, 'le Gué du Sud']] },
-  { mesas: [[65, 64, 6.5, 3, [180, 0]]], sites: [[55, 44, 'la Première Porte'], [75, 64, 'la Seconde Porte']] },
-  { mesas: [[78, 72, 6, 3, [90, 270]], [54, 46, 5, 2.6, [90]]], sites: [[38, 43, 'la Brèche'], [38, 78, 'le Grand Détour']] },
-  { mesas: [[90, 84, 6.5, 3, [200]], [38, 84, 6, 3, [340]]], rivers: [[2, 64, 126, 64, 3.4, [[0.5, 4.8, 3.1]]]], sites: [[59, 34, 'le Col'], [60, 57, 'le Pont naturel']] }
+  { mesas: [[44, 82, 6.5, 2.8, [270]], [84, 46, 6.5, 3, [100]]], sites: [[59, 64, tr('le Col du Milieu')]] },
+  { mesas: [[96, 32, 7.5, 3, [180, 75]], [20, 47, 5, 2.6, [0]]], sites: [[93, 33, tr('le Belvédère')]] },
+  { mesas: [[64, 64, 7, 3, [180, 0]], [96, 28, 5.5, 2.8, [200]]], sites: [[40, 40, tr('la Pointe sud')]] },
+  { mesas: [[64, 82, 7.5, 3.2, [270, 150]], [86, 74, 5.5, 3, [200]], [47, 32, 5.5, 2.8, [120]]], sites: [[60, 31, tr('le Col du Nord')], [47, 73, tr('le Col de la Source')]] },
+  { mesas: [[84, 64, 6, 3, [180]], [34, 94, 5, 2.6, [270]]], sites: [[32, 50, tr('le Col du Nord')], [32, 77, tr('le Col du Sud')]] },
+  { mesas: [[64, 50, 6, 2.8, [180, 0]], [84, 94, 6, 3, [250]]], rivers: [[46, 50, 40, 66, 1.7, [[0.5, 1.8]]], [40, 66, 50, 78, 1.7, [[0.5, 1.8]]], [82, 52, 90, 66, 1.7, [[0.5, 1.8]]], [90, 66, 80, 80, 1.7, [[0.5, 1.8]]], [46, 50, 64, 36, 1.7, [[0.45, 1.8]]]], sites: [[54, 43, tr('le Gué du Nord')], [43, 58, tr('le Gué de l’Ouest')]] },
+  { mesas: [[64, 64, 7.5, 3.2, [0, 180]]], sites: [[90, 32, tr('le Col de l’Est')], [38, 32, tr('le Col de l’Ouest')]] },
+  { mesas: [[66, 66, 7, 3, [225]], [47, 24, 5.5, 3, [110]], [24, 47, 5.5, 3, [340]]], sites: [[47, 26, tr('le Belvédère de l’Est')], [26, 47, tr('le Belvédère du Sud')]] },
+  { mesas: [[128, 128, 10, 3.2, [0, 90, 180, 270]], [92, 96, 8, 3, [300]], [160, 164, 8, 3, [120]]], rivers: [[128, 100, 92, 140, 2.4, [[0.5, 2.6]]], [128, 100, 166, 134, 2.4, [[0.5, 2.6]]], [92, 140, 128, 164, 2.4, [[0.5, 2.6]]], [166, 134, 128, 164, 2.4, [[0.5, 2.6]]]], sites: [[108, 118, tr('le Gué de l’Ouest')], [120, 60, tr('le Col du Nord')]] },
+  { mesas: [[128, 128, 9, 3.2, [45, 225]], [128, 46, 7, 3, [180]]], sites: [[74, 66, tr('la Pointe est')]] },
+  { mesas: [[40, 82, 6, 2.8, [270]], [86, 44, 6, 3, [90]]], rivers: [[65, 34, 65, 96, 2.2, [[0.27, 2.2], [0.72, 2.2]]]], sites: [[58, 50, tr('le Gué du Nord')], [58, 78, tr('le Gué du Sud')]] },
+  { mesas: [[65, 64, 6.5, 3, [180, 0]]], sites: [[55, 44, tr('la Première Porte')], [75, 64, tr('la Seconde Porte')]] },
+  { mesas: [[78, 72, 6, 3, [90, 270]], [54, 46, 5, 2.6, [90]]], sites: [[38, 43, tr('la Brèche')], [38, 78, tr('le Grand Détour')]] },
+  { mesas: [[90, 84, 6.5, 3, [200]], [38, 84, 6, 3, [340]]], rivers: [[2, 64, 126, 64, 3.4, [[0.5, 4.8, 3.1]]]], sites: [[59, 34, tr('le Col')], [60, 57, tr('le Pont naturel')]] }
 ];
 /* Ordre de la campagne : les listes ci-dessus sont rangées dans leur ordre d'écriture, on les remet ici dans l'ordre de jeu */
 const ORDER = [0, 10, 1, 11, 2, 3, 12, 4, 5, 13, 6, 8, 7, 9];
 for (const L of [MAPS, PLAN, RIDGES, RELIEF]) { const c = L.slice(); ORDER.forEach((o, i) => { L[i] = c[o]; }); }
 /* Placement des tribus, inspiré des cartes d'origine : le joueur n'est pas toujours au milieu.
    hate { tribu: sa cible } : une guerre entre rivales. Elles s'y consacrent tant que leur cible vit, sauf si le joueur les provoque. */
-Object.assign(MAPS[5], { starts: [[27, 62], [94, 35], [94, 91]], lakes: [[63, 64, 7], [40, 98, 4], [112, 64, 4]], peaks: [], totems: [[66, 34, 'firestorm', 1, 1]], packs: [[56, 50, 7], [58, 80, 7], [34, 42, 6], [78, 52, 5]], txt: 'Deux tribus se font la guerre à l’est. Toi, tu es à l’ouest, derrière une crête à deux passages.' });
-Object.assign(PLAN[5], { steps: [[26, 44], [28, 86]], springs: [[92, 63], [56, 66]], groves: [[24, 76], [78, 78]], hate: { 1: 2, 2: 1 }, aims: [['rush'], ['expand', 'spring']], but: 'Deux rivales se disputent la source de l’est. Grandis à l’abri, puis choisis ton moment : aider l’une, achever l’autre, ou cueillir la gagnante.' });
+Object.assign(MAPS[5], { starts: [[27, 62], [94, 35], [94, 91]], lakes: [[63, 64, 7], [40, 98, 4], [112, 64, 4]], peaks: [], totems: [[66, 34, 'firestorm', 1, 1]], packs: [[56, 50, 7], [58, 80, 7], [34, 42, 6], [78, 52, 5]], txt: tr('Deux tribus se font la guerre à l’est. Toi, tu es à l’ouest, derrière une crête à deux passages.') });
+Object.assign(PLAN[5], { steps: [[26, 44], [28, 86]], springs: [[92, 63], [56, 66]], groves: [[24, 76], [78, 78]], hate: { 1: 2, 2: 1 }, aims: [['rush'], ['expand', 'spring']], but: tr('Deux rivales se disputent la source de l’est. Grandis à l’abri, puis choisis ton moment : aider l’une, achever l’autre, ou cueillir la gagnante.') });
 RIDGES[5] = [[45, 16, 47, 112, 5, 6.8, [[0.29, 3], [0.71, 3]]], [70, 63, 116, 63, 5, 6.5, [[0.48, 4]]]];
-RELIEF[5] = { mesas: [[66, 34, 6.5, 3, [90]], [66, 92, 6, 3, [270]], [28, 86, 5, 2.6, [270]]], sites: [[40, 44, 'le Col du Nord'], [40, 84, 'le Col du Sud']] };
-Object.assign(MAPS[9], { starts: [[62, 100], [34, 36], [94, 36]], txt: 'Une faille coupe le monde en deux. Au nord, deux tribus s’entre-déchirent. Au sud, il n’y a que toi.' });
-Object.assign(PLAN[9], { steps: [[44, 104]], springs: [[64, 82], [44, 54], [84, 54]], hate: { 1: 3, 3: 1 }, aims: [['rush'], ['spring']], but: 'Tout le sud est à toi, avec ses deux totems. La guerre du nord finira par désigner une gagnante, et elle passera le Pont naturel.' });
-RELIEF[9].sites = [[64, 72, 'le Pont naturel'], [64, 34, 'le Col']];
-Object.assign(MAPS[11], { starts: [[66, 76], [190, 76], [128, 130], [184, 186]], totems: [[66, 186, 'hypno', 1, 2], [128, 62, 'firestorm', 1, 2], [128, 196, 'angel', 1, 1]], txt: 'Une tribu retranchée au centre, deux autres qui veulent sa peau. Toi, tu es dans un coin, pour l’instant oublié.' });
-Object.assign(PLAN[11], { hate: { 1: 2, 3: 2 }, aims: [['rush'], ['turtle', 'spring'], ['raid', 'spring']], but: 'La citadelle du centre est assiégée de deux côtés. Laisse-la tomber et prends sa place, ou sauve-la pour occuper tes ennemies.' });
+RELIEF[5] = { mesas: [[66, 34, 6.5, 3, [90]], [66, 92, 6, 3, [270]], [28, 86, 5, 2.6, [270]]], sites: [[40, 44, tr('le Col du Nord')], [40, 84, tr('le Col du Sud')]] };
+Object.assign(MAPS[9], { starts: [[62, 100], [34, 36], [94, 36]], txt: tr('Une faille coupe le monde en deux. Au nord, deux tribus s’entre-déchirent. Au sud, il n’y a que toi.') });
+Object.assign(PLAN[9], { steps: [[44, 104]], springs: [[64, 82], [44, 54], [84, 54]], hate: { 1: 3, 3: 1 }, aims: [['rush'], ['spring']], but: tr('Tout le sud est à toi, avec ses deux totems. La guerre du nord finira par désigner une gagnante, et elle passera le Pont naturel.') });
+RELIEF[9].sites = [[64, 72, tr('le Pont naturel')], [64, 34, tr('le Col')]];
+Object.assign(MAPS[11], { starts: [[66, 76], [190, 76], [128, 130], [184, 186]], totems: [[66, 186, 'hypno', 1, 2], [128, 62, 'firestorm', 1, 2], [128, 196, 'angel', 1, 1]], txt: tr('Une tribu retranchée au centre, deux autres qui veulent sa peau. Toi, tu es dans un coin, pour l’instant oublié.') });
+Object.assign(PLAN[11], { hate: { 1: 2, 3: 2 }, aims: [['rush'], ['turtle', 'spring'], ['raid', 'spring']], but: tr('La citadelle du centre est assiégée de deux côtés. Laisse-la tomber et prends sa place, ou sauve-la pour occuper tes ennemies.') });
 RELIEF[11].mesas = [[66, 186, 9, 3.2, [315]], [92, 96, 8, 3, [300]], [160, 164, 8, 3, [120]]];
 MAPS[12].paths.push([64, 64, 96, 32, 3.2], [64, 64, 96, 96, 3.2], [64, 64, 32, 96, 3.2]);
-Object.assign(MAPS[12], { txt: 'Quatre continents, trois routes chacun, et une colline en escalier au milieu. Tout le monde la veut.' }); PLAN[12].but = 'Chaque tribu a trois routes : deux vers ses voisines, une vers la colline centrale et son Armageddon. Garde les trois.';
+Object.assign(MAPS[12], { txt: tr('Quatre continents, trois routes chacun, et une colline en escalier au milieu. Tout le monde la veut.') }); PLAN[12].but = tr('Chaque tribu a trois routes : deux vers ses voisines, une vers la colline centrale et son Armageddon. Garde les trois.');
 RELIEF[12].mesas[0] = [64, 64, 8, 3.4, [45, 135, 225, 315]]; MAPS[12].totems = [[64, 64, 'arma', 1, 1]];
 /* Cohérence : chaque texte dit ce que la carte montre, chaque rivale joue selon son caractère, deux planètes voisines n'ont pas le même décor */
 PLAN[0].aims = [['rush']]; MAPS[2].biome = 'crepuscule';
-PLAN[2].but = 'Apprends le Pont de terre, va chercher les sauvages de l’île d’en face, puis tiens le Belvédère avant de forcer la porte des Girolles.';
-MAPS[3].txt = 'Deux murailles, une porte dans chacune, et les deux sources sur la terrasse du milieu.';
-MAPS[4].txt = 'Un totem de Volcan sur l’île centrale, une source sur deux îles voisines, et une rivale tout au bout.';
+PLAN[2].but = tr('Apprends le Pont de terre, va chercher les sauvages de l’île d’en face, puis tiens le Belvédère avant de forcer la porte des Girolles.');
+MAPS[3].txt = tr('Deux murailles, une porte dans chacune, et les deux sources sur la terrasse du milieu.');
+MAPS[4].txt = tr('Un totem de Volcan sur l’île centrale, une source sur deux îles voisines, et une rivale tout au bout.');
 PLAN[8].steps = [PLAN[8].steps[0], [28, 52]];
-MAPS[8].txt = 'Des mares, des gués, et une eau qui ne s’arrêtera pas de monter.';
-MAPS[10].txt = 'Un anneau de cendres sous une pluie de météores. Au centre, le totem du Volcan.'; PLAN[10].but = 'Une source sépare chaque tribu de sa voisine. Au cœur du cratère, le totem du Volcan attend une tribu assez forte pour prier sous les météores.';
-MAPS[13].txt = 'Une quinzaine d’îles sur une mer immense. Ponts, barques et ballons deviennent indispensables.';
+MAPS[8].txt = tr('Des mares, des gués, et une eau qui ne s’arrêtera pas de monter.');
+MAPS[10].txt = tr('Un anneau de cendres sous une pluie de météores. Au centre, le totem du Volcan.'); PLAN[10].but = tr('Une source sépare chaque tribu de sa voisine. Au cœur du cratère, le totem du Volcan attend une tribu assez forte pour prier sous les météores.');
+MAPS[13].txt = tr('Une quinzaine d’îles sur une mer immense. Ponts, barques et ballons deviennent indispensables.');
 /* Les trois dernières planètes ont leur mission : une alliée, une course, une ligue */
-Object.assign(PLAN[11], { mission: 'ally', time: '20 à 25 min', but: 'La tribu du centre est attaquée de deux côtés, et elle te demande de l’aide. Sauve-la et élimine ses deux ennemies. Si elle tombe, tu perds.' });
-MAPS[11].txt = 'Une citadelle au centre, assiégée de deux côtés. Toi, tu es dans un coin, et tu es son seul espoir.';
-Object.assign(PLAN[12], { mission: 'race', aims: [['spring'], ['expand'], ['hunt', 'spring']], time: '20 min', but: 'La première tribu à prier assez longtemps au totem central déclenche l’Armageddon et gagne. Ta progression est gardée d’une prière à l’autre, celle des rivales aussi : prie, protège, et chasse-les de la colline.' });
-Object.assign(PLAN[13], { mission: 'league', aims: [['spring'], ['rush'], ['expand', 'spring']], time: '30 min et plus', but: 'La bataille finale. Les trois chamanes ont fait la paix entre elles, contre toi. Elles attaquent ensemble : abats-les une par une.' });
-MAPS[13].txt = 'Une quinzaine d’îles sur une mer immense, et trois tribus liguées contre la tienne.';
+Object.assign(PLAN[11], { mission: 'ally', time: tr('20 à 25 min'), but: tr('La tribu du centre est attaquée de deux côtés, et elle te demande de l’aide. Sauve-la et élimine ses deux ennemies. Si elle tombe, tu perds.') });
+MAPS[11].txt = tr('Une citadelle au centre, assiégée de deux côtés. Toi, tu es dans un coin, et tu es son seul espoir.');
+Object.assign(PLAN[12], { mission: 'race', aims: [['spring'], ['expand'], ['hunt', 'spring']], time: '20 min', but: tr('La première tribu à prier assez longtemps au totem central déclenche l’Armageddon et gagne. Ta progression est gardée d’une prière à l’autre, celle des rivales aussi : prie, protège, et chasse-les de la colline.') });
+Object.assign(PLAN[13], { mission: 'league', aims: [['spring'], ['rush'], ['expand', 'spring']], time: tr('30 min et plus'), but: tr('La bataille finale. Les trois chamanes ont fait la paix entre elles, contre toi. Elles attaquent ensemble : abats-les une par une.') });
+MAPS[13].txt = tr('Une quinzaine d’îles sur une mer immense, et trois tribus liguées contre la tienne.');
 MAPS[7].totems = [[84, 64, 'firestorm', 1, 2]]; MAPS[7].packs[2][2] = 16;
 /* Planètes à mission : on n'y gagne pas en éliminant tout le monde (en campagne seulement) */
-Object.assign(PLAN[6], { mission: 'captives', time: '10 à 15 min', cages: [[32, 84, 2], [50, 34, 3], [58, 82, 4], [76, 46, 5]], but: 'Ta tribu est prisonnière, ta chamane est seule. Libère les quatre groupes de captifs : élimine leurs gardes, puis approche-toi.' });
-Object.assign(PLAN[7], { mission: 'siege', time: '12 min', but: 'Deux tribus se liguent contre toi. Tiens douze minutes derrière tes deux cols, avec au moins une hutte debout. L’îlot du large, à portée de ballon, garde des sauvages et deux Pluies de feu.' });
-Object.assign(PLAN[8], { mission: 'tide', time: '13 min', but: 'L’eau monte et noiera les terres basses. Gagne les hauteurs, et sois encore quinze quand elle s’arrêtera.' });
+Object.assign(PLAN[6], { mission: 'captives', time: tr('10 à 15 min'), cages: [[32, 84, 2], [50, 34, 3], [58, 82, 4], [76, 46, 5]], but: tr('Ta tribu est prisonnière, ta chamane est seule. Libère les quatre groupes de captifs : élimine leurs gardes, puis approche-toi.') });
+Object.assign(PLAN[7], { mission: 'siege', time: '12 min', but: tr('Deux tribus se liguent contre toi. Tiens douze minutes derrière tes deux cols, avec au moins une hutte debout. L’îlot du large, à portée de ballon, garde des sauvages et deux Pluies de feu.') });
+Object.assign(PLAN[8], { mission: 'tide', time: '13 min', but: tr('L’eau monte et noiera les terres basses. Gagne les hauteurs, et sois encore quinze quand elle s’arrêtera.') });
 const passes = M => (M.ridges || []).flatMap(([a, b, c, d, , , l]) => l.map(([t]) => ({ x: a + (c - a) * t, z: b + (d - b) * t })));
 const big = new Map();
 function mapOf(i) {
