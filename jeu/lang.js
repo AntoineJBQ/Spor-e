@@ -682,7 +682,7 @@
     "La place se libère. Pour moi.": "More room. For me.",
     "Si je tombe, je tombe chez toi !": "If I fall, I fall on your doorstep!",
     "Bon. D’accord. Tu cognes bien.": "Fine. All right. You hit hard.",
-    "On m’entend d’ici jusqu’à l’autre pôle !": "They can hear us all the way to the other pole!",
+    "On m’entend d’ici jusqu’à l’autre pôle !": "They can hear me all the way to the other pole!",
     "Bonjour, voisine. Nous avons tout notre temps.": "Hello, neighbour. We have all the time in the world.",
     "Que tes huttes soient pleines. Les miennes le seront.": "May your huts be full. Mine will be.",
     "Plante, arrose, attends. Tu verras.": "Plant, water, wait. You'll see.",
