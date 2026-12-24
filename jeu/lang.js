@@ -659,7 +659,7 @@
     "Esculenta": "Esculenta",
     "Comata": "Comata",
     "Pura": "Pura",
-    "Rancunière : brûle une hutte ou abats sa chamane, et elle accourt.": "Vengeful: burn a hut or kill her shaman body, and she comes running.",
+    "Rancunière : brûle une hutte ou abats sa chamane, et elle accourt.": "Vengeful: burn one of her huts or bring her down, and she comes running.",
     "Elle laisse venir, encaisse, puis contre-attaque dès que ton assaut faiblit.": "She lets you come, takes the blow, then counter-attacks as soon as your assault falters.",
     "Elle surveille ton armée et frappe quand elle est loin de chez toi.": "She watches your army and strikes when it is far from home.",
     "Encore une petite qui pousse sur MON sol.": "Another little sprout on MY soil.",
