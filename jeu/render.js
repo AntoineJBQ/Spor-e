@@ -307,9 +307,9 @@ function draw(game, dt, view) {
     if (u.st === 'listen' && u.conv > 0) { bar(ux, uz, h + 1.75, 1, u.conv, COL[u.ear || 0], 0.15); if (Math.random() < dt * 2.5) puff(1, ux, uz, h + 1.3, '#ffe27a', { s: 0.3, up: 1.3, g: -0.6, life: 1, sz: 0.8 }); }
     if (u.shield > 0) put('bubble', ux, uz, h + 0.7, 0, 1, 1, 1);
     if (u.carry) put('log', ux, uz, h + 1.4, u.yaw, 1, 1, 1);
-    if (view.sel.has(u)) { const f = u.hp / Sim.KIND[u.k].hp, q = u.k === 'shaman' ? 1.6 : 1.15; put('ring', ux, uz, h - Math.max(0, u.y), 0, q, 1, q, tmpC.setHSL(f * 0.33, 0.9, 0.6)); if (f < 0.97) bar(ux, uz, h + 1.9, 0.9, f, f > 0.5 ? '#7fe08a' : '#ff6a5e', 0.1); }
-    else if (u.k !== 'shaman' && g.time - (u.hitAt == null ? -99 : u.hitAt) < 2.5 && u.t !== Sim.WILD && u.hp < Sim.KIND[u.k].hp * 0.92) bar(ux, uz, h + 1.9, 0.9, u.hp / Sim.KIND[u.k].hp, u.t === me ? '#7fe08a' : '#ff6a5e', 0.1);
-    else if (u.k === 'shaman' && u.hp < Sim.KIND.shaman.hp * 0.97) bar(ux, uz, h + 2.6, 1.2, u.hp / Sim.KIND.shaman.hp, u.t === me ? '#7fe08a' : '#ff6a5e', 0.12);
+    if (view.sel.has(u)) { const f = u.hp / Sim.KIND[u.k].hp, q = u.k === 'shaman' ? 1.6 : 1.15; put('ring', ux, uz, h - Math.max(0, u.y), 0, q, 1, q, tmpC.setHSL(f * 0.33, 0.9, 0.6)); if (f < (view.sel.size > 12 ? 0.6 : 0.97) || view.hover === u) bar(ux, uz, h + 1.9, 0.9, f, f > 0.5 ? '#7fe08a' : '#ff6a5e', 0.1); }
+    else if (u.k !== 'shaman' && u.t !== Sim.WILD && (view.hover === u || u.hp < Sim.KIND[u.k].hp * 0.35 && g.time - (u.hitAt == null ? -99 : u.hitAt) < 4)) bar(ux, uz, h + 1.9, 0.9, u.hp / Sim.KIND[u.k].hp, u.t === me ? '#7fe08a' : '#ff6a5e', 0.1);
+    else if (u.k === 'shaman' && (view.hover === u || u.hp < Sim.KIND.shaman.hp * 0.97)) bar(ux, uz, h + 2.6, 1.2, u.hp / Sim.KIND.shaman.hp, u.t === me ? '#7fe08a' : '#ff6a5e', 0.12);
   }
   for (let i = corpses.length - 1; i >= 0; i--) { const c = corpses[i]; c.t += dt; if (c.t > 1.1) { corpses.splice(i, 1); continue; } c.vy -= 20 * dt; c.x += c.vx * dt; c.z += c.vz * dt; c.y = Math.max(0, c.y + c.vy * dt); const q = SIZE[c.k] * Math.min(1, (1.1 - c.t) * 4); put(nm(c.k, c.tribe), c.x, c.z, heightAt(g, c.x, c.z) + c.y + 0.2, c.yaw, q, q, q, colT[c.tribe], -Math.min(1.6, c.t * 7)); }
   for (let i = slashes.length - 1; i >= 0; i--) { const q = slashes[i]; q.t += dt; const k = q.t / 0.2; if (k > 1) { slashes.splice(i, 1); continue; } const S = (0.9 + k * 0.6) * q.big; put('slash', q.x - Math.sin(q.yaw) * 0.7, q.z - Math.cos(q.yaw) * 0.7, q.y, q.yaw + q.w * (0.7 - k * 1.4), S, 1, S, fade.set('#fff3d0').multiplyScalar(1 - k * k), q.w * 0.25); }

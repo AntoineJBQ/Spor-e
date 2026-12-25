@@ -50,6 +50,7 @@ h1,h2{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;margi
 #card .g{height:10px;border-radius:5px;background:#1c1018;overflow:hidden}#card .g i{display:block;height:100%;background:var(--sun)}
 #card label{display:grid;grid-template-columns:96px minmax(0,1fr) 46px;gap:8px;align-items:center;font-size:14px}
 #card div.act{display:flex;gap:6px;flex-wrap:wrap}#card .act button{min-height:38px;padding:0 12px}
+#squad{display:flex;gap:5px}#squad[hidden]{display:none}#squad button{height:36px;padding:0 10px 0 6px;display:flex;align-items:center;gap:5px;font-weight:700}#squad svg{width:24px;height:24px}#squad i{font-style:normal;font-size:13px;color:var(--dim)}
 #rows{display:flex;gap:14px;align-items:end;justify-content:center}
 .bar{display:flex;gap:5px;flex-wrap:wrap;padding:2px;justify-content:center}
 .bar button{position:relative;flex:none;width:56px;height:52px;overflow:hidden}
@@ -85,7 +86,7 @@ h1,h2{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;margi
   <div id="left"><canvas id="map" width="296" height="296" aria-label="Carte du monde"></canvas><div id="folk"></div></div>
   <div id="top"><b id="goal" hidden></b><div id="stat"><span title="Population et places de logement"><span class="desk">Tribu </span><b id="sp"></b> <small id="sx"></small></span><span title="Mana produit par seconde"><span class="desk">Mana </span><b id="sm"></b></span><span id="foes" title="Population de chaque rivale"></span></div><button id="spd" title="Vitesse du jeu">x1</button><button id="planb" title="Carte de la planète (Tab)">Plan</button><button id="pause" title="Pause (P)">Pause</button><button id="menub" title="Menu (Échap)">Menu</button></div>
   <button id="alarm" hidden>On t’attaque<small>Clique ici pour y aller</small></button><div id="tip" hidden></div><div id="voice" hidden><i class="cap"></i><div><b></b><p></p></div></div><div id="tuto" hidden><i></i><b></b><p></p><div><button data-t="next">Passer l’étape</button><button data-t="end">Quitter le tutoriel</button></div></div>
-  <div id="bot"><div id="mana" hidden></div><div id="sinfo" hidden></div><div id="msg" role="status"></div><div id="card" hidden></div><div id="rows"><div class="bar" id="build"></div><div class="bar" id="spells"></div></div></div>
+  <div id="bot"><div id="mana" hidden></div><div id="sinfo" hidden></div><div id="msg" role="status"></div><div id="card" hidden></div><div id="squad" hidden></div><div id="rows"><div class="bar" id="build"></div><div class="bar" id="spells"></div></div></div>
 </div>
 <style>
 #ui{position:fixed;inset:0;overflow:auto;padding:28px clamp(16px,5vw,72px);background:linear-gradient(90deg,#231226 0,#231226e0 36%,#23122600 70%);display:flex}

@@ -549,7 +549,10 @@ function formation(g, list, o) { // rangs face à la destination : guerriers dev
   return out;
 }
 const manned = (b, u) => b.inside.some(q => (q.k === 'shaman') === (u.k === 'shaman')); // une tour abrite un cracheur ou un prêcheur, et la chamane
-function issue(u, type, o) { if (type === 'man' && manned(o.b, u)) return; leave(u); u.post = o && o.post || null; set(u, type, Object.assign({}, o)); }
+function issue(u, type, o) { if (type === 'man' && manned(o.b, u)) return; leave(u); u.post = o && o.post || null; set(u, type, Object.assign({}, o)); if (type === 'move' && o.calm) u.tgt = null; }
+function stop(g, list) { // tout lâcher : ordre en cours, file et cible
+  let n = 0; for (const u of list) if (u.hp > 0 && !u.inB && !u.air && !['drown', 'listen', 'ride', 'captive', 'in'].includes(u.st)) { u.q = null; u.tgt = null; u.post = null; u.think = 0.6; set(u, 'idle'); n++; } return n;
+}
 function order(g, list, type, o, queue) { // queue : l'ordre s'ajoute à la suite des précédents
   list = list.filter(u => u.hp > 0 && u.st !== 'drown' && u.st !== 'listen' && u.st !== 'ride' && u.st !== 'captive' && !(u.ghost && type !== 'move' && type !== 'attack') && !(BRAVE_ONLY[type] && u.k !== 'brave') && !(type === 'man' && u.k !== 'fire' && u.k !== 'preacher' && u.k !== 'shaman'));
   const pos = type === 'move' && list.length ? formation(g, list, o) : null;
@@ -868,7 +871,7 @@ function fight(g, u, T, dt) {
     else if (u.k === 'warrior') { u.combo = (u.combo || 0) + 1; if (u.run > 0.8) { dmg *= 1.6; big = 1; } else if (u.combo % 4 === 0) { dmg *= 1.25; big = 1; } } // charge, puis un grand coup sur quatre
     else if (u.k === 'brave') { let n = 0; near(g, u.x, u.z, 1.8, q => { if (q.t === u.t && q.k === 'brave' && q !== u && q.tgt) n++; }); dmg *= 1 + Math.min(5, n) * 0.14; } // les fidèles valent par le nombre
     u.run = 0; u.brawl = g.time; if (T.k !== 'fire') T.brawl = g.time; if (m) hurt(g, T, dmg, u.t); // pris dans la mêlée, on n'écoute plus aucun sermon
-    if (big === 1 && m) knock(g, T, u.x, u.z, T.k === 'warrior' ? 2.6 : 3); if (!T.tgt && T.st !== 'cast') T.tgt = u; g.fx.push({ t: 'hit', x: T.x, z: T.z, k: u.k, yaw: u.yaw, big }); }
+    if (big === 1 && m) knock(g, T, u.x, u.z, T.k === 'warrior' ? 2.6 : 3); if (!T.tgt && T.st !== 'cast' && !(T.st === 'move' && T.o && T.o.calm)) T.tgt = u; g.fx.push({ t: 'hit', x: T.x, z: T.z, k: u.k, yaw: u.yaw, big }); }
 }
 /* Les prêcheurs arrêtent l'ennemi à distance : guerriers, fidèles et espions s'assoient et écoutent, cinq par prêcheur, puis changent de camp.
    Les cracheurs tirent d'un peu plus loin et ne se laissent prendre que de près ; chamanes et prêcheurs sont immunisés. Un coup reçu réveille l'auditeur. */
@@ -1332,5 +1335,5 @@ function chronicle(g, dt, from) {
 }
 
 
-root.Sim = { GAP, enemy, preachR, FOG, fits, sight, look, SIEGE, drowns, birthRate, PREACH, field, reachable, roads, ramp, TOWER, STEEP, passes, crowded, manned, pending, ORDER, RARE, LEARN, mapOf, PLAN, SPRING, inLand, landR, knownAt, lessons, save, load, STYLE, WILD, KIND, BUILD, SPELL, VEH, HUT, MAPS, UNLOCK, known, ALLB, ALLS, POPMAX, wrap, wd, dist, heightAt, clamp, terrain, newGame, step, order, place, canPlace, castOrder, castRange, housing, pop, leave, near, sendVehicle, unload, pileNeed, vehiclesOf, door };
+root.Sim = { GAP, stop, enemy, preachR, FOG, fits, sight, look, SIEGE, drowns, birthRate, PREACH, field, reachable, roads, ramp, TOWER, STEEP, passes, crowded, manned, pending, ORDER, RARE, LEARN, mapOf, PLAN, SPRING, inLand, landR, knownAt, lessons, save, load, STYLE, WILD, KIND, BUILD, SPELL, VEH, HUT, MAPS, UNLOCK, known, ALLB, ALLS, POPMAX, wrap, wd, dist, heightAt, clamp, terrain, newGame, step, order, place, canPlace, castOrder, castRange, housing, pop, leave, near, sendVehicle, unload, pileNeed, vehiclesOf, door };
 })(typeof window !== 'undefined' ? window : globalThis);
