@@ -12,5 +12,6 @@ jobs:
       - run: node tests/traversees.js
       - run: node tests/coherence.js
       - run: node tests/langue.js
+      - run: node tests/foule.js
       - run: node tests/duels.js
       - run: node tests/parties.js 4
