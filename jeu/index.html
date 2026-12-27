@@ -6,6 +6,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#231226;--panel:#38203bea;--edge:#5f3d5d;--ink:#fff3df;--dim:#d9bfc4;--sun:#ffcb4d;--mint:#8ff0dc;--red:#ff6a5e}
+:root.cvd{--red:#ff8a1f;--mint:#7cd0ff}.cvd .cap{box-shadow:0 0 0 1.5px #fff3df}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.4 Figtree,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
@@ -20,7 +21,8 @@ h1,h2{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;margi
 #c.aim{cursor:crosshair}
 #box{position:fixed;border:2px solid var(--mint);background:#8ff0dc22;pointer-events:none}
 #hud{position:fixed;inset:0;pointer-events:none}
-#hud>*{pointer-events:auto}
+#hud>*{pointer-events:auto;zoom:var(--z,1)}#tip{zoom:1!important;font-size:calc(14px*var(--z,1))!important}#scr{zoom:var(--zm,1)}
+#keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 28px;align-items:start}#keys h3{margin:0 0 4px}#keys section>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:3px 0}#keys button{min-width:64px;min-height:36px;padding:0 10px;font-weight:700}#keys .ask{border-color:var(--sun);background:#6d3f2b}@media(max-width:620px){#keys{grid-template-columns:minmax(0,1fr)}}
 #left{position:absolute;left:12px;top:12px;width:196px;display:grid;gap:6px}
 #map{width:148px;height:148px;border-radius:50%;border:3px solid var(--edge);cursor:pointer;background:#14506a}
 #folk{display:grid;gap:4px}
@@ -84,7 +86,7 @@ h1,h2{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;margi
 <canvas id="c" aria-label="Planète de jeu"></canvas><div id="box" hidden></div>
 <div id="hud" hidden>
   <div id="left"><canvas id="map" width="296" height="296" aria-label="Carte du monde"></canvas><div id="folk"></div></div>
-  <div id="top"><b id="goal" hidden></b><div id="stat"><span title="Population et places de logement"><span class="desk">Tribu </span><b id="sp"></b> <small id="sx"></small></span><span title="Mana produit par seconde"><span class="desk">Mana </span><b id="sm"></b></span><span id="foes" title="Population de chaque rivale"></span></div><button id="spd" title="Vitesse du jeu">x1</button><button id="planb" title="Carte de la planète (Tab)">Plan</button><button id="pause" title="Pause (P)">Pause</button><button id="menub" title="Menu (Échap)">Menu</button></div>
+  <div id="top"><b id="goal" hidden></b><div id="stat"><span title="Population et places de logement"><span class="desk">Tribu </span><b id="sp"></b> <small id="sx"></small></span><span title="Mana produit par seconde"><span class="desk">Mana </span><b id="sm"></b></span><span id="foes" title="Population de chaque rivale"></span></div><button id="spd" title="Vitesse du jeu">x1</button><button id="planb" >Plan</button><button id="pause" >Pause</button><button id="menub" title="Menu (Échap)">Menu</button></div>
   <button id="alarm" hidden>On t’attaque<small>Clique ici pour y aller</small></button><div id="tip" hidden></div><div id="voice" hidden><i class="cap"></i><div><b></b><p></p></div></div><div id="tuto" hidden><i></i><b></b><p></p><div><button data-t="next">Passer l’étape</button><button data-t="end">Quitter le tutoriel</button></div></div>
   <div id="bot"><div id="mana" hidden></div><div id="sinfo" hidden></div><div id="msg" role="status"></div><div id="card" hidden></div><div id="squad" hidden></div><div id="rows"><div class="bar" id="build"></div><div class="bar" id="spells"></div></div></div>
 </div>
@@ -120,5 +122,5 @@ h1,h2{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;margi
 </style>
 <div id="ui"><div id="scr"><h1>Sporée</h1><p>Chargement de la planète…</p></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="lang.js"></script><script src="sim.js"></script><script src="render.js"></script><script src="tuto.js"></script><script src="campagne.js"></script><script src="ui.js"></script>
+<script src="lang.js"></script><script src="touches.js"></script><script src="sim.js"></script><script src="render.js"></script><script src="tuto.js"></script><script src="campagne.js"></script><script src="ui.js"></script>
 </body></html>

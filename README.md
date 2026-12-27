@@ -20,6 +20,7 @@ Le jeu charge Three.js 0.160 et ses polices depuis internet. Il est prévu pour 
 | `jeu/render.js` | Affichage 3D : planète, silhouettes des quatre tribus, effets. |
 | `jeu/ui.js` | Menus, commandes, barre de sorts, plan, bilan de partie, son. |
 | `jeu/lang.js` | Version anglaise. Le français reste écrit dans le code et sert de clé : `tr('texte')` ou `` tr`texte ${x}` ``. Une ligne absente s'affiche en français. |
+| `jeu/touches.js` | Touches modifiables : le code parle toujours de la touche d'origine (« KeyT »), ce fichier la traduit et donne le nom à afficher. |
 | `jeu/index.html` | Page et styles. |
 
 Aussi dans `jeu/` : `tuto.js`, le tutoriel de la première planète, une étape par geste ; `campagne.js`, les objectifs à étoiles et les répliques des chamanes.

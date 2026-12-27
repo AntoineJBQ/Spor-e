@@ -262,7 +262,7 @@ const colT = COL.map(c => new T3.Color(c)), white = new T3.Color('#fff'), pale =
 const fade = new T3.Color(), gold = new T3.Color('#ffd76a'), hot = new T3.Color('#ffffff'), tmpC = new T3.Color(), v2 = new T3.Vector3();
 const hidden = (x, z) => Math.hypot(wd(cam.x, x), wd(cam.z, z)) > 70 || !!g.seen && !g.seen[((Math.round(z) & (N - 1)) << NS) | (Math.round(x) & (N - 1))]; // de l'autre côté de la planète
 /* Allure : couleur et espèce de chaque tempérament (le joueur choisit la sienne, la rivale concernée prend l'autre) */
-const LOOK = { col: [0, 1, 2, 3].map(i => PAL[i]), sty: [0, 1, 2, 3], stem: null, crown: null };
+const LOOK = { col: [0, 1, 2, 3].map(i => PAL[i]), sty: [0, 1, 2, 3], stem: null, crown: null, good: '#7fe08a', bad: '#ff6a5e', cvd: false };
 const CAPTOP = [0.42, 0.9, 0.78, 1.42, 1.04, 2, 1.72, 1.04], CAPAT = { shaman: [1.1, 0.54], warrior: [0.62, 0.47], preacher: [0.82, 0.32], spy: [0.74, 0.34] }; // sommet du chapeau, pour poser la parure
 let worn = '';
 function restem() { const sp = LOOK.sty[0], key = sp + (LOOK.stem || ''); if (key === worn || !inst['brave' + sp]) return; const was = worn; worn = key; for (const q of new Set([sp, was === '' ? sp : +was[0]])) { SP = q; STEM[q] = q === sp && LOOK.stem || STEM0[q]; for (const k of STYLED) { const m = inst[k + q], o = m.geometry; m.geometry = merge(shape(k)); o.dispose(); } } SP = 0; } let byT = [0, 1, 2, 3];
@@ -307,9 +307,9 @@ function draw(game, dt, view) {
     if (u.st === 'listen' && u.conv > 0) { bar(ux, uz, h + 1.75, 1, u.conv, COL[u.ear || 0], 0.15); if (Math.random() < dt * 2.5) puff(1, ux, uz, h + 1.3, '#ffe27a', { s: 0.3, up: 1.3, g: -0.6, life: 1, sz: 0.8 }); }
     if (u.shield > 0) put('bubble', ux, uz, h + 0.7, 0, 1, 1, 1);
     if (u.carry) put('log', ux, uz, h + 1.4, u.yaw, 1, 1, 1);
-    if (view.sel.has(u)) { const f = u.hp / Sim.KIND[u.k].hp, q = u.k === 'shaman' ? 1.6 : 1.15; put('ring', ux, uz, h - Math.max(0, u.y), 0, q, 1, q, tmpC.setHSL(f * 0.33, 0.9, 0.6)); if (f < (view.sel.size > 12 ? 0.6 : 0.97) || view.hover === u) bar(ux, uz, h + 1.9, 0.9, f, f > 0.5 ? '#7fe08a' : '#ff6a5e', 0.1); }
-    else if (u.k !== 'shaman' && u.t !== Sim.WILD && (view.hover === u || u.hp < Sim.KIND[u.k].hp * 0.35 && g.time - (u.hitAt == null ? -99 : u.hitAt) < 4)) bar(ux, uz, h + 1.9, 0.9, u.hp / Sim.KIND[u.k].hp, u.t === me ? '#7fe08a' : '#ff6a5e', 0.1);
-    else if (u.k === 'shaman' && (view.hover === u || u.hp < Sim.KIND.shaman.hp * 0.97)) bar(ux, uz, h + 2.6, 1.2, u.hp / Sim.KIND.shaman.hp, u.t === me ? '#7fe08a' : '#ff6a5e', 0.12);
+    if (view.sel.has(u)) { const f = u.hp / Sim.KIND[u.k].hp, q = u.k === 'shaman' ? 1.6 : 1.15; put('ring', ux, uz, h - Math.max(0, u.y), 0, q, 1, q, LOOK.cvd ? tmpC.set(LOOK.bad).lerp(tmpC2.set(LOOK.good), Math.max(0, f * 1.4 - 0.4)) : tmpC.setHSL(f * 0.33, 0.9, 0.6)); if (f < (view.sel.size > 12 ? 0.6 : 0.97) || view.hover === u) bar(ux, uz, h + 1.9, 0.9, f, f > 0.5 ? LOOK.good : LOOK.bad, 0.1); }
+    else if (u.k !== 'shaman' && u.t !== Sim.WILD && (view.hover === u || u.hp < Sim.KIND[u.k].hp * 0.35 && g.time - (u.hitAt == null ? -99 : u.hitAt) < 4)) bar(ux, uz, h + 1.9, 0.9, u.hp / Sim.KIND[u.k].hp, u.t === me ? LOOK.good : LOOK.bad, 0.1);
+    else if (u.k === 'shaman' && (view.hover === u || u.hp < Sim.KIND.shaman.hp * 0.97)) bar(ux, uz, h + 2.6, 1.2, u.hp / Sim.KIND.shaman.hp, u.t === me ? LOOK.good : LOOK.bad, 0.12);
   }
   for (let i = corpses.length - 1; i >= 0; i--) { const c = corpses[i]; c.t += dt; if (c.t > 1.1) { corpses.splice(i, 1); continue; } c.vy -= 20 * dt; c.x += c.vx * dt; c.z += c.vz * dt; c.y = Math.max(0, c.y + c.vy * dt); const q = SIZE[c.k] * Math.min(1, (1.1 - c.t) * 4); put(nm(c.k, c.tribe), c.x, c.z, heightAt(g, c.x, c.z) + c.y + 0.2, c.yaw, q, q, q, colT[c.tribe], -Math.min(1.6, c.t * 7)); }
   for (let i = slashes.length - 1; i >= 0; i--) { const q = slashes[i]; q.t += dt; const k = q.t / 0.2; if (k > 1) { slashes.splice(i, 1); continue; } const S = (0.9 + k * 0.6) * q.big; put('slash', q.x - Math.sin(q.yaw) * 0.7, q.z - Math.cos(q.yaw) * 0.7, q.y, q.yaw + q.w * (0.7 - k * 1.4), S, 1, S, fade.set('#fff3d0').multiplyScalar(1 - k * k), q.w * 0.25); }
@@ -334,14 +334,14 @@ function draw(game, dt, view) {
       if (b.pile) logs(b, b.pile);
       if (hurtK > 0.35 && Math.random() < dt * 5) puff(1, b.x + Math.random() - 0.5, b.z + Math.random() - 0.5, h + tall * 0.8, hurtK > 0.65 ? ['#ff8a2a'] : ['#5b4a4c'], { s: 0.3, up: 1.8, g: -1, life: 1.4, sz: 2.2 });
       else if (b.type === 'hut' && b.inside.length && Math.random() < dt * 0.9) puff(1, b.x, b.z, h + [0, 2.3, 2.8, 4.2][b.lvl], '#e9dfe4', { s: 0.15, up: 0.9, g: -0.4, life: 2, sz: 1.3 });
-      if (view.selB === b && b.type !== 'circle' || hurtK > 0.03 && g.time - b.hitAt < 5) bar(b.x, b.z, h + tall + 1.1, 2.1, 1 - hurtK, b.t === me ? '#7fe08a' : '#ff6a5e');
+      if (view.selB === b && b.type !== 'circle' || hurtK > 0.03 && g.time - b.hitAt < 5) bar(b.x, b.z, h + tall + 1.1, 2.1, 1 - hurtK, b.t === me ? LOOK.good : LOOK.bad);
       if (b.t === me && b.type === 'hut' && b.up >= 1 && !b.work && b.lvl < 3) bar(b.x, b.z, h + tall + 0.8, 1.2, b.pile / 3, '#c89a63', 0.12);
       if (b.work) bar(b.x, b.z, h + tall + 1.6, 1.9, b.work, '#ffcb4d');
     }
     if (view.selG && view.selG.length > 1 && view.selG.includes(b) && view.selB !== b) put('ring', b.x, b.z, h + 0.08, 0, b.r * 2.1, 1, b.r * 2.1, white);
     if (view.selB === b) { put('ring', b.x, b.z, h + 0.08, 0, b.r * 2.1, 1, b.r * 2.1, white); if (b.rally) put('flag', b.rally.x, b.rally.z, heightAt(g, b.rally.x, b.rally.z), time, 1, 1, 1, c); }
   }
-  for (const w of g.vehicles) if (w.t === me || Sim.sight(g, w) === 255) { const h = Math.max(0, heightAt(g, w.x, w.z)) + w.y + (w.type === 'boat' ? Math.sin(time * 1.8 + w.id) * 0.06 - 0.12 : Math.sin(time * 1.4 + w.id) * 0.1 * Math.min(1, w.y)); put(w.type, w.x, w.z, h, w.rot, 1, 1, 1, w.hitT > 0 ? hot : colT[w.t], w.type === 'boat' ? Math.sin(time * 1.3 + w.id) * 0.05 : 0); if (view.selV === w) put('ring', w.x, w.z, Math.max(0.05, heightAt(g, w.x, w.z)), 0, 2.6, 1, 2.6, white); if (w.hp < w.max * 0.97) bar(w.x, w.z, h + 4, 1.6, w.hp / w.max, w.t === me ? '#7fe08a' : '#ff6a5e'); }
+  for (const w of g.vehicles) if (w.t === me || Sim.sight(g, w) === 255) { const h = Math.max(0, heightAt(g, w.x, w.z)) + w.y + (w.type === 'boat' ? Math.sin(time * 1.8 + w.id) * 0.06 - 0.12 : Math.sin(time * 1.4 + w.id) * 0.1 * Math.min(1, w.y)); put(w.type, w.x, w.z, h, w.rot, 1, 1, 1, w.hitT > 0 ? hot : colT[w.t], w.type === 'boat' ? Math.sin(time * 1.3 + w.id) * 0.05 : 0); if (view.selV === w) put('ring', w.x, w.z, Math.max(0.05, heightAt(g, w.x, w.z)), 0, 2.6, 1, 2.6, white); if (w.hp < w.max * 0.97) bar(w.x, w.z, h + 4, 1.6, w.hp / w.max, w.t === me ? LOOK.good : LOOK.bad); }
   for (const a of g.angels) put('angel', a.x, a.z, a.y + Math.sin(time * 5) * 0.25, a.yaw, 1.15, 1.15, 1.15, colT[a.t], 0.25);
   for (const T of g.totems) { put(T.statue ? 'statue' : 'totem', T.x + (T.sink ? Math.sin(time * 40) * 0.05 : 0), T.z, heightAt(g, T.x, T.z) - (T.sink || 0) * 4.6, 0.4 + (T.sink || 0) * 2, 1.1, T.left || T.statue ? 1.1 : 0.7, 1.1); if (T.sink && Math.random() < dt * 20) puff(1, T.x + Math.random() * 2 - 1, T.z + Math.random() * 2 - 1, heightAt(g, T.x, T.z), ['#c9ab84', '#ffe27a'], { s: 1.5, up: 3, sz: 1.3 }); if (!T.statue && T.prog > 0 && T.left && Math.random() < dt * 30) puff(1, T.x + Math.random() - 0.5, T.z + Math.random() - 0.5, heightAt(g, T.x, T.z) + 3.4, ['#ffb52e', COL[T.by]][Math.random() < 0.5 ? 0 : 1], { s: 0.7, up: 5, g: -1, life: 2, sz: 1.5 }); if (T.statue && T.left) put('flag', T.x + 1.7, T.z + 0.5, heightAt(g, T.x + 1.7, T.z + 0.5), Math.sin(time) * 0.3, 1.2, 1.2, 1.2, colT[0]); if (T.statue && T.left && Math.random() < dt * 6) puff(1, T.x, T.z, heightAt(g, T.x, T.z) + 3.6, '#8ff0dc', { s: 0.6, up: 1.2, g: -0.5, life: 1.3, sz: 0.8 }); if (T.prog > 0 && T.left) bar(T.x, T.z, heightAt(g, T.x, T.z) + 5.2, 2.4, T.prog, COL[T.by]); }
   for (const p of g.springs) { const h = heightAt(g, p.x, p.z); put('spring', p.x, p.z, h, 0.3, 1, 1, 1, p.by >= 0 ? colT[p.by] : white); if (p.hold > 0) bar(p.x, p.z, h + 3.6, 2.2, p.hold, COL[p.claim]); if (Math.random() < dt * 5) puff(1, p.x, p.z, h + 0.4, '#8ff0dc', { s: 0.8, up: 2, g: -0.3, life: 1.6, sz: 0.8 }); }
@@ -359,7 +359,7 @@ function draw(game, dt, view) {
   partMesh.count = n; partMesh.instanceMatrix.needsUpdate = true; partMesh.instanceColor.needsUpdate = true;
   for (const k in inst) { const m = inst[k]; m.visible = m.count > 0; if (!m.count) continue; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   for (const k in ghosts) ghosts[k].visible = false;
-  if (view.ghost) { const q = ghosts[view.ghost.type]; q.visible = true; q.matrix.copy(matrix(view.ghost.x, view.ghost.z, Math.max(0, heightAt(g, view.ghost.x, view.ghost.z)), view.ghost.rot || 0, 1, 1, 1)); q.material.color.set(view.ghost.ok ? '#8dffb0' : '#ff6a5e'); }
+  if (view.ghost) { const q = ghosts[view.ghost.type]; q.visible = true; q.matrix.copy(matrix(view.ghost.x, view.ghost.z, Math.max(0, heightAt(g, view.ghost.x, view.ghost.z)), view.ghost.rot || 0, 1, 1, 1)); q.material.color.set(view.ghost.ok ? LOOK.cvd ? LOOK.good : '#8dffb0' : LOOK.bad); }
   // Éclairs
   flash.intensity = 0;
   for (let i = bolts.length - 1; i >= 0; i--) { const b = bolts[i]; b.life -= dt; if (b.mesh) { scene.remove(b.mesh); b.mesh.geometry.dispose(); } if (b.life <= 0) { bolts.splice(i, 1); continue; }
