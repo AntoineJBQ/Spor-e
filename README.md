@@ -18,7 +18,7 @@ Le jeu charge Three.js 0.160 et ses polices depuis internet. Il est prévu pour 
 | --- | --- |
 | `jeu/sim.js` | Toutes les règles : cartes, unités, bâtiments, sorts, IA, sauvegarde. Aucun affichage, donc testable avec Node. |
 | `jeu/render.js` | Affichage 3D : planète, silhouettes des quatre tribus, effets. |
-| `jeu/ui.js` | Menus, commandes, barre de sorts, plan, bilan de partie, son. |
+| `jeu/ui.js` | Menus, commandes, panneau à onglets, plan, bilan de partie, son. |
 | `jeu/lang.js` | Version anglaise. Le français reste écrit dans le code et sert de clé : `tr('texte')` ou `` tr`texte ${x}` ``. Une ligne absente s'affiche en français. |
 | `jeu/touches.js` | Touches modifiables : le code parle toujours de la touche d'origine (« KeyT »), ce fichier la traduit et donne le nom à afficher. |
 | `jeu/index.html` | Page et styles. |
@@ -49,6 +49,7 @@ node tests/coherence.js     # textes, objectifs et cartes d'accord
 node tests/langue.js        # chaque texte a sa traduction anglaise
 node tests/foule.js         # foules, ruelles entre huttes, sorties de bâtiments
 node tests/ordres.js        # repli, déplacement, arrêt
+node tests/charge.js        # places de charge des sorts et ordre choisi
 node tests/duels.js         # triangle des unités et armées variées
 node tests/parties.js 5     # cinq minutes de partie sur chaque planète, avec sauvegarde et reprise
 ```
