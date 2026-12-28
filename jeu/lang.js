@@ -4,6 +4,13 @@
 (function () {
   'use strict';
   const EN = {
+    "Faible": "Low",
+    "Fort": "High",
+    "Sorts lancés : {0}.": "Spells cast: {0}.",
+    "Temps en charge : {0}.": "Time spent charging: {0}.",
+    "En moyenne, {0} sorts en charge à la fois, sur {1} connus.": "On average, {0} spells charging at once, out of {1} known.",
+    "Jamais lancés : {0}.": "Never cast: {0}.",
+    "Moyen": "Medium",
     "Seul {0} se charge.": "Only {0} is charging.",
     "{0} ne se charge plus, les autres vont plus vite.": "{0} stopped charging, the others go faster.",
     "Plus aucun sort ne se charge : ton mana est perdu.": "No spell is charging: your mana is wasted.",

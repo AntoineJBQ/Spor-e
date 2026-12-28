@@ -10,7 +10,7 @@ with tempfile.TemporaryDirectory() as tmp:
         p = os.path.join(tmp, k); os.makedirs(p); subprocess.run(['npm', 'pack', name, '--silent'], cwd=p, check=True, stdout=subprocess.DEVNULL)
         with tarfile.open(glob.glob(p + '/*.tgz')[0]) as t: t.extractall(p, filter='data')
         src[k] = os.path.join(p, 'package')
-    for f in os.listdir(GAME): shutil.copy(os.path.join(GAME, f), d)
+    shutil.copytree(GAME, d, dirs_exist_ok=True)
     shutil.copy(src['three'] + '/build/three.min.js', d + '/lib/three.min.js'); css = ''
     for fam, k, w in (('Caprasimo', 'caprasimo', 400), ('Figtree', 'figtree', 500), ('Figtree', 'figtree', 700)):
         f = f'{k}-latin-{w}-normal.woff2'; shutil.copy(f'{src[k]}/files/{f}', d + '/lib/' + f); css += f"@font-face{{font-family:{fam};font-weight:{w};font-display:swap;src:url(lib/{f}) format('woff2')}}\n"

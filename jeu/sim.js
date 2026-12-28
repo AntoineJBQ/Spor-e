@@ -598,7 +598,7 @@ function castOrder(g, t, spell, x, z, queue) { // queue : le sort s'ajoute à la
   s.q = null; leave(s); set(s, 'cast', { spell, x: p.x, z: p.z }); return true;
 }
 const OMEN = new Set(['lightning', 'tornado', 'swamp', 'quake', 'erosion', 'hypno', 'firestorm', 'volcano', 'angel', 'arma']);
-function fire(g, T, spell, x, z, s) { T.spells[spell].n--; T.casts++; s.inv = 0;
+function fire(g, T, spell, x, z, s) { T.spells[spell].n--; T.casts++; if (!T.id && g.hist) { const c = g.hist.cast || (g.hist.cast = {}); c[spell] = (c[spell] || 0) + 1; } s.inv = 0;
   if (T.ai && OMEN.has(spell)) { const d = [2.4, 1.9, 1.4][g.level]; g.omens.push({ spell, t: T.id, x, z, s: { x: s.x, z: s.z }, left: d, d }); g.fx.push({ t: 'omen', x, z, spell, tribe: T.id }); } // les rivales annoncent leurs gros sorts
   else CAST[spell](g, T.id, x, z, { x: s.x, z: s.z }); g.fx.push({ t: 'cast', x: s.x, z: s.z }); }
 
@@ -1345,6 +1345,7 @@ function chronicle(g, dt, from) {
   const H = g.hist || (g.hist = { every: 5, next: 0, pop: g.tribes.map(() => []), army: g.tribes.map(() => []), mana: g.tribes.map(() => []), marks: [], full: 0, waste: 0, idle: 0, inHut: 0, faith: 0 }), t = g.tribes[0];
   for (let i = from; i < g.fx.length; i++) { const e = g.fx[i]; if (TELL.has(e.t) && H.marks.length < 400) H.marks.push({ at: Math.round(g.time), t: e.t, tribe: e.tribe, by: e.by, old: e.old, to: e.to, gift: e.gift || (e.gifts ? e.gifts.map(q => q.id).join('+') : undefined) }); }
   if (!t.out && g.time > 30) { if (t.room < g.popmax && t.pop >= t.room) H.full += dt; if (t.idleMana && t.allow.size > 2) H.waste += dt; }
+  if (!t.out && t.load) { const L = H.load || (H.load = {}); H.loadT = (H.loadT || 0) + dt; for (const k of t.load) L[k] = (L[k] || 0) + dt; }
   if (g.time < H.next) return; H.next = g.time + H.every; const pop = g.tribes.map(() => 0), army = g.tribes.map(() => 0);
   for (const u of g.units) if (u.t < WILD && u.hp > 0 && !u.ghost && u.k !== 'shaman') { pop[u.t]++; if (u.k !== 'brave') army[u.t]++; else if (!u.t) { H.faith++; if (u.st === 'in') H.inHut++; else if (u.st === 'idle') H.idle++; } }
   g.tribes.forEach((q, i) => { H.pop[i].push(pop[i]); H.army[i].push(army[i]); H.mana[i].push(q.out ? 0 : Math.round(q.income)); });
