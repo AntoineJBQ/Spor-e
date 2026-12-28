@@ -1,0 +1,7 @@
+// Personne ne reste planté : sur de vraies parties, on mesure les unités qui marchent sans avancer ou qui visent sans agir. Et la chamane rend les coups.
+require('../jeu/lang.js'); require('../jeu/sim.js'); const S = globalThis.Sim; let bad = 0; const ok = (n, c, x) => { if (!c) bad++; console.log(c ? 'ok ' : 'RATÉ', n, x); };
+for (const m of [5, 8, 10]) { const g = S.newGame({ map: m, level: 1, learn: m, spells: S.known(m, 's'), builds: S.known(m, 'b'), mission: true, camp: true }), mem = new Map(); g.tribes[0].ai = true; let tot = 0, fig = 0, ois = 0;
+  for (let i = 0; i < 20 * 300 && g.winner == null; i++) { S.step(g, 0.05); g.fx.length = 0; if (i % 10) continue; for (const u of g.units) { if (u.k === 'wild' || u.hp <= 0 || u.inB || u.air || ['captive', 'ride', 'drown', 'listen', 'train', 'man'].includes(u.st)) { mem.delete(u.id); continue; } tot++; if (u.k === 'brave' && u.st === 'idle' && u.idle > 20) ois++; const q = mem.get(u.id); if (!q || q.st !== u.st || S.dist(q, u) > 0.6 || u.act || u.cd > 0 || u.st === 'idle' && !u.tgt) { mem.set(u.id, { x: u.x, z: u.z, st: u.st, n: 0 }); continue; } if (++q.n > 12) fig++; } }
+  ok(`${S.MAPS[m].nom} : unités figées`, fig / tot < 0.003, (100 * fig / tot).toFixed(2) + ' %'); ok(`${S.MAPS[m].nom} : fidèles sans travail`, ois / tot < 0.012, (100 * ois / tot).toFixed(2) + ' %'); }
+for (const k of ['shaman', 'spy', 'brave', 'warrior']) ok('allonge suffisante : ' + k, S.KIND[k].reach > 1.2, S.KIND[k].reach);
+process.exit(bad ? 1 : 0);

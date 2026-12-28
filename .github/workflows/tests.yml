@@ -17,4 +17,5 @@ jobs:
       - run: node tests/charge.js
       - run: node tests/duels.js
       - run: node tests/melee.js
+      - run: node tests/oisifs.js
       - run: node tests/parties.js 4
