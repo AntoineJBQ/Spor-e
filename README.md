@@ -53,6 +53,7 @@ node tests/foule.js         # foules, ruelles entre huttes, sorties de bâtiment
 node tests/ordres.js        # repli, déplacement, arrêt
 node tests/charge.js        # recharge ouverte ou coupée, partage du mana
 node tests/duels.js         # triangle des unités et armées variées
+node tests/melee.js         # prêcheurs en pleine bataille, poursuites et retour en place
 node tests/parties.js 5     # cinq minutes de partie sur chaque planète, avec sauvegarde et reprise
 ```
 
