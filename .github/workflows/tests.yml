@@ -14,5 +14,6 @@ jobs:
       - run: node tests/langue.js
       - run: node tests/foule.js
       - run: node tests/ordres.js
+      - run: node tests/charge.js
       - run: node tests/duels.js
       - run: node tests/parties.js 4

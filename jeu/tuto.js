@@ -36,7 +36,7 @@ window.Tuto = {
   relabel() { if (step && typeof step.p === 'function') el().querySelector('p').textContent = step.p(); },
   tick(dt) { // renvoie le repère à montrer
     if (!step) return null; wait -= dt; if (step.ok()) { A.good(); go(i + 1); if (!step) return null; }
-    const q = step.ui; document.querySelectorAll('#hud .tut').forEach(e => { if (!q || !e.matches(q)) e.classList.remove('tut'); }); if (q) document.querySelectorAll('#hud ' + q).forEach(e => e.classList.add('tut'));
+    const q = step.ui; document.querySelectorAll('#hud .tut').forEach(e => { if (!q || !e.matches(q) || e.closest('#body > [hidden]')) e.classList.remove('tut'); }); if (q) document.querySelectorAll('#hud ' + q).forEach(e => { const t = e.closest('#body > [hidden]'); (t ? document.querySelector(`#tabs [data-tab=${t.id}]`) : e).classList.add('tut'); });
     const p = step.at && step.at(); return p ? { x: p.x, z: p.z, h: step.h } : null;
   }
 };
