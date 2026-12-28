@@ -40,13 +40,13 @@ const HUT = { cap: [0, 3, 4, 5], room: [0, 3, 6, 9], birth: [0, 46, 32, 23], nom
 const SPELL = {
   blast:     { nom: tr('Souffle'),       cost: 26,  max: 4, range: 9,  r: 3.4 },
   convert:   { nom: tr('Conversion'),    cost: 26,  max: 4, range: 9,  r: 4.5 },
-  lightning: { nom: tr('Éclair'),        cost: 110,  max: 4, range: 12, r: 1.6 },
+  lightning: { nom: tr('Éclair'),        cost: 110,  max: 3, range: 12, r: 1.6 },
   swarm:     { nom: tr('Essaim'),        cost: 60,  max: 4, range: 12, r: 2.8 },
   invis:     { nom: tr('Invisibilité'),  cost: 95,  max: 3, range: 10, r: 4 },
   shield:    { nom: tr('Bouclier'),      cost: 115,  max: 3, range: 10, r: 4 },
   bridge:    { nom: tr('Pont de terre'), cost: 120,  max: 4, range: 15, r: 2 },
-  tornado:   { nom: tr('Tornade'),       cost: 190,  max: 3, range: 12, r: 2.5 },
-  swamp:     { nom: tr('Marécage'),      cost: 190,  max: 3, range: 11, r: 3 },
+  tornado:   { nom: tr('Tornade'),       cost: 190,  max: 2, range: 12, r: 2.5 },
+  swamp:     { nom: tr('Marécage'),      cost: 190,  max: 2, range: 11, r: 3 },
   flatten:   { nom: tr('Aplanir'),       cost: 140,  max: 3, range: 11, r: 5.5 },
   quake:     { nom: tr('Séisme'),        cost: 270, max: 2, range: 13, r: 6 },
   hypno:     { nom: tr('Hypnose'),       cost: 280, max: 2, range: 11, r: 3.6 },
@@ -894,6 +894,8 @@ function preach(g, dt) {
 
 /* ---------- Bâtiments, mana ---------- */
 const RACE = 1900, RITE = 720; // douze fidèles prient une minute, six en prient deux
+const FAITH = 25, thin = m => m <= FAITH ? m : FAITH + (m - FAITH) * 0.35; // une grande tribu ne noie pas le jeu sous les sorts : au-delà de 25, chaque fidèle rapporte trois fois moins
+const REBIRTH = (g, T) => g.calm || g.mission === 'captives' && !T.id ? 14 : Math.min(60, 20 + 10 * (T.shDead || 1)); // absence de la chamane : 30 s, puis 10 s de plus à chaque mort
 const SPRING = 5; // mana par seconde d'une source tenue
 function tribeStep(g, T, dt) {
   if (T.out) { T.pop = 0; return; }
@@ -904,7 +906,7 @@ function tribeStep(g, T, dt) {
     if (T.broken > 10 || T.yield) { const near1 = g.tribes.filter(q => enemy(q.id, T.id) && !q.out).sort((a, b) => Math.min(...g.units.filter(u => u.t === a.id).map(u => dist(u, T.base)), 999) - Math.min(...g.units.filter(u => u.t === b.id).map(u => dist(u, T.base)), 999))[0];
       if (near1) { g.fx.push({ t: 'surrender', tribe: T.id, to: near1.id, x: T.base.x, z: T.base.z }); for (const u of g.units) if (u.t === T.id) { if (u.k === 'shaman' || u.ghost) { u.hp = 0; continue; } if (u.st === 'ride') continue; leave(u); u.t = near1.id; u.hypT = 0; u.q = null; set(u, 'idle'); near1.converted++; } T.shaman = null; n = 0; } } } else T.broken = 0;
   if (g.mission === 'captives' && !T.id && n < 12) inc += 5; // la chamane seule garde un peu de magie
-  T.income = (inc + g.springs.filter(p => p.by === T.id).length * SPRING) * T.mult; T.faith = faith; T.pop = n; T.room = housing(g, T.id); if (!T.id) { T.topPop = Math.max(T.topPop || 0, n); T.topArmy = Math.max(T.topArmy || 0, n - faith); }
+  T.income = (thin(inc) + g.springs.filter(p => p.by === T.id).length * SPRING) * T.mult; T.faith = faith; T.pop = n; T.room = housing(g, T.id); if (!T.id) { T.topPop = Math.max(T.topPop || 0, n); T.topArmy = Math.max(T.topArmy || 0, n - faith); }
   const training = g.buildings.filter(b => b.t === T.id && b.done >= 1 && BUILD[b.type].trains && b.inside.length);
   let budget = T.income * dt;
   if (training.length) { const share = budget * 0.5 / training.length; budget *= 0.5; for (const b of training) {
@@ -912,11 +914,12 @@ function tribeStep(g, T, dt) {
     if (b.train >= BUILD[b.type].mana) { b.train = 0; const u = b.inside[0]; leave(u); u.k = BUILD[b.type].trains; u.hp = KIND[u.k].hp; set(u, 'idle'); muster(g, u, b.rally || door(b, 4.5)); g.fx.push({ t: 'trained', x: u.x, z: u.z, tribe: T.id }); } } }
   // seuls les sorts activés se rechargent ; ce qu'un sort ne peut pas absorber profite aux autres
   let open = []; for (const k of T.allow) { const s = T.spells[k]; s.r = 0; if (s.on && s.n < SPELL[k].max) open.push(k); }
-  T.idleMana = !open.length; let left = budget; const got = {}, TOP = 4.5 * dt;
+  T.idleMana = !open.length; let left = budget; const got = {}, TOP = 3.2 * dt;
   for (let pass = 0; pass < 3 && open.length && left > 1e-6; pass++) { let w = 0; for (const k of open) w += (T.spells[k].pr ? 4 : 1) / Math.sqrt(SPELL[k].cost); const pot = left, next = []; for (const k of open) { const add = Math.min(pot * (T.spells[k].pr ? 4 : 1) / Math.sqrt(SPELL[k].cost) / w, TOP * (T.spells[k].pr ? 2 : 1) - (got[k] || 0)); got[k] = (got[k] || 0) + add; left -= add; if (got[k] < TOP * (T.spells[k].pr ? 2 : 1) - 1e-9) next.push(k); } open = next; }
   for (const k in got) { const s = T.spells[k], S = SPELL[k]; s.r = got[k] / dt; s.m += got[k]; if (s.m >= S.cost) { s.m = 0; s.n++; if (T.id === 0) g.fx.push({ t: 'charged', spell: k, ui: 1 }); } }
   if (!T.shaman) {
-    if (n > 0 || cap > 0) { T.respawn -= dt; if (T.respawn <= 0) { const b = T.circle; if (heightAt(g, b.x, b.z) < 0.5) level(g, b.x, b.z, 3, 1.2, 1, 3); T.shaman = addUnit(g, T.id, 'shaman', b.x, b.z + 1); g.fx.push({ t: 'convert', x: b.x, z: b.z }); } }
+    if (n > 0 || cap > 0) { if (!(T.id && T.last != null)) T.respawn -= dt; // une rivale à bout ne la revoit plus
+      if (T.respawn <= 0) { const b = T.circle; if (heightAt(g, b.x, b.z) < 0.5) level(g, b.x, b.z, 3, 1.2, 1, 3); T.shaman = addUnit(g, T.id, 'shaman', b.x, b.z + 1); g.fx.push({ t: 'convert', x: b.x, z: b.z }); } }
     else { T.out = true; for (const b of g.buildings) if (b.t === T.id && b.type !== 'circle') b.razed = true; g.fx.push({ t: 'out', tribe: T.id, ui: 1 }); const left = g.tribes.filter(q => !q.out); if (g.winner == null) { if (g.mission === 'ally' && T.id === g.side.lastIndexOf(0)) { g.winner = 1; g.lostBy = 'ally'; } else if (left.length <= 1 || left.every(q => q.id === 0 || !enemy(q.id, 0))) { g.winner = left.some(q => !q.id) ? 0 : left.length ? left[0].id : 1; if (!g.winner && g.mission) g.won = g.mission; } else if (T.id === 0 && !g.demo) g.winner = 1; } }
   }
 }
@@ -1311,7 +1314,7 @@ function step(g, dt) {
   if (g.vehicles.some(v => v.hp <= 0)) g.vehicles = g.vehicles.filter(v => v.hp > 0);
   if (g.buildings.some(b => b.hp <= 0)) { g.buildings = g.buildings.filter(b => b.hp > 0); g.bVer++; }
   let dead = false;
-  for (const u of g.units) if (u.hp <= 0) { dead = true; if (u.tree) { u.tree.claims--; u.tree = null; } leave(u); g.fx.push({ t: u.ghost !== 0 ? 'ghost' : 'die', x: u.x, z: u.z, tribe: u.t, k: u.k, yaw: u.yaw, y: u.y, wet: u.st === 'drown' }); if (u.ghost) { continue; } if (u.t < WILD) { const T = g.tribes[u.t]; T.lost++; if (u.st === 'drown') T.drowned = (T.drowned || 0) + 1; if (u.k === 'shaman') { T.shDead = (T.shDead || 0) + 1; if (u.lastBy === 0 && T.id) { T.grudgeAt = g.time; talk(g, T, 'dead'); } else if (!T.id && u.lastBy > 0 && u.lastBy < WILD) talk(g, g.tribes[u.lastBy], 'kill'); } if (u.lastBy != null && u.lastBy !== u.t) g.tribes[u.lastBy].kills++; if (u === T.shaman) { T.shaman = null; T.respawn = 14; g.fx.push({ t: 'shamandead', tribe: u.t, by: u.lastBy, ui: 1 }); } } }
+  for (const u of g.units) if (u.hp <= 0) { dead = true; if (u.tree) { u.tree.claims--; u.tree = null; } leave(u); g.fx.push({ t: u.ghost !== 0 ? 'ghost' : 'die', x: u.x, z: u.z, tribe: u.t, k: u.k, yaw: u.yaw, y: u.y, wet: u.st === 'drown' }); if (u.ghost) { continue; } if (u.t < WILD) { const T = g.tribes[u.t]; T.lost++; if (u.st === 'drown') T.drowned = (T.drowned || 0) + 1; if (u.k === 'shaman') { T.shDead = (T.shDead || 0) + 1; if (u.lastBy === 0 && T.id) { T.grudgeAt = g.time; talk(g, T, 'dead'); } else if (!T.id && u.lastBy > 0 && u.lastBy < WILD) talk(g, g.tribes[u.lastBy], 'kill'); } if (u.lastBy != null && u.lastBy !== u.t) g.tribes[u.lastBy].kills++; if (u === T.shaman) { T.shaman = null; T.respawn = REBIRTH(g, T); g.fx.push({ t: 'shamandead', wait: T.respawn, tribe: u.t, by: u.lastBy, ui: 1 }); } } }
   if (dead) g.units = g.units.filter(u => u.hp > 0);
   if (g.mission && g.winner == null) missionStep(g, dt);
   chronicle(g, dt, seenFx);
@@ -1342,5 +1345,5 @@ function chronicle(g, dt, from) {
 }
 
 
-root.Sim = { GAP, stop, enemy, preachR, FOG, fits, sight, look, SIEGE, drowns, birthRate, PREACH, field, reachable, roads, ramp, TOWER, STEEP, passes, crowded, manned, pending, ORDER, RARE, LEARN, mapOf, PLAN, SPRING, inLand, landR, knownAt, lessons, save, load, STYLE, WILD, KIND, BUILD, SPELL, VEH, HUT, MAPS, UNLOCK, known, ALLB, ALLS, POPMAX, wrap, wd, dist, heightAt, clamp, terrain, newGame, step, order, place, canPlace, castOrder, castRange, housing, pop, leave, near, sendVehicle, unload, pileNeed, vehiclesOf, door };
+root.Sim = { FAITH, GAP, stop, enemy, preachR, FOG, fits, sight, look, SIEGE, drowns, birthRate, PREACH, field, reachable, roads, ramp, TOWER, STEEP, passes, crowded, manned, pending, ORDER, RARE, LEARN, mapOf, PLAN, SPRING, inLand, landR, knownAt, lessons, save, load, STYLE, WILD, KIND, BUILD, SPELL, VEH, HUT, MAPS, UNLOCK, known, ALLB, ALLS, POPMAX, wrap, wd, dist, heightAt, clamp, terrain, newGame, step, order, place, canPlace, castOrder, castRange, housing, pop, leave, near, sendVehicle, unload, pileNeed, vehiclesOf, door };
 })(typeof window !== 'undefined' ? window : globalThis);
