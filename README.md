@@ -49,7 +49,7 @@ node tests/coherence.js     # textes, objectifs et cartes d'accord
 node tests/langue.js        # chaque texte a sa traduction anglaise
 node tests/foule.js         # foules, ruelles entre huttes, sorties de bâtiments
 node tests/ordres.js        # repli, déplacement, arrêt
-node tests/charge.js        # places de charge des sorts et ordre choisi
+node tests/charge.js        # recharge ouverte ou coupée, partage du mana
 node tests/duels.js         # triangle des unités et armées variées
 node tests/parties.js 5     # cinq minutes de partie sur chaque planète, avec sauvegarde et reprise
 ```

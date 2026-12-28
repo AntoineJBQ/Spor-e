@@ -896,20 +896,13 @@ function preach(g, dt) {
 const RACE = 1900, RITE = 720; // douze fidèles prient une minute, six en prient deux
 const FAITH = 25, thin = m => m <= FAITH ? m : FAITH + (m - FAITH) * 0.35; // une grande tribu ne noie pas le jeu sous les sorts : au-delà de 25, chaque fidèle rapporte trois fois moins
 const REBIRTH = (g, T) => g.calm || g.mission === 'captives' && !T.id ? 14 : Math.min(60, 20 + 10 * (T.shDead || 1)); // absence de la chamane : 30 s, puis 10 s de plus à chaque mort
-const RATE = 0.55; // vitesse de charge d'une place : 0,55 × racine du mana par seconde
-/* Deux places de charge, une troisième avec une source, une quatrième avec trois sources (ou toutes, s'il n'y en a que deux). */
-const places = (g, T) => { const n = g.springs.filter(p => p.by === T.id).length, all = g.springs.length; return 2 + (n > 0) + (all > 1 && n >= Math.min(3, all)); };
-const OPEN = ['blast', 'convert', 'lightning', 'bridge', 'swarm', 'shield'];
-function queue(g, T) { // l'ordre de charge : choisi par le joueur, calculé pour les rivales (du moins cher au plus fort)
-  const L = T.order || (T.order = [...T.allow].sort((a, b) => (OPEN.indexOf(a) + 1 || 99) - (OPEN.indexOf(b) + 1 || 99)));
-  if (L.length !== T.allow.size || L.some(k => !T.allow.has(k))) { for (const k of T.allow) if (!L.includes(k)) L.unshift(k); T.order = L.filter(k => T.allow.has(k)); } // un sort appris passe en tête
-  if (T.ai && g.time >= (T.orderT || 0)) { T.orderT = g.time + 2; const v = k => (T.spells[k].n + 0.3) * SPELL[k].cost * (1 - 0.5 * T.spells[k].m / SPELL[k].cost); T.order.sort((a, b) => v(a) - v(b)); }
+const FLOW = 1.5; // mana de la tribu : 1,5 × racine de ce que donnent ses fidèles, plus les sources
+/* Sorts qui se rechargent : ceux que le joueur laisse ouverts et qui ne sont pas pleins. Une rivale se concentre sur trois à la fois, du moins cher au plus fort. */
+function loads(g, T) {
+  const L = [...T.allow].filter(k => T.spells[k].on && T.spells[k].n < SPELL[k].max); if (!T.ai) return T.load = L;
+  if (!T.load || g.time >= (T.loadT || 0) || T.load.some(k => !L.includes(k))) { T.loadT = g.time + 2; const v = k => (T.spells[k].n + 0.3) * SPELL[k].cost * (1 - 0.5 * T.spells[k].m / SPELL[k].cost); T.load = L.sort((a, b) => v(a) - v(b)).slice(0, 3); } return T.load;
 }
-const loads = (g, T) => { T.places = places(g, T); queue(g, T); return T.load = T.order.filter(k => T.spells[k].n < SPELL[k].max && !(T.ai && !T.spells[k].on)).slice(0, T.places); };
-function chargeFirst(g, T, k) { // clic droit : en charge tout de suite, ou renvoyé en queue s'il chargeait déjà
-  const was = loads(g, T).includes(k); T.order = T.order.filter(q => q !== k); was ? T.order.push(k) : T.order.unshift(k); loads(g, T); return !was;
-}
-const SPRING = 5; // mana par seconde d'une source tenue
+const SPRING = 2; // mana par seconde d'une source tenue
 function tribeStep(g, T, dt) {
   if (T.out) { T.pop = 0; return; }
   let inc = 0, n = 0, faith = 0, cap = 0; // le mana vient des fidèles : 1 par seconde en hutte, 0,75 au travail, 0,55 sans rien faire
@@ -919,16 +912,16 @@ function tribeStep(g, T, dt) {
     if (T.broken > 10 || T.yield) { const near1 = g.tribes.filter(q => enemy(q.id, T.id) && !q.out).sort((a, b) => Math.min(...g.units.filter(u => u.t === a.id).map(u => dist(u, T.base)), 999) - Math.min(...g.units.filter(u => u.t === b.id).map(u => dist(u, T.base)), 999))[0];
       if (near1) { g.fx.push({ t: 'surrender', tribe: T.id, to: near1.id, x: T.base.x, z: T.base.z }); for (const u of g.units) if (u.t === T.id) { if (u.k === 'shaman' || u.ghost) { u.hp = 0; continue; } if (u.st === 'ride') continue; leave(u); u.t = near1.id; u.hypT = 0; u.q = null; set(u, 'idle'); near1.converted++; } T.shaman = null; n = 0; } } } else T.broken = 0;
   if (g.mission === 'captives' && !T.id && n < 12) inc += 5; // la chamane seule garde un peu de magie
-  T.income = (thin(inc) + g.springs.filter(p => p.by === T.id).length * SPRING) * T.mult; T.faith = faith; T.pop = n; T.room = housing(g, T.id); if (!T.id) { T.topPop = Math.max(T.topPop || 0, n); T.topArmy = Math.max(T.topArmy || 0, n - faith); }
+  T.income = (FLOW * Math.sqrt(thin(inc)) + g.springs.filter(p => p.by === T.id).length * SPRING) * T.mult; T.faith = faith; T.pop = n; T.room = housing(g, T.id); if (!T.id) { T.topPop = Math.max(T.topPop || 0, n); T.topArmy = Math.max(T.topArmy || 0, n - faith); }
   const training = g.buildings.filter(b => b.t === T.id && b.done >= 1 && BUILD[b.type].trains && b.inside.length);
   let budget = T.income * dt;
   if (training.length) { const share = budget * 0.5 / training.length; budget *= 0.5; for (const b of training) {
     b.train += Math.min(share + dt * 1.2, dt * BUILD[b.type].mana / 3.2); // un camp forme au mieux une recrue toutes les 3,2 s : pour aller plus vite, il faut plus de camps
     if (b.train >= BUILD[b.type].mana) { b.train = 0; const u = b.inside[0]; leave(u); u.k = BUILD[b.type].trains; u.hp = KIND[u.k].hp; set(u, 'idle'); muster(g, u, b.rally || door(b, 4.5)); g.fx.push({ t: 'trained', x: u.x, z: u.z, tribe: T.id }); } } }
-  // places de charge : seuls les premiers sorts de la liste se rechargent ; un sort plein laisse sa place au suivant
+  // tout le mana se partage à parts égales entre les sorts ouverts : moins il y en a, plus ils vont vite
   const got = {}, open = loads(g, T);
   for (const k of T.allow) T.spells[k].r = 0; T.idleMana = !open.length;
-  if (open.length) { const add = Math.min(budget / open.length, RATE * Math.sqrt(budget / dt) * dt); for (const k of open) got[k] = add; }
+  if (open.length) { const add = budget / open.length; for (const k of open) got[k] = add; }
   for (const k in got) { const s = T.spells[k], S = SPELL[k]; s.r = got[k] / dt; s.m += got[k]; if (s.m >= S.cost) { s.m = 0; s.n++; if (T.id === 0) g.fx.push({ t: 'charged', spell: k, ui: 1 }); } }
   if (!T.shaman) {
     if (n > 0 || cap > 0) { if (!(T.id && T.last != null)) T.respawn -= dt; // une rivale à bout ne la revoit plus
@@ -1358,5 +1351,5 @@ function chronicle(g, dt, from) {
 }
 
 
-root.Sim = { loads, chargeFirst, FAITH, GAP, stop, enemy, preachR, FOG, fits, sight, look, SIEGE, drowns, birthRate, PREACH, field, reachable, roads, ramp, TOWER, STEEP, passes, crowded, manned, pending, ORDER, RARE, LEARN, mapOf, PLAN, SPRING, inLand, landR, knownAt, lessons, save, load, STYLE, WILD, KIND, BUILD, SPELL, VEH, HUT, MAPS, UNLOCK, known, ALLB, ALLS, POPMAX, wrap, wd, dist, heightAt, clamp, terrain, newGame, step, order, place, canPlace, castOrder, castRange, housing, pop, leave, near, sendVehicle, unload, pileNeed, vehiclesOf, door };
+root.Sim = { loads, FAITH, GAP, stop, enemy, preachR, FOG, fits, sight, look, SIEGE, drowns, birthRate, PREACH, field, reachable, roads, ramp, TOWER, STEEP, passes, crowded, manned, pending, ORDER, RARE, LEARN, mapOf, PLAN, SPRING, inLand, landR, knownAt, lessons, save, load, STYLE, WILD, KIND, BUILD, SPELL, VEH, HUT, MAPS, UNLOCK, known, ALLB, ALLS, POPMAX, wrap, wd, dist, heightAt, clamp, terrain, newGame, step, order, place, canPlace, castOrder, castRange, housing, pop, leave, near, sendVehicle, unload, pileNeed, vehiclesOf, door };
 })(typeof window !== 'undefined' ? window : globalThis);
