@@ -417,7 +417,7 @@ function newGame(opts) {
     put('hut', B.x - 7, B.z - 3); put('hut', B.x - 7, B.z + 4); put('war', B.x + 7, B.z); const tw = g.sites.map(p => put('tower', p.x, p.z)); g.trees = g.trees.filter(t => !g.buildings.some(b => dist(b, t) < b.r + 1));
     ['warrior', 'warrior', 'warrior', 'warrior', 'fire', 'fire'].forEach((k, i) => { const u = addUnit(g, 0, k, B.x - 2 + i, B.z + 6), b = tw[i - 4]; if (b) { set(u, 'man', { b }); u.inB = b; b.inside.push(u); } }); for (let i = 0; i < 5; i++) addUnit(g, 0, 'brave', B.x - 3 + i, B.z + 8); updateNav(g);
   }
-  if (g.multi) evenOut(g); if (opts.fog) { g.seen = new Uint8Array(N * N); look(g); } return g;
+  number(g); if (g.multi) evenOut(g); if (opts.fog) { g.seen = new Uint8Array(N * N); look(g); } return g;
 }
 /* ---------- Chemins ----------
    Tracés entre les lieux clés en suivant la pente la plus douce. Ils guident l'œil, écartent les arbres, et on y marche un peu plus vite. */
@@ -623,8 +623,9 @@ function order(g, list, type, o, queue) { // queue : l'ordre s'ajoute à la suit
    Tout ce qu'un joueur fait passe par act(), avec des numéros au lieu d'objets : à plusieurs, on envoie l'action telle quelle et chacun l'exécute au même instant.
    Une action ne touche que la tribu de celui qui l'envoie. */
 const GIVEN = new Set(['patrol', 'escort', 'torch', 'move', 'attack', 'build', 'repair', 'harvest', 'enter', 'train', 'pray', 'man', 'board']);
-const refOf = o => o.veh ? { V: o.id } : o.bld ? { B: o.id } : o.hp != null ? { U: o.id } : { T: o.k };
-const byId = (l, id) => l.find(q => q.id === id), deref = (g, r) => r.B != null ? byId(g.buildings, r.B) : r.U != null ? byId(g.units, r.U) : r.V != null ? byId(g.vehicles, r.V) : g.totems.find(q => q.k === r.T);
+const refOf = o => o.veh ? { V: o.id } : o.bld ? { B: o.id } : o.hp != null ? { U: o.id } : { T: o.no };
+const byId = (l, id) => l.find(q => q.id === id), deref = (g, r) => r.B != null ? byId(g.buildings, r.B) : r.U != null ? byId(g.units, r.U) : r.V != null ? byId(g.vehicles, r.V) : g.totems.find(q => q.no === r.T);
+const number = g => g.totems.forEach((t, i) => { t.no = i; }); // un numéro unique par totem, statue, offrande ou obélisque : c'est lui que les ordres désignent
 const canCast = (g, t, spell, x, z, queue) => { const T = g.tribes[t], s = T.shaman, p = { x: wrap(x), z: wrap(z) }; if (!s || T.spells[spell].n <= (queue ? pending(s, spell) : 0) || spell === 'teleport' && !g.walk[cell(p)]) return false; const perch = s.st === 'ride' || s.st === 'man' && s.inB; return !perch || dist(s, p) <= castRange(g, s, spell); };
 function act(g, t, a) {
   const T = g.tribes[t]; if (!T || T.out) return 0; const num = v => typeof v === 'number' && isFinite(v), mineB = id => { const b = byId(g.buildings, id); return b && b.t === t ? b : null; }, us = l => { const m = new Map(g.units.map(u => [u.id, u])); return (l || []).map(i => m.get(i)).filter(u => u && u.t === t && u.hp > 0); };
@@ -1177,7 +1178,7 @@ function load(text, seed) {
   const g = objs[0]; setSize(g.N || 128); SIDE = g.side || null; const bin = atob(d.H), grid = l => { const a = new Float32Array(N * N); for (let i = 0; i < l.length; i += 2) a[l[i]] = l[i + 1]; return a; };
   g.H = new Float32Array(N * N); for (let i = 0; i < N * N; i++) g.H[i] = (bin.charCodeAt(i * 2) + bin.charCodeAt(i * 2 + 1) * 256 - 32768) / 800;
   Object.assign(g, { L: grid(d.L), S: grid(d.S), W: grid(d.W), road: Uint8Array.from(grid(d.R || []), v => v * 255), walk: new Uint8Array(N * N), sail: new Uint8Array(N * N), comp: new Int16Array(N * N), bmap: new Int16Array(N * N), bVer: 1, bDone: 0, fields: new Map(), buckets: [], jobs: [], fx: [], rand: rng(seed || Date.now()), texDirty: true });
-  g.omens = g.omens || []; g.rings = g.rings || []; g.springs = g.springs || []; g.cages = g.cages || []; g.sites = g.sites || []; for (const t of g.tribes) t.aims = t.aims || []; g.popmax = g.popmax || 100; g.units = g.units.filter(u => !u.guard); for (const t of g.totems) { t.guarded = t.disputed = false; } for (const t of g.tribes) t.prio = null; // parties enregistrées avant cette version
+  g.omens = g.omens || []; g.rings = g.rings || []; g.springs = g.springs || []; g.cages = g.cages || []; g.sites = g.sites || []; for (const t of g.tribes) t.aims = t.aims || []; g.popmax = g.popmax || 100; g.units = g.units.filter(u => !u.guard); for (const t of g.totems) { t.guarded = t.disputed = false; } for (const t of g.tribes) t.prio = null; if (g.totems.some(t => t.no == null)) number(g); // parties enregistrées avant cette version
   if (d.F) { g.seen = new Uint8Array(N * N); for (let k = 0; k < d.F.length; k += 2) g.seen.fill(SEEN, d.F[k], d.F[k + 1] ?? N * N); look(g); }
   updateNav(g); for (const b of g.buildings) if (b.prep >= 1 && b.type !== 'circle') ramp(g, b); return g;
 }
