@@ -595,7 +595,7 @@ function act(g, t, a) {
     case 'charge': for (const k of a.l) if (T.spells[k]) T.spells[k].on = !!a.v; return 1;
     case 'rally': for (const i of a.b) { const b = mineB(i); if (b && num(a.x) && num(a.z)) b.rally = { x: a.x, z: a.z }; } return 1;
     case 'sail': { const v = byId(g.vehicles, a.v); return v && v.t === t && num(a.x) && num(a.z) ? sendVehicle(g, v, a.x, a.z) : false; }
-    case 'off': { const v = byId(g.vehicles, a.v); if (!v || v.t !== t) return false; if (v.y > 1) { v.goal = null; v.land = true; return true; } return !!unload(g, v); }
+    case 'off': { const v = byId(g.vehicles, a.v); if (!v || v.t !== t) return false; if (v.y > 1) { if (g.walk[cell(v)] && clearV(g, v, v)) { v.goal = null; v.land = true; return true; } const p = shore(g, v); return p ? sendVehicle(g, v, p.x, p.z) : false; } return !!unload(g, v); }
     case 'raze': { const b = mineB(a.b); if (b && b.type !== 'circle') b.razed = true; return !!b; }
     case 'shut': for (const i of a.b) { const b = mineB(i); if (b) b.shut = g.time + 20; } return 1;
     case 'out': { const l = us(a.u).filter(u => u.st === 'in' && u.inB && u.inB.type === 'hut'); for (const u of l) { leave(u); u.st = 'idle'; u.o = null; u.idle = 0; u.stay = 40; } return l.length; }
@@ -699,7 +699,7 @@ const CAST = {
     const a = g.rand() * Math.PI, dir = []; let p = 0;
     disc(x, z, 7, (i, d, X, Z) => { const ox = X - x, oz = Z - z, across = Math.abs(ox * Math.sin(a) - oz * Math.cos(a)), side = ox * Math.sin(a) - oz * Math.cos(a) > 0 ? 1 : -1; const f = 1 - smooth(d / 7); dir.push([i, across < 0.9 ? -3.4 * f : side * 1.5 * f * Math.exp(-across * 0.35)]); });
     g.fx.push({ t: 'quake', x, z, big: 1 });
-    g.jobs.push(dt => { const e = Math.min(dt, 1.8 - p); p += dt; for (const [i, v] of dir) g.H[i] += v * e / 1.8; touch(g); for (const b of g.buildings) if (dist(b, { x, z }) < 6 + b.r) hurtB(g, b, 70 * dt, t); near(g, x, z, 6, u => { if (u.k !== 'wild' && !u.air && g.rand() < dt * 0.9) { hurt(g, u, 18, t, 1); fling(g, u, g.rand() * 4 - 2, 4, g.rand() * 4 - 2); } }); if (g.rand() < dt * 8) g.fx.push({ t: 'dust', x: x + g.rand() * 8 - 4, z: z + g.rand() * 8 - 4 }); return p >= 1.8; });
+    g.jobs.push(dt => { const e = Math.min(dt, 1.8 - p); p += dt; for (const [i, v] of dir) g.H[i] += v * e / 1.8; touch(g); for (const b of g.buildings) if (dist(b, { x, z }) < 6 + b.r) hurtB(g, b, 70 * dt, t); near(g, x, z, 6, u => { if (u.k !== 'wild' && !u.air && u.st !== 'ride' && g.rand() < dt * 0.9) { hurt(g, u, 18, t, 1); fling(g, u, g.rand() * 4 - 2, 4, g.rand() * 4 - 2); } }); if (g.rand() < dt * 8) g.fx.push({ t: 'dust', x: x + g.rand() * 8 - 4, z: z + g.rand() * 8 - 4 }); return p >= 1.8; });
   },
   erosion(g, t, x, z) {
     let p = 0; g.fx.push({ t: 'quake', x, z });
@@ -715,7 +715,7 @@ const CAST = {
   firestorm(g, t, x, z) { let p = 0, n = 0; g.jobs.push(dt => { p += dt; while (n < p * 5 && n < 26) { n++; const a = g.rand() * 7, r = Math.sqrt(g.rand()) * 7; meteor(g, t, x + Math.cos(a) * r, z + Math.sin(a) * r); } return n >= 26; }); },
   shield: buff('shield', 28), invis: buff('invis', 35), rage: buff('rage', 25),
   swarm(g, t, x, z) { g.swarms.push({ x, z, t, life: 9, id: g.nextId++ }); g.fx.push({ t: 'swarm', x, z }); },
-  hypno(g, t, x, z) { g.fx.push({ t: 'hypno', x, z }); let n = 0; near(g, x, z, SPELL.hypno.r, u => { if (!foeOf(u, t) || u.k === 'shaman' || u.shield > 0 || n >= 7) return; n++; if (!u.hypT) u.hypO = u.t; u.t = t; u.hypT = 28; leave(u); set(u, 'idle'); u.q = null; }); },
+  hypno(g, t, x, z) { g.fx.push({ t: 'hypno', x, z }); let n = 0; near(g, x, z, SPELL.hypno.r, u => { if (!foeOf(u, t) || u.k === 'shaman' || u.shield > 0 || u.st === 'ride' || n >= 7) return; n++; if (!u.hypT) u.hypO = u.t; u.t = t; u.hypT = 28; leave(u); set(u, 'idle'); u.q = null; }); },
   ghost(g, t, x, z) { g.fx.push({ t: 'ghost', x, z }); const ks = ['warrior', 'warrior', 'fire', 'warrior', 'preacher', 'warrior']; ks.forEach((k, i) => { const p = { x: x + Math.cos(i) * 1.6, z: z + Math.sin(i) * 1.6 }; if (g.walk[cell(p)]) { const u = addUnit(g, t, k, p.x, p.z); u.ghost = 45; } }); },
   teleport(g, t, x, z, s) { g.fx.push({ t: 'teleport', x: s.x, z: s.z }, { t: 'teleport', x, z }); let i = 0; const l = []; near(g, s.x, s.z, SPELL.teleport.r, u => { if (u.t === t && !u.inB) l.push(u); }); for (const u of l) { const p = { x: x + Math.cos(i * 2.4) * 0.5 * Math.sqrt(i), z: z + Math.sin(i * 2.4) * 0.5 * Math.sqrt(i) }; i++; const q = g.walk[cell(p)] ? p : { x, z }; u.x = wrap(q.x); u.z = wrap(q.z); set(u, 'idle'); } },
   angel(g, t, x, z) { g.angels.push({ x, z, t, y: 14, life: 32, cd: 1, yaw: 0, id: g.nextId++ }); g.fx.push({ t: 'angel', x, z }); },
@@ -1031,23 +1031,28 @@ function lavaStep(g) { // la lave coule vers le voisin le plus bas, refroidit et
 
 
 /* ---------- Barques et ballons ---------- */
+const SIDEV = 2; // écart entre deux véhicules à l'arrêt
+const clearV = (g, v, p) => !g.vehicles.some(w => w !== v && w.hp > 0 && dist(w.goal || w, p) < SIDEV);
+function berth(g, v, p, test) { for (let n = 0; n < 90; n++) { const r = 0.95 * Math.sqrt(n), a = n * 2.39996, q = { x: wrap(p.x + Math.cos(a) * r), z: wrap(p.z + Math.sin(a) * r) }; if (test(cell(q)) && clearV(g, v, q)) return q; } return null; } // place libre la plus proche
+function shore(g, p, r = 40) { let best = null, bd = 1e9; disc(p.x, p.z, r, (i, d) => { if (g.walk[i] && d < bd) { bd = d; best = i; } }); return best == null ? null : { x: best & MK, z: best >> SH }; } // terre praticable la plus proche
 function launch(g, b) {
   const type = BUILD[b.type].makes; let p = door(b, 1.6);
-  if (type === 'boat') { let best = null, bd = 1e9; disc(b.x, b.z, 9, (i, d) => { if (g.sail[i] && d < bd) { bd = d; best = i; } }); if (best == null) return; p = { x: best & MK, z: best >> SH }; }
+  if (type === 'boat') { let best = null, bd = 1e9; disc(b.x, b.z, 9, (i, d) => { if (g.sail[i] && d < bd && clearV(g, null, { x: i & MK, z: i >> SH })) { bd = d; best = i; } }); if (best == null) return; p = { x: best & MK, z: best >> SH }; }
+  else p = berth(g, null, p, i => g.walk[i]) || p;
   g.vehicles.push({ id: g.nextId++, type, t: b.t, x: wrap(p.x), z: wrap(p.z), y: 0, rot: b.rot, r: 0.6, hp: VEH[type].hp, max: VEH[type].hp, inside: [], from: b, bld: true, veh: true, hitAt: -99 });
   g.fx.push({ t: 'launch', x: p.x, z: p.z, type, tribe: b.t });
 }
 function sendVehicle(g, v, x, z) {
-  v.dest = { x: wrap(x), z: wrap(z) };
-  if (v.type === 'balloon') { v.goal = v.dest; return true; }
+  v.dest = { x: wrap(x), z: wrap(z) }; v.land = false;
+  if (v.type === 'balloon') { const c = cell(v.dest); if (g.H[c] > 0.05 && !g.walk[c]) v.dest = shore(g, v.dest, 16) || v.dest; const dry = g.walk[cell(v.dest)]; v.goal = berth(g, v, v.dest, i => dry ? g.walk[i] : g.H[i] <= 0.05) || v.dest; return true; } // on ne se pose pas sur un pic
   const f = field(g, v.x, v.z, g.sail, 1); let best = null, bd = 1e9;
   for (let i = 0; i < N * N; i++) if (f[i] < 65535) { const d = Math.hypot(wd(i & MK, x), wd(i >> SH, z)) + f[i] * 0.004; if (d < bd) { bd = d; best = i; } }
-  if (best == null) return false; v.goal = { x: best & MK, z: best >> SH }; return true;
+  if (best == null) return false; const q = { x: best & MK, z: best >> SH }; v.goal = berth(g, v, q, i => f[i] < 65535) || q; return true;
 }
 function unload(g, v) {
   const d = v.dest || v; let best = null, bd = 1e9;
   disc(v.x, v.z, v.type === 'boat' ? 6 : 3.5, i => { if (g.walk[i]) { const q = Math.hypot(wd(i & MK, d.x), wd(i >> SH, d.z)) + 0.3 * Math.hypot(wd(i & MK, v.x), wd(i >> SH, v.z)); if (q < bd) { bd = q; best = i; } } });
-  if (best == null) return false; let i = 0; const out = [];
+  if (best == null) { if (v.type === 'balloon' && v.inside.length) { const p = shore(g, v); if (p) { v.goal = v.dest = p; v.land = false; } } return false; } let i = 0; const out = []; // un ballon mal posé repart vers la terre la plus proche
   while (v.inside.length) { const u = v.inside.pop(), p = { x: (best & MK) + Math.cos(i * 2.4) * 0.5 * Math.sqrt(i), z: (best >> SH) + Math.sin(i * 2.4) * 0.5 * Math.sqrt(i) }; i++; const q = g.walk[cell(p)] ? p : { x: best & MK, z: best >> SH }; u.inB = null; u.x = wrap(q.x); u.z = wrap(q.z); u.y = 0; set(u, 'idle'); out.push(u); }
   return out;
 }
@@ -1055,12 +1060,16 @@ function vehicleStep(g, v, dt) {
   if (v.hitT > 0) v.hitT -= dt; const fly = v.type === 'balloon', spd = VEH[v.type].spd * dt; let up = 0;
   if (v.goal && (v.inside.length || !fly)) {
     const dx = wd(v.x, v.goal.x), dz = wd(v.z, v.goal.z), d = Math.hypot(dx, dz);
-    if (d < 0.6) { v.goal = null; if (!fly && v.inside.length && g.walk[cell(v.dest)]) unload(g, v); if (fly) v.land = true; }
+    if (d < 0.6) { v.goal = null; if (!fly && v.inside.length && !g.sail[cell(v.dest)] && !unload(g, v)) g.fx.push({ t: 'noshore', tribe: v.t, ui: 1 }); if (fly) v.land = true; }
     else { let vx = dx / d, vz = dz / d; up = 1;
       if (!fly) { const f = field(g, v.goal.x, v.goal.z, g.sail, 1), cx = Math.round(v.x), cz = Math.round(v.z); let b = f[I(cx, cz)], bx = 0, bz = 0; for (const [i, j] of NB) { const q = f[I(cx + i, cz + j)]; if (q < b) { b = q; bx = i; bz = j; } } if (!bx && !bz && b) v.goal = null; else if (bx || bz) { vx = cx + bx - v.x; vz = cz + bz - v.z; const l = Math.hypot(vx, vz) || 1; vx /= l; vz /= l; } }
-      if (!fly || v.y > 3) { v.x = wrap(v.x + vx * spd); v.z = wrap(v.z + vz * spd); }
+      if (!fly || v.y > 3) { v.away = 0; v.x = wrap(v.x + vx * spd); v.z = wrap(v.z + vz * spd); }
       const a = Math.atan2(vx, vz); v.rot += Math.atan2(Math.sin(a - v.rot), Math.cos(a - v.rot)) * Math.min(1, dt * 4); }
   } else if (fly) v.goal = null;
+  if (!fly && !g.sail[cell(v)]) { // le sol est monté sous la coque : on débarque, puis la barque glisse vers l'eau ou se brise
+    let best = null, bd = 1e9; disc(v.x, v.z, 9, (i, d) => { if (g.sail[i] && d < bd) { bd = d; best = i; } });
+    if (g.H[cell(v)] > 0.05 && v.inside.length) { v.dest = null; unload(g, v); } if (best == null) v.hp -= VEH.boat.hp / 6 * dt; else if (!v.goal || bd > 1.6) { const dx = wd(v.x, best & MK), dz = wd(v.z, best >> SH), l = Math.hypot(dx, dz) || 1; v.x = wrap(v.x + dx / l * Math.min(l, spd * 0.6)); v.z = wrap(v.z + dz / l * Math.min(l, spd * 0.6)); } }
+  const T = g.tribes[v.t]; if (!v.inside.length && !v.goal && (T.out || T.ai && dist(v, T.base) > 45 && !(v.from && v.from.hp > 0 && dist(v, v.from) < 14))) { v.away = (v.away || 0) + dt; if (v.away > 30) v.hp -= v.max / 12 * dt; } // abandonné au loin par une rivale : il s'affaisse, et l'atelier peut en refaire un
   if (fly) { const over = g.H[cell(v)] < 0.05; if (over && !up) up = 1; v.y += clamp((up ? 5 : 0) - v.y, -2.5 * dt, 2.5 * dt); if (v.land && v.y < 0.2) { v.land = false; unload(g, v); } }
 }
 
@@ -1148,6 +1157,7 @@ function brain(g, T, dt) {
   const spare = braves.filter(u => u.st === 'idle' || u.st === 'in' && u.inB && u.inB.type === 'hut'), aim = k => T.aims.includes(k), c = T.spells;
   if (!g.tribes[B.foe] || !enemy(B.foe, T.id) || g.tribes[B.foe].out) { const l = g.tribes.filter(q => enemy(q.id, T.id) && !q.out); if (!l.length) return; B.foe = l.sort((a, b) => dist(a.base, home) - dist(b.base, home))[0].id; }
   { const h = hated(g, T); if (h != null && !B.attacking) B.foe = h; }
+  const isle = !g.tribes.some(q => q !== T && !q.out && enemy(q.id, T.id) && g.comp[cell(q.base)] === C); // aucune ennemie joignable à pied
   const E = g.tribes[B.foe], foeU = u => foeOf(u, T.id) && u.hp > 0 && !g.calm && u.st !== 'listen' && !(u.inv > 0) && !(u.k === 'spy' && u.reveal <= 0);
 
   const hot0 = B.hot || 0;
@@ -1167,8 +1177,9 @@ function brain(g, T, dt) {
   if (g.time > B.nextB && bl.filter(b => b.done < 1).length < (braves.length > 14 ? 2 : 1)) {
     const plan = Y.plan.filter(k => T.builds.includes(k)), have = {}; let want = null; const tight = T.pop >= T.room - 2 && T.room < g.popmax && !bl.some(b => b.type === 'hut' && b.done < 1);
     for (const p of plan) { have[p] = (have[p] || 0) + 1; if (cnt(p) < have[p]) { want = p; break; } }
+    if (T.builds.includes('port') && isle && !cnt('port') && cnt('hut') >= 5 && g.time > (B.portT || 0) && bl.some(b => BUILD[b.type].trains && b.done >= 1)) { want = 'port'; B.portT = g.time + 20; }
     if (tight && lv && cnt('hut') < 15 && (cnt('war') || !T.builds.includes('war') || cnt('hut') < 3)) want = 'hut'; else if (!want && T.pop >= T.room - 6 && T.room < g.popmax && cnt('hut') < 15) want = 'hut';
-    if (want) for (let i = 0; i < 70; i++) { const at = annex.length && g.rand() < 0.4 ? annex[Math.floor(g.rand() * annex.length)] : home, a = g.rand() * 7, r = (at === home ? 5 : 3.5) + g.rand() * (at === home ? 14 : 8), x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r; if (g.comp[I(Math.round(x), Math.round(z))] === C && !(g.tide && i < 45 && drowns(g, { x, z })) && canPlace(g, want, x, z, T.id)) { B.nextB = g.time + [24, 14, 8][lv]; place(g, T.id, want, x, z, braves.filter(u => u.st !== 'build' && u.st !== 'train' && u.st !== 'fetch').sort((p, q) => dist(p, { x, z }) - dist(q, { x, z })).slice(0, 4), Math.atan2(wd(x, home.x), wd(z, home.z))); break; } }
+    if (want) for (let i = 0; i < 70; i++) { const at = annex.length && g.rand() < 0.4 ? annex[Math.floor(g.rand() * annex.length)] : home, a = g.rand() * 7, r = (at === home ? 5 : 3.5) + g.rand() * (at === home ? want === 'port' ? 32 : 14 : 8), x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r; if (g.comp[I(Math.round(x), Math.round(z))] === C && !(g.tide && i < 45 && drowns(g, { x, z })) && canPlace(g, want, x, z, T.id)) { B.nextB = g.time + [24, 14, 8][lv]; place(g, T.id, want, x, z, braves.filter(u => u.st !== 'build' && u.st !== 'train' && u.st !== 'fetch').sort((p, q) => dist(p, { x, z }) - dist(q, { x, z })).slice(0, 4), Math.atan2(wd(x, home.x), wd(z, home.z))); break; } }
   }
 
   // Entraîner ce qui répond à l'armée d'en face, en gardant assez de fidèles pour peupler les huttes
@@ -1184,16 +1195,24 @@ function brain(g, T, dt) {
   // Un point important se reprend : la tour abattue est rebâtie dès que la voie est libre
   if (op) B.opT = g.time; else if (T.postAt && lv && !B.attacking && g.time - (B.opT || 0) > 110 && troop.length >= 8 && spare.length > 4 && g.comp[cell(T.postAt)] === C && force(g, T.postAt, 15, foeU) < 1 && canPlace(g, 'tower', T.postAt.x, T.postAt.z)) { B.opT = g.time; const b = addBuilding(g, T.id, 'tower', T.postAt.x, T.postAt.z); b.outpost = true; b.home = T.id; order(g, spare.slice(0, 3), 'build', { b }); order(g, troop.filter(u => u.st === 'idle').slice(0, 4), 'move', { x: b.x + 2, z: b.z + 2, post: { x: b.x + 2, z: b.z + 2, b } }); }
 
-  // Espions et raids en ballon (Cortinaires)
+  // Espions, raids en ballon (Cortinaires) et débarquements
   const raze = u => { const b = g.buildings.filter(b => b.t === E.id && b.type !== 'circle' && b.type !== 'tower' && g.comp[cell(b)] === g.comp[cell(u)]).sort((p, q) => dist(p, u) - dist(q, u))[0]; if (b) order(g, [u], 'attack', { target: b }); return b; };
   if (g.time > B.attackAt * 0.8 || B.wave) for (const u of spies) if (u.st === 'idle' && g.rand() < 0.2) raze(u);
   for (const u of mine) if (u.raid && u.st === 'idle' && !u.tgt && !raze(u)) u.raid = false;
-  for (const b of bl) if (b.type === 'hangar' && b.done >= 1 && !b.inside.length && vehiclesOf(g, b) < 2 && braves.length > 12) order(g, spare.slice(0, 2), 'enter', { b });
-  if (g.time > B.attackAt * 0.8 || B.wave) for (const v of g.vehicles) if (v.t === T.id && v.type === 'balloon' && !v.goal && v.y < 0.3) {
-    const coming = mine.filter(u => u.st === 'board' && u.o.v === v).length;
-    if (v.inside.length >= 2 && !coming) { const q = g.buildings.filter(b => b.t === E.id && b.type === 'hut').sort((a, b) => force(g, a, 10, u => u.t === E.id) - force(g, b, 10, u => u.t === E.id)), b = q[lv ? 0 : Math.floor(g.rand() * q.length)] || E.circle; v.inside.forEach(u => { u.raid = true; }); const a = g.rand() * 7; sendVehicle(g, v, b.x + Math.cos(a) * 5, b.z + Math.sin(a) * 5); }
-    else if (!coming && !v.inside.length && dist(v, home) < 26) { const l = troop.filter(u => u.k === 'fire' && u.st === 'idle').slice(0, 3); if (l.length > 1) order(g, l, 'board', { v }); }
-    else if (!coming && v.inside.length === 1) unload(g, v);
+  for (const b of bl) if (BUILD[b.type].makes && b.done >= 1 && !b.inside.length && vehiclesOf(g, b) < 2 && braves.length > 12) order(g, spare.slice(0, 2), 'enter', { b });
+  if (B.seaGo && g.time > B.seaGo) { B.seaGo = 0; B.landN = (B.landN || 0) + 1; }
+  const fleetN = g.vehicles.filter(v => v.t === T.id && v.type === 'boat' && mine.some(u => u.st === 'board' && u.o.v === v)).length;
+  if ((g.time > B.attackAt * 0.8 || B.wave) && !g.calm) for (const v of g.vehicles) if (v.t === T.id && !v.goal && v.y < 0.3) {
+    const boat = v.type === 'boat', coming = mine.filter(u => u.st === 'board' && u.o.v === v).length, near1 = dist(v, home) < 26 || v.from && v.from.hp > 0 && dist(v, v.from) < 14;
+    if (v.inside.length >= 2 && !coming && near1) { if (g.time < (B.seaT || 0) && g.time > (B.seaGo || 0) || boat && fleetN) continue; // les barques partent ensemble, une fois toutes chargées
+      const rich = b => force(g, b, 10, u => u.t === b.t), alt = boat ? g.tribes.filter(q => q !== T && !q.out && enemy(q.id, T.id)) : [E], to = alt[(B.landN || 0) % alt.length], q = g.buildings.filter(b => b.t === to.id && b.type === 'hut' && b.done >= 1).sort((a, b) => rich(a) - rich(b)); let ok = false;
+      for (const b of lv ? q.slice(0, 5) : q.sort((a, b) => a.id * 7 % 11 - b.id * 7 % 11).slice(0, 5)) { const a = g.rand() * 7, p = { x: b.x + Math.cos(a) * 5, z: b.z + Math.sin(a) * 5 }; sendVehicle(g, v, p.x, p.z); if (boat) { const w = v.goal && shore(g, v.goal, 6); if (!w || g.comp[cell(w)] !== g.comp[cell(b)]) continue; v.dest = w; } ok = true; break; } // la barque ne part que si l'on peut ensuite rejoindre la hutte à pied
+      if (ok) { if (g.time >= (B.seaT || 0)) { B.seaGo = g.time + 9; B.seaT = g.time + [120, 80, 55][lv] * (g.tribes.length > 2 && boat ? 1.5 : 1); } v.inside.forEach(u => { u.raid = true; }); } else { v.goal = null; B.landN = (B.landN || 0) + 1; unload(g, v); v.rest = g.time + 20; } }
+    else if (!coming && !v.inside.length && near1 && !(v.rest > g.time) && !(B.hot > 3)) { const l = troop.filter(u => (u.k === 'fire' || boat && u.k === 'warrior') && (u.st === 'idle' || B.attacking && isle && u.st === 'move') && g.comp[cell(u)] === C).sort((a, b) => dist(a, v) - dist(b, v)).slice(0, boat ? 5 : 3); if (l.length > (boat ? 2 : 1)) order(g, l, 'board', { v }); }
+    else if (!coming && v.inside.length === 1 && near1) unload(g, v);
+    else if (boat && !near1 && !coming) { // une troupe restée au loin sans cible remonte à bord, puis la barque rentre
+      const lost = v.inside.length < 5 && !(v.pick > g.time) ? army.filter(u => u.st === 'idle' && !u.tgt && !u.post && dist(u, v) < 30 && g.comp[cell(u)] !== C && g.comp[cell(u)] === g.comp[cell(shore(g, v, 6) || home)]).slice(0, 5 - v.inside.length) : [];
+      if (lost.length) { v.pick = g.time + 40; order(g, lost, 'board', { v }); } else if (v.from && v.from.hp > 0) sendVehicle(g, v, v.from.x, v.from.z); else sendVehicle(g, v, home.x, home.z); }
   }
   // Sources : un détachement part prendre la plus proche qui n'est pas à elle, si elle n'est pas trop gardée
   if (!B.attacking && g.springs.length && g.time > (aim('spring') ? 130 : 300) + lv * -20 && troop.length >= 5 && g.time > (B.nextSpring || 0)) { const p = g.springs.filter(p => p.by !== T.id && g.comp[cell(p)] === C && (aim('spring') || dist(p, home) < 45) && force(g, p, 10, foeU) < troop.length * (lv ? 1 : 9)).sort((a, b) => dist(a, home) - dist(b, home))[0]; if (p) { B.nextSpring = g.time + (aim('spring') ? 45 : 90); const n = (aim('spring') ? 5 : 3) - army.filter(u => u.post === p).length; if (n > 0) order(g, troop.filter(u => u.st === 'idle' && !u.tgt).slice(0, n), 'move', { x: p.x, z: p.z, post: p }); } }
