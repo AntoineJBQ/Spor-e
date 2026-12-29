@@ -43,6 +43,8 @@ Dans `sim.js`, en coordonnées d'un monde de 128 cases (agrandies ensuite selon 
 
 Les découvertes de chaque planète sont dans `UNLOCK` : `b` et `s` (statues, aux places `steps`), `v` (savoir gardé dans le camp d'une rivale) et `o` (offrande, quelques charges à l'essai). Le savoir gardé et l'offrande se placent seuls. `dry: true` fait une planète sèche : le bois n'y repousse que dans les bosquets.
 
+`deeds` pose des totems du monde (`isle`, `hill`, `drop`, `doom`), `rifts` ouvre des failles. Les planètes bonus viennent après les quatorze de la campagne : leur savoir et leurs étoiles sont dans `BONUS`.
+
 Les chemins et les avant-postes se placent seuls. `node tests/lieux.js` signale tout lieu manquant ou inaccessible.
 
 ## Tests
@@ -60,6 +62,7 @@ node tests/melee.js         # prêcheurs en pleine bataille, poursuites et retou
 node tests/oisifs.js        # personne ne reste figé ou sans travail sur de vraies parties
 node tests/vehicules.js     # barques et ballons, et débarquements des rivales
 node tests/economie.js      # durée des chantiers et croissance de la population
+node tests/scenarios.js     # ronde, escorte, vol, totems du monde, failles, planètes bonus
 node tests/reseau.js        # deux à quatre machines calculent exactement la même partie
 node tests/liaison.js       # salon, retards, pertes, départs et recalage
 node tests/parties.js 5     # cinq minutes de partie sur chaque planète, avec sauvegarde et reprise

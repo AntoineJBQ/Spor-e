@@ -11,6 +11,8 @@ const KINDS = {
   drown: { n: a => a ? tr`Pas plus de ${a} noyés` : tr('Aucun noyé'), v: g => T(g).drowned || 0, max: 1 },
   spr:   { n: () => tr('Tenir toutes les sources en même temps'), v: g => T(g).allSpr ? 1 : 0 },
   rite:  { n: a => a > 1 ? tr`Terminer ${a} rituels aux totems` : tr('Terminer un rituel au totem'), v: g => T(g).rites || 0 },
+  sealed: { n: a => tr`Refermer ${a} failles`, v: g => T(g).sealed || 0 },
+  stolen: { n: a => tr`Voler ${a} véhicules`, v: g => T(g).stolen || 0 },
   cut:   { n: a => tr`Couper ${a} bûches au plus`, v: g => T(g).cut || 0, max: 1 },
   posts: { n: a => tr`Abattre ${a} avant-postes`, v: g => T(g).posts || 0 },
   conv:  { n: a => tr`Rallier ${a} unités`, v: g => T(g).converted },
@@ -19,8 +21,9 @@ const KINDS = {
 const PLANETS = [
   [['time', 1020], ['sham', 0], ['conv', 20]], [['time', 900], ['spr', 1], ['lost', 60]], [['time', 1020], ['rite', 1], ['sham', 0]], [['time', 1020], ['spr', 1], ['huts', 0]],
   [['time', 1200], ['rite', 1], ['lost', 80]], [['time', 1320], ['spr', 1], ['cut', 170]], [['time', 1020], ['lost', 60], ['sham', 2]], [['huts', 0], ['sham', 1], ['rite', 1]],
-  [['drown', 3], ['pop', 100], ['sham', 1]], [['time', 1620], ['rite', 2], ['posts', 2]], [['time', 1620], ['spr', 1], ['sham', 1]], [['time', 1920], ['posts', 2], ['rite', 1]],
-  [['time', 1620], ['spr', 1], ['sham', 2]], [['time', 2520], ['spr', 1], ['sham', 3]]
+  [['drown', 3], ['pop', 100], ['sham', 1]], [['time', 1620], ['rite', 2], ['posts', 2]], [['time', 1620], ['sealed', 4], ['sham', 1]], [['time', 1920], ['posts', 2], ['rite', 1]],
+  [['time', 1620], ['spr', 1], ['sham', 2]], [['time', 2520], ['spr', 1], ['sham', 3]],
+  [['time', 1320], ['drown', 0], ['sham', 2]], [['time', 1800], ['sham', 2], ['stolen', 2]]
 ];
 /* État de chaque objectif : ok (acquis), ko (raté), ou en cours. À la victoire, les limites respectées deviennent acquises. */
 function state(g, m, won) {
@@ -57,7 +60,7 @@ const LINES = [null, {
   other: [tr('Je l’avais prévenue. Enfin, non.'), tr('Plus que quelques témoins.')], last: [tr('Je n’avais pas prévu ça. Bravo.')], yield: [tr('Je me rends. Vraiment. Cette fois.')], big: [tr('Il y a plus de mes espions chez toi que tu ne crois.')]
 }];
 const role = (m, w) => m === 'ally' ? w === 2 ? tr('Ton alliée. Attaquée de deux côtés, elle compte sur toi.') : tr('Elle veut la citadelle du centre. Tu passes après.') : ROLE[m];
-const ROLE = { race: tr('Elle veut l’Armageddon avant toi, et priera dès qu’elle aura une troupe.'), league: tr('Liguée contre toi avec les deux autres : quand l’une attaque, toutes attaquent.'), captives: tr('Ses guerrières gardent une partie des enclos.'), siege: tr('Elle t’assiège, par vagues de plus en plus fortes.') };
+const ROLE = { flee: tr('Elle t’attend sur son île, et enverra ses barques sur ton refuge.'), solo: tr('Elle reste chez elle, mais ne te laissera pas approcher.'), race: tr('Elle veut l’Armageddon avant toi, et priera dès qu’elle aura une troupe.'), league: tr('Liguée contre toi avec les deux autres : quand l’une attaque, toutes attaquent.'), captives: tr('Ses guerrières gardent une partie des enclos.'), siege: tr('Elle t’assiège, par vagues de plus en plus fortes.') };
 Object.assign(LINES[2], { ally: [tr('Voisine, on m’attaque de deux côtés. Aide-moi, et je m’en souviendrai.')], help: [tr('Elles sont à ma porte ! Viens vite !'), tr('Mes huttes brûlent. Où es-tu ?'), tr('Je tiens, mais plus pour longtemps.')], thanks: [tr('Une de moins. Je te dois un verger entier.')], saved: [tr('La citadelle est debout. Grâce à toi.')], league: [tr('J’ai longtemps attendu. C’est aujourd’hui.')] });
 Object.assign(LINES[1], { league: [tr('On s’est mises d’accord, pour une fois : toi d’abord.')], race: [tr('Ce totem est à MOI. Pousse-toi.')] }); Object.assign(LINES[3], { league: [tr('Trois contre une. J’ai préparé le terrain.')], race: [tr('J’ai déjà commencé à prier. Tu n’avais pas vu ?')] }); LINES[2].race = [tr('Prier demande de la patience. J’en ai plus que toi.')];
 window.Campagne = { role, PLANETS, KINDS, state, names, SHAMANS, MIND, LINES, MAX: PLANETS.length * 3 };

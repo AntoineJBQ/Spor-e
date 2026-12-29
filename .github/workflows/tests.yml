@@ -20,6 +20,7 @@ jobs:
       - run: node tests/oisifs.js
       - run: node tests/vehicules.js
       - run: node tests/economie.js
+      - run: node tests/scenarios.js
       - run: node tests/reseau.js
       - run: node tests/liaison.js
       - run: node tests/parties.js 4
