@@ -57,6 +57,7 @@ node tests/duels.js         # triangle des unités et armées variées
 node tests/melee.js         # prêcheurs en pleine bataille, poursuites et retour en place
 node tests/oisifs.js        # personne ne reste figé ou sans travail sur de vraies parties
 node tests/vehicules.js     # barques et ballons, et débarquements des rivales
+node tests/economie.js      # durée des chantiers et croissance de la population
 node tests/reseau.js        # deux à quatre machines calculent exactement la même partie
 node tests/liaison.js       # salon, retards, pertes, départs et recalage
 node tests/parties.js 5     # cinq minutes de partie sur chaque planète, avec sauvegarde et reprise

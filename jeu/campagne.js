@@ -16,10 +16,10 @@ const KINDS = {
   pop:   { n: a => tr`Atteindre ${a} habitants`, v: g => T(g).topPop || 0 }
 };
 const PLANETS = [
-  [['time', 900], ['sham', 0], ['conv', 20]], [['time', 780], ['spr', 1], ['lost', 60]], [['time', 900], ['rite', 1], ['sham', 0]], [['time', 900], ['spr', 1], ['huts', 0]],
-  [['time', 1080], ['rite', 1], ['lost', 80]], [['time', 1200], ['spr', 1], ['sham', 0]], [['time', 900], ['lost', 60], ['sham', 2]], [['huts', 0], ['sham', 1], ['rite', 1]],
-  [['drown', 3], ['pop', 100], ['sham', 1]], [['time', 1500], ['rite', 2], ['posts', 2]], [['time', 1500], ['spr', 1], ['sham', 1]], [['time', 1800], ['posts', 2], ['rite', 1]],
-  [['time', 1500], ['spr', 1], ['sham', 2]], [['time', 2400], ['spr', 1], ['sham', 3]]
+  [['time', 1020], ['sham', 0], ['conv', 20]], [['time', 900], ['spr', 1], ['lost', 60]], [['time', 1020], ['rite', 1], ['sham', 0]], [['time', 1020], ['spr', 1], ['huts', 0]],
+  [['time', 1200], ['rite', 1], ['lost', 80]], [['time', 1320], ['spr', 1], ['sham', 0]], [['time', 1020], ['lost', 60], ['sham', 2]], [['huts', 0], ['sham', 1], ['rite', 1]],
+  [['drown', 3], ['pop', 100], ['sham', 1]], [['time', 1620], ['rite', 2], ['posts', 2]], [['time', 1620], ['spr', 1], ['sham', 1]], [['time', 1920], ['posts', 2], ['rite', 1]],
+  [['time', 1620], ['spr', 1], ['sham', 2]], [['time', 2520], ['spr', 1], ['sham', 3]]
 ];
 /* État de chaque objectif : ok (acquis), ko (raté), ou en cours. À la victoire, les limites respectées deviennent acquises. */
 function state(g, m, won) {

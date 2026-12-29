@@ -35,19 +35,19 @@ const KIND = { // reach : les corps se repoussent à 1,1, une allonge plus court
   shaman:   { nom: tr('Chamane'),   hp: 190, dmg: 14, spd: 3.8, reach: 1.45 },
   wild:     { nom: tr('Sauvage'),   hp: 40,  dmg: 0,  spd: 1.4, reach: 1.0 }
 };
-const BUILD = { // quantités de bois de l'original pour les huttes et les engins
+const BUILD = { // bois : quantités du jeu d'origine pour les bâtiments ; barques et ballons plus chers
   circle:  { nom: tr('Rond de sorcières'), r: 2.2, wood: 0, hp: 9999 },
   hut:     { nom: tr('Hutte'),          r: 1.7, wood: 3, hp: 260 },
-  tower:   { nom: tr('Tour de guet'),   r: 1.1, wood: 3, hp: 220 },
-  war:     { nom: tr('Camp guerrier'),  r: 2.2, wood: 6, hp: 420, trains: 'warrior',  mana: 22 },
-  fire:    { nom: tr('Fosse à feu'),    r: 2.2, wood: 6, hp: 420, trains: 'fire',     mana: 32 },
-  temple:  { nom: tr('Temple'),         r: 2.2, wood: 6, hp: 420, trains: 'preacher', mana: 34 },
-  spy:     { nom: tr('Repaire'),        r: 2.0, wood: 6, hp: 380, trains: 'spy',      mana: 28 },
-  port:    { nom: tr('Chantier naval'), r: 2.0, wood: 5, hp: 360, makes: 'boat',    vwood: 4 },
-  hangar:  { nom: tr('Atelier à ballons'), r: 2.1, wood: 8, hp: 360, makes: 'balloon', vwood: 3 }
+  tower:   { nom: tr('Tour de guet'),   r: 1.1, wood: 5, hp: 220 },
+  war:     { nom: tr('Camp guerrier'),  r: 2.2, wood: 8, hp: 420, trains: 'warrior',  mana: 22 },
+  fire:    { nom: tr('Fosse à feu'),    r: 2.2, wood: 8, hp: 420, trains: 'fire',     mana: 32 },
+  temple:  { nom: tr('Temple'),         r: 2.2, wood: 8, hp: 420, trains: 'preacher', mana: 34 },
+  spy:     { nom: tr('Repaire'),        r: 2.0, wood: 8, hp: 380, trains: 'spy',      mana: 28 },
+  port:    { nom: tr('Chantier naval'), r: 2.0, wood: 5, hp: 360, makes: 'boat',    vwood: 7 },
+  hangar:  { nom: tr('Atelier à ballons'), r: 2.1, wood: 11, hp: 360, makes: 'balloon', vwood: 8 }
 };
 const VEH = { boat: { nom: tr('Barque'), cap: 5, spd: 5.2, hp: 240 }, balloon: { nom: tr('Ballon'), cap: 2, spd: 4.6, hp: 150 } };
-const HUT = { cap: [0, 3, 4, 5], room: [0, 3, 6, 9], birth: [0, 46, 32, 23], nom: ['', tr('Petite hutte'), tr('Hutte moyenne'), tr('Grande hutte')] };
+const HUT = { cap: [0, 3, 4, 5], room: [0, 3, 6, 9], wood: [0, 4, 5, 0], birth: [0, 34, 27, 21], nom: ['', tr('Petite hutte'), tr('Hutte moyenne'), tr('Grande hutte')] };
 const SPELL = {
   blast:     { nom: tr('Souffle'),       cost: 26,  max: 4, range: 9,  r: 3.4 },
   convert:   { nom: tr('Conversion'),    cost: 26,  max: 4, range: 9,  r: 4.5 },
@@ -734,7 +734,7 @@ function housing(g, t) { let n = 10; for (const b of g.buildings) if (b.t === t 
 const vehiclesOf = (g, b) => g.vehicles.filter(v => v.from === b).length;
 function pileNeed(g, b) { // bois attendu devant l'entrée d'un bâtiment terminé
   if (b.done < 1) return 0;
-  if (b.type === 'hut') return b.lvl < 3 && b.up >= 1 && !b.work ? 3 : 0;
+  if (b.type === 'hut') return b.lvl < 3 && b.up >= 1 && !b.work ? HUT.wood[b.lvl] : 0;
   return BUILD[b.type].makes && vehiclesOf(g, b) < 3 ? BUILD[b.type].vwood : 0;
 }
 function carriers(g, b, me) { let n = 0; for (const u of g.units) if (u !== me && u.o && u.o.b === b && (u.st === 'build' || u.st === 'fetch' || u.st === 'harvest') && (u.carry || u.tree)) n++; return n; }
@@ -765,23 +765,29 @@ function ramp(g, b) { // un chantier en pente ne doit jamais isoler le bâtiment
   touch(g); updateNav(g); return true;
 }
 /* Répartition : une fois par seconde, chaque tribu déplace ses bâtisseurs du chantier le plus fourni vers le moins fourni.
+   Avec beaucoup de plans et peu de bras, on termine quelques chantiers au lieu de les commencer tous.
    Un ordre donné à la main (o.hand) est respecté : seul le surplus au-delà de cinq part ailleurs. */
 const openSites = (g, t) => g.buildings.filter(b => b.t === t && b.done < 1 && !b.razed && b.hp > 0);
 function share(g, t) {
   const S = openSites(g, t); if (S.length < 2) return; const W = new Map(S.map(b => [b, []])); for (const u of g.units) if (u.t === t && u.st === 'build' && W.has(u.o.b)) W.get(u.o.b).push(u);
-  for (let k = 0; k < 8; k++) { S.sort((a, b) => W.get(a).length - W.get(b).length); let moved = false;
-    for (const to of S) { const n = W.get(to).length; for (let i = S.length - 1; i >= 0 && !moved; i--) { const from = S[i], l = W.get(from); if (from === to || l.length - n < 2) break;
-        const u = l.filter(u => !u.carry && !u.tree && !u.air && (!u.o.hand || l.length > 5) && g.time - (u.movedT == null ? -9 : u.movedT) > 5 && g.comp[cell(u)] === g.comp[cell(to)] && dist(u, to) < (n ? 34 : 60)).sort((a, b) => dist(a, to) - dist(a, from) * 0.3 - dist(b, to) + dist(b, from) * 0.3)[0];
+  let all = 0; for (const l of W.values()) all += l.length; const step2 = b => (b.prep || 0) + b.done * 3 + b.wood * 0.2; // une équipe de trois par chantier : on ouvre autant de chantiers qu'on a d'équipes, les plus avancés d'abord
+  const open = new Set(S.slice().sort((a, b) => step2(b) - step2(a) || W.get(b).length - W.get(a).length || a.id - b.id).slice(0, Math.max(1, Math.floor(all / 3)))), load = b => W.get(b).length + (open.has(b) ? 0 : 3);
+  for (let k = 0; k < 8; k++) { S.sort((a, b) => load(a) - load(b)); let moved = false;
+    for (const to of S) { const n = load(to); if (!open.has(to)) continue; for (let i = S.length - 1; i >= 0 && !moved; i--) { const from = S[i], l = W.get(from); if (from === to || !l.length) continue; if (load(from) - n < (open.has(from) ? 2 : 1)) break;
+        const u = l.filter(u => !u.carry && !u.tree && !u.air && (!u.o.hand || l.length > 5) && g.time - (u.movedT == null ? -9 : u.movedT) > 5 && g.comp[cell(u)] === g.comp[cell(to)] && dist(u, to) < (n ? 34 : 60) && (l.length > 1 || !open.has(from))).sort((a, b) => dist(a, to) - dist(a, from) * 0.3 - dist(b, to) + dist(b, from) * 0.3)[0];
         if (u) { const q = u.q; set(u, 'build', { b: to }); u.q = q; u.movedT = g.time; l.splice(l.indexOf(u), 1); W.get(to).push(u); moved = true; } } if (moved) break; }
     if (!moved) return; }
 }
 /* Chantier terminé : on passe à un chantier que personne ne tient, sinon on s'installe dans la hutte */
 function nextSite(g, u) {
   if (u.q) u.q = u.q.filter(n => !(n.type === 'build' && (n.o.b.done >= 1 || n.o.b.hp <= 0 || n.o.b.razed || builders(g, n.o.b) > 0))); if (u.q && u.q.length) return null;
-  return openSites(g, u.t).filter(b => !builders(g, b) && g.comp[cell(b)] === g.comp[cell(u)] && dist(u, b) < 40).sort((a, b) => dist(a, u) - dist(b, u))[0];
+  return openSites(g, u.t).filter(b => builders(g, b) < 3 && g.comp[cell(b)] === g.comp[cell(u)] && dist(u, b) < 40).sort((a, b) => dist(a, u) + team(builders(g, a)) - dist(b, u) - team(builders(g, b)))[0];
 }
+const team = n => n > 2 ? n * 9 : n ? -14 : 4; // on complète une équipe de trois avant d'ouvrir le chantier suivant
+const WORK = 26; // secondes de travail par bûche, pour un seul bâtisseur
 function buildStep(g, u, b, dt) {
-  if (b.hp <= 0 || b.done >= 1) { u.carry = 0; set(u, 'idle'); u.idle = 1; const next = nextSite(g, u); if (next) { set(u, 'build', { b: next }); return; } if (b.hp > 0 && b.type === 'hut' && !b.razed && !(u.q && u.q.length)) { let n = b.inside.length; for (const q of g.units) if (q.st === 'enter' && q.o.b === b) n++; if (n < HUT.cap[b.lvl]) set(u, 'enter', { b }); } return; } // les bâtisseurs s'installent dans leur hutte
+  if (b.hp <= 0 || b.done >= 1) { u.carry = 0; set(u, 'idle'); u.idle = 1; let n = 9; if (b.hp > 0 && b.type === 'hut' && !b.razed && !(u.q && u.q.length)) { n = b.inside.length; for (const q of g.units) if (q.st === 'enter' && q.o.b === b) n++; }
+    if (n >= 2) { const next = nextSite(g, u); if (next) { set(u, 'build', { b: next }); return; } } if (n < HUT.cap[b.lvl || 1]) set(u, 'enter', { b }); return; } // deux bâtisseurs s'installent dans leur hutte, les autres vont au chantier suivant
   if (b.prep >= 1 && (u.carry || u.tree || wants(g, b, u) > 0) && !u.carry) { const r = chop(g, u, b, dt); if (r !== 'none') return; }
   if (u.o.a == null || dist(u, b) > b.r + 2.5) u.o.a = Math.atan2(wd(b.z, u.z), wd(b.x, u.x)) + (u.id % 5 - 2) * 0.42;
   const a = b.prep < 1 ? u.id * 2.4 : u.o.a, k = b.prep < 1 ? b.r * (0.35 + (u.id % 3) * 0.3) : b.r + 0.1, p = u.carry ? door(b) : { x: b.x + Math.cos(a) * k, z: b.z + Math.sin(a) * k }, r = go(g, u, p.x, p.z, 0.6, dt, b.prep < 1 ? b : null);
@@ -791,11 +797,11 @@ function buildStep(g, u, b, dt) {
   u.act = true; u.yaw = Math.atan2(wd(u.x, b.x), wd(u.z, b.z));
   if (b.prep < 1) { // 1. on tasse le sol et on dégage les arbres
     if (b.base == null) { b.base = Math.max(0.5, heightAt(g, b.x, b.z)); let gap = 0; disc(b.x, b.z, b.r + 2.5, i => { gap = Math.max(gap, Math.abs(g.H[i] - b.base)); }); b.skirt = clamp(gap * 1.7, 2.2, 4.5); for (const t of g.trees) if (dist(t, b) < b.r + 0.7) { b.wood = Math.min(b.need, b.wood + 1); t.size = 0; } }
-    b.prep = Math.min(1, b.prep + dt / 14); level(g, b.x, b.z, b.r + 0.5, b.base, Math.min(1, dt * 1.6), b.skirt || 2.2); if (g.rand() < dt * 1.5) g.fx.push({ t: 'dust', x: u.x, z: u.z });
+    b.prep = Math.min(1, b.prep + dt / 26); level(g, b.x, b.z, b.r + 0.5, b.base, Math.min(1, dt * 1.6), b.skirt || 2.2); if (g.rand() < dt * 1.5) g.fx.push({ t: 'dust', x: u.x, z: u.z });
     if (b.prep >= 1) { level(g, b.x, b.z, b.r + 0.5, b.base, 1, b.skirt || 2.2); ramp(g, b); }
     return;
   }
-  b.done = Math.min(b.done + dt / (b.need * 9), b.wood / b.need); // 2. puis chaque bûche fait monter les murs
+  b.done = Math.min(b.done + dt / (b.need * WORK), b.wood / b.need); // 2. puis chaque bûche fait monter les murs
   if (b.done >= 1) { g.tribes[b.t].built++; g.fx.push({ t: 'built', x: b.x, z: b.z, tribe: b.t, type: b.type }); }
 }
 function woodStep(g, u, dt) { // fetch : un habitant ravitaille sa hutte ; harvest : récolte ; repair : réparation
@@ -864,9 +870,9 @@ function unitStep(g, u, dt) {
       u.idle += dt;
       if (u.k === 'brave' && !u.ghost && u.idle > 1.2 && u.think < 0.1) {
         const ai = g.tribes[u.t].ai; let best = null, bd = ai ? 90 : 34, st = 'build';
-        for (const b of g.buildings) if (b.t === u.t) { const site = b.done < 1, fix = !site && b.hp < b.max * 0.7 && g.time - b.hitAt > 6; if (!site && !fix) continue; const n = builders(g, b), d = dist(u, b) + n * 9; if (n < (site ? 6 : 2) && d < bd && g.comp[cell(b)] === g.comp[c]) { bd = d; best = b; st = site ? 'build' : 'repair'; } }
+        for (const b of g.buildings) if (b.t === u.t) { const site = b.done < 1, fix = !site && b.hp < b.max * 0.7 && g.time - b.hitAt > 6; if (!site && !fix) continue; const n = builders(g, b), d = dist(u, b) + (site ? team(n) : n * 9); if (n < (site ? 6 : 2) && d < bd && g.comp[cell(b)] === g.comp[c]) { bd = d; best = b; st = site ? 'build' : 'repair'; } }
         if (best) { set(u, st, { b: best }); break; }
-        if (u.stay > 0) u.stay -= 0.45; else if (u.idle > 4) { bd = ai && u.idle > 12 ? 140 : 30; for (const b of g.buildings) if (b.t === u.t && b.type === 'hut' && b.done >= 1 && b.inside.length < HUT.cap[b.lvl] && !(b.shut > g.time)) { const d = dist(u, b) + (b.inside.length ? 0 : -4); if (d < bd && g.comp[cell(b)] === g.comp[c]) { bd = d; best = b; } } if (best) set(u, 'enter', { b: best }); }
+        if (u.stay > 0) u.stay -= 0.45; else if (u.idle > 4) { bd = ai && u.idle > 12 ? 140 : 30; for (const b of g.buildings) if (b.t === u.t && b.type === 'hut' && b.done >= 1 && b.inside.length < HUT.cap[b.lvl] && !(b.shut > g.time)) { const d = dist(u, b) - b.inside.length * 5; if (d < bd && g.comp[cell(b)] === g.comp[c]) { bd = d; best = b; } } if (best) set(u, 'enter', { b: best }); }
       }
       break;
     case 'move': { const left = dist(u, o); if (left < u.bd - 0.15) { u.bd = left; u.bt = 0; } else u.bt = (u.bt || 0) + dt; // la place est prise ou la foule bouche : on s'arrête là
@@ -992,7 +998,8 @@ function tribeStep(g, T, dt) {
     else { T.out = true; for (const b of g.buildings) if (b.t === T.id && b.type !== 'circle') b.razed = true; g.fx.push({ t: 'out', tribe: T.id, ui: 1 }); const left = g.tribes.filter(q => !q.out); if (g.winner == null && g.multi) { if (!left.some(a => left.some(b => enemy(a.id, b.id))) || !left.some(q => q.human)) g.winner = left.length ? left[0].id : T.id; } else if (g.winner == null) { if (g.mission === 'ally' && T.id === g.side.lastIndexOf(0)) { g.winner = 1; g.lostBy = 'ally'; } else if (left.length <= 1 || left.every(q => q.id === 0 || !enemy(q.id, 0))) { g.winner = left.some(q => !q.id) ? 0 : left.length ? left[0].id : 1; if (!g.winner && g.mission) g.won = g.mission; } else if (T.id === 0 && !g.demo) g.winner = 1; } }
   }
 }
-const birthRate = (g, b) => { const T = g.tribes[b.t], n = b.inside.length; return (T.human ? 1 : STYLE[T.who].birth) * (T.id && !T.human ? [0.75, 1, 1.12][g.level] : 1) * (n + 1) / (HUT.cap[b.lvl] + 1) / HUT.birth[b.lvl]; }; // naissances par seconde
+const CROWD = [0, 1, 2, 3, 4, 5].map(n => [0, 1, 2, 3, 4, 5].map(c => c ? n / c * Math.sqrt(n / c) : 0));
+const birthRate = (g, b) => { const T = g.tribes[b.t], n = b.inside.length; return (T.human ? 1 : STYLE[T.who].birth) * (T.id && !T.human ? [0.75, 1, 1.12][g.level] : 1) * (0.06 + 0.94 * CROWD[Math.min(n, HUT.cap[b.lvl])][HUT.cap[b.lvl]]) / HUT.birth[b.lvl]; }; // naissances par seconde : une hutte pleine vaut mieux que trois huttes à moitié vides
 function buildingStep(g, b, dt) {
   if (b.hitT > 0) b.hitT -= dt; if (b.burn > 0) { b.burn -= dt; hurtB(g, b, 11 * dt, b.burnBy); if (g.rand() < dt * 5) g.fx.push({ t: 'burn', x: b.x + g.rand() * 2 - 1, z: b.z + g.rand() * 2 - 1, high: 1 }); } if (b.razed) { b.hp -= b.max * dt / 2.5; b.hitT = 0.1; return; } if (b.done < 1) return;
   const n = b.inside.length;
@@ -1002,10 +1009,10 @@ function buildingStep(g, b, dt) {
     if (b.lvl < 3) {
       if (b.work) { if (n) { b.work += dt / 10 * (0.6 + n * 0.25); b.inside.forEach(u => { u.act = true; }); if (g.rand() < dt * 2) g.fx.push({ t: 'dust', x: b.x + g.rand() * 3 - 1.5, z: b.z + g.rand() * 3 - 1.5 }); } if (b.work >= 1) { b.lvl++; b.work = 0; b.up = 0; b.max += 130; b.hp = Math.min(b.max, b.hp + 130); g.fx.push({ t: 'built', x: b.x, z: b.z, tribe: b.t, type: 'hut', lvl: b.lvl }); } }
       else if (b.up < 1) { if (n) b.up = Math.min(1, b.up + dt / 38 * (0.7 + 0.3 * n / HUT.cap[b.lvl])); }
-      else if (b.pile >= 3) { b.pile -= 3; b.work = 0.01; }
+      else if (b.pile >= HUT.wood[b.lvl]) { b.pile -= HUT.wood[b.lvl]; b.work = 0.01; }
     }
   } else if (BUILD[b.type].makes && n && b.pile >= BUILD[b.type].vwood && vehiclesOf(g, b) < 3) {
-    b.craft += dt / 14 * (0.5 + n * 0.25); if (b.craft >= 1) { b.craft = 0; b.pile -= BUILD[b.type].vwood; launch(g, b); }
+    b.craft += dt / 26 * (0.5 + n * 0.25); if (b.craft >= 1) { b.craft = 0; b.pile -= BUILD[b.type].vwood; launch(g, b); }
   }
   // un habitant à la fois sort chercher le bois manquant
   b.fetchT = (b.fetchT || 0) - dt; if (n && b.fetchT <= 0) { b.fetchT = 1; if (wants(g, b) > 0 && carriers(g, b) < 1 && !g.units.some(u => u.st === 'fetch' && u.o.b === b)) { const u = b.inside[n - 1]; leave(u); set(u, 'fetch', { b }); } }
