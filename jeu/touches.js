@@ -4,7 +4,7 @@
 'use strict';
 const GROUPS = [
   [tr('Caméra'), [['KeyW', tr('Avancer')], ['KeyS', tr('Reculer')], ['KeyA', tr('Aller à gauche')], ['KeyD', tr('Aller à droite')], ['KeyQ', tr('Tourner à gauche')], ['KeyE', tr('Tourner à droite')], ['Space', tr('Chamane')], ['KeyH', tr('Base')], ['Tab', tr('Carte de la planète')]]],
-  [tr('Troupes'), [['KeyO', tr('Arrêter')], ['KeyM', tr('Patrouiller')], ['Period', tr('Escorter la chamane')], ['KeyF', tr('Fidèles inactifs')], ['KeyB', tr('Sortir des huttes')], ['KeyZ', tr('Groupe 1')], ['KeyX', tr('Groupe 2')], ['KeyC', tr('Groupe 3')], ['KeyV', tr('Groupe 4')]]],
+  [tr('Troupes'), [['KeyO', tr('Arrêter')], ['KeyM', tr('Patrouiller')], ['Period', tr('Escorter la chamane')], ['KeyF', tr('Fidèles inactifs')], ['KeyB', tr('Choisir des habitants')], ['KeyZ', tr('Groupe 1')], ['KeyX', tr('Groupe 2')], ['KeyC', tr('Groupe 3')], ['KeyV', tr('Groupe 4')]]],
   [tr('Bâtir'), [['KeyT', tr('Hutte')], ['KeyY', tr('Tour')], ['KeyU', tr('Camp guerrier')], ['KeyI', tr('Fosse à feu')], ['KeyG', tr('Temple')], ['KeyJ', tr('Repaire')], ['KeyK', tr('Port')], ['KeyL', tr('Ballons')], ['KeyR', tr('Tourner le bâtiment')]]],
   [tr('Partie'), [['KeyP', tr('Pause')], ['KeyN', tr('Changer d’onglet')]]]
 ];

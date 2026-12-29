@@ -847,14 +847,8 @@ function ramp(g, b) { // un chantier en pente ne doit jamais isoler le bâtiment
    Avec beaucoup de plans et peu de bras, on termine quelques chantiers au lieu de les commencer tous.
    Un ordre donné à la main (o.hand) est respecté : seul le surplus au-delà de cinq part ailleurs. */
 const openSites = (g, t) => g.buildings.filter(b => b.t === t && b.done < 1 && !b.razed && b.hp > 0);
-/* Un chantier autre qu'une hutte rappelle des habitants quand les bras manquent : un par seconde, jusqu'à quatre bâtisseurs. Un habitant reste toujours dans chaque hutte. Le chantier fini, ils rentrent. */
-function recall(g, t, S) {
-  const b = S.filter(b => b.type !== 'hut').sort((a, b) => (b.prep || 0) + b.done * 3 - (a.prep || 0) - a.done * 3 || a.id - b.id)[0]; if (!b || builders(g, b) > 3) return;
-  let h = null, bd = 30; for (const q of g.buildings) if (q.t === t && q.type === 'hut' && q.done >= 1 && q.inside.length > 1 && g.comp[cell(q)] === g.comp[cell(b)]) { const d = dist(q, b); if (d < bd) { bd = d; h = q; } } if (!h) return;
-  const u = h.inside.find(u => u.k === 'brave'); if (u) { leave(u); set(u, 'build', { b }); u.lent = h.id; }
-}
 function share(g, t) {
-  const S = openSites(g, t); if (!g.tribes[t].ai) recall(g, t, S); if (S.length < 2) return; const W = new Map(S.map(b => [b, []])); for (const u of g.units) if (u.t === t && u.st === 'build' && W.has(u.o.b)) W.get(u.o.b).push(u);
+  const S = openSites(g, t); if (S.length < 2) return; const W = new Map(S.map(b => [b, []])); for (const u of g.units) if (u.t === t && u.st === 'build' && W.has(u.o.b)) W.get(u.o.b).push(u);
   let all = 0; for (const l of W.values()) all += l.length; const step2 = b => (b.prep || 0) + b.done * 3 + b.wood * 0.2; // une équipe de trois par chantier : on ouvre autant de chantiers qu'on a d'équipes, les plus avancés d'abord
   const open = new Set(S.slice().sort((a, b) => step2(b) - step2(a) || W.get(b).length - W.get(a).length || a.id - b.id).slice(0, Math.max(1, Math.floor(all / 3)))), load = b => W.get(b).length + (open.has(b) ? 0 : 3);
   for (let k = 0; k < 8; k++) { S.sort((a, b) => load(a) - load(b)); let moved = false;
@@ -872,6 +866,7 @@ const team = n => n > 2 ? n * 9 : n ? -14 : 4; // on complète une équipe de tr
 const labour = b => 60 + b.need * 6; // secondes de travail pour un seul bâtisseur : hutte 78, tour 90, camp 108
 function buildStep(g, u, b, dt) {
   if (b.hp <= 0 || b.done >= 1) { u.carry = 0; set(u, 'idle'); u.idle = 1; let n = 9; if (b.hp > 0 && b.type === 'hut' && !b.razed && !(u.q && u.q.length)) { n = b.inside.length; for (const q of g.units) if (q.st === 'enter' && q.o.b === b) n++; }
+    if (n < 2 && !g.tribes[u.t].ai) { const site = openSites(g, u.t).find(q => q.type !== 'hut' && builders(g, q) < 4 && g.comp[cell(q)] === g.comp[cell(u)] && dist(u, q) < 40); if (site) { set(u, 'build', { b: site }); u.lent = b.id; return; } } // un camp ou une fosse attend des bras : on y va d'abord, on s'installera après
     if (n >= 2) { const next = nextSite(g, u); if (next) { set(u, 'build', { b: next }); return; } const h = u.lent && g.buildings.find(q => q.id === u.lent); u.lent = 0; if (h && h.hp > 0 && h.done >= 1 && !h.razed && h.inside.length < HUT.cap[h.lvl || 1]) { set(u, 'enter', { b: h }); return; } } if (n < HUT.cap[b.lvl || 1]) set(u, 'enter', { b }); return; } // deux bâtisseurs s'installent dans leur hutte, les autres vont au chantier suivant
   if (b.prep >= 1 && (u.carry || u.tree || wants(g, b, u) > 0) && !u.carry) { const r = chop(g, u, b, dt); if (r !== 'none') return; }
   if (u.o.a == null || dist(u, b) > b.r + 2.5) u.o.a = Math.atan2(wd(b.z, u.z), wd(b.x, u.x)) + (u.id % 5 - 2) * 0.42;
