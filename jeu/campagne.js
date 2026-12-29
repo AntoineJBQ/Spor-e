@@ -11,13 +11,14 @@ const KINDS = {
   drown: { n: a => a ? tr`Pas plus de ${a} noyés` : tr('Aucun noyé'), v: g => T(g).drowned || 0, max: 1 },
   spr:   { n: () => tr('Tenir toutes les sources en même temps'), v: g => T(g).allSpr ? 1 : 0 },
   rite:  { n: a => a > 1 ? tr`Terminer ${a} rituels aux totems` : tr('Terminer un rituel au totem'), v: g => T(g).rites || 0 },
+  cut:   { n: a => tr`Couper ${a} bûches au plus`, v: g => T(g).cut || 0, max: 1 },
   posts: { n: a => tr`Abattre ${a} avant-postes`, v: g => T(g).posts || 0 },
   conv:  { n: a => tr`Rallier ${a} unités`, v: g => T(g).converted },
   pop:   { n: a => tr`Atteindre ${a} habitants`, v: g => T(g).topPop || 0 }
 };
 const PLANETS = [
   [['time', 1020], ['sham', 0], ['conv', 20]], [['time', 900], ['spr', 1], ['lost', 60]], [['time', 1020], ['rite', 1], ['sham', 0]], [['time', 1020], ['spr', 1], ['huts', 0]],
-  [['time', 1200], ['rite', 1], ['lost', 80]], [['time', 1320], ['spr', 1], ['sham', 0]], [['time', 1020], ['lost', 60], ['sham', 2]], [['huts', 0], ['sham', 1], ['rite', 1]],
+  [['time', 1200], ['rite', 1], ['lost', 80]], [['time', 1320], ['spr', 1], ['cut', 170]], [['time', 1020], ['lost', 60], ['sham', 2]], [['huts', 0], ['sham', 1], ['rite', 1]],
   [['drown', 3], ['pop', 100], ['sham', 1]], [['time', 1620], ['rite', 2], ['posts', 2]], [['time', 1620], ['spr', 1], ['sham', 1]], [['time', 1920], ['posts', 2], ['rite', 1]],
   [['time', 1620], ['spr', 1], ['sham', 2]], [['time', 2520], ['spr', 1], ['sham', 3]]
 ];

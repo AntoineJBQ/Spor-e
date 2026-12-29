@@ -41,6 +41,8 @@ Dans `sim.js`, en coordonnées d'un monde de 128 cases (agrandies ensuite selon 
 - `ORDER` : ordre de la campagne (quatorze planètes).
 - `UNLOCK` : une ou deux nouveautés apprises par planète. Les sorts de `RARE` ne s'apprennent jamais, ils viennent des totems.
 
+Les découvertes de chaque planète sont dans `UNLOCK` : `b` et `s` (statues, aux places `steps`), `v` (savoir gardé dans le camp d'une rivale) et `o` (offrande, quelques charges à l'essai). Le savoir gardé et l'offrande se placent seuls. `dry: true` fait une planète sèche : le bois n'y repousse que dans les bosquets.
+
 Les chemins et les avant-postes se placent seuls. `node tests/lieux.js` signale tout lieu manquant ou inaccessible.
 
 ## Tests
