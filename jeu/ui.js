@@ -58,9 +58,9 @@ function safeColors(mine) { // une couleur par rivale, distincte pour tous
   const col = [mine]; for (const pool of SAFE) { const c = [...pool, ...SPARE].filter(x => !col.includes(x)), far = x => Math.min(...col.map(y => apart(x, y))); col.push(c.find(x => far(x) >= 17) || c.sort((a, b) => far(b) - far(a))[0]); } return col;
 }
 const VOLS = [tr('Non'), tr('Faible'), tr('Moyen'), tr('Fort')], SIZES = [0.85, 1, 1.15, 1.3];
-const shift = () => { V.offset = demo ? 0.2 : 150 * (parseFloat(document.documentElement.style.getPropertyValue('--z')) || 1) / innerWidth; }; // le panneau cache la gauche : la scène se centre sur le reste
+const shift = () => { V.offset = demo ? 0.2 : 126 * (parseFloat(document.documentElement.style.getPropertyValue('--z')) || 1) / innerWidth; }; // le panneau cache la gauche : la scène se centre sur le reste
 function fit() { // la taille choisie, bridée si la fenêtre est trop petite pour tout loger
-  const z = opt.size || 1, big = Sim.clamp(Math.min(innerWidth / 1250, innerHeight / 830), 1, 1.45), r = document.documentElement.style; r.setProperty('--z', z < 1 ? z * big : Math.max(1, Math.min(z * big, innerWidth / 1150, innerHeight / 660)).toFixed(3)); // l'interface grandit avec la fenêtre r.setProperty('--zm', z);
+  const z = opt.size || 1, big = Sim.clamp(Math.min(innerWidth / 1250, innerHeight / 830), 1, 1.15), r = document.documentElement.style; r.setProperty('--z', z < 1 ? z * big : Math.max(1, Math.min(z * big, innerWidth / 1150, innerHeight / 660)).toFixed(3)); r.setProperty('--zm', z); // l'interface grandit un peu avec la fenêtre
 }
 let MW = 0; // rang de ma tribu parmi les quatre apparences
 function wear() { // le joueur choisit son espèce et sa couleur ; la rivale qui les portait prend les nôtres
@@ -338,7 +338,17 @@ function chargeAll(v) { act({ k: 'charge', l: [...T().allow], v: v ? 1 : 0 }); s
 const TABS = ['build', 'folk']; let tab = 'build', tabSig = '';
 /* Les sorts restent en bas du panneau. Au-dessus, bâtiments et population : ensemble si la hauteur le permet, sinon en deux onglets. */
 let both = false;
-function stack() { const B = $('body'), L = $('left'), few = $('spells').querySelectorAll('[data-s]').length < 10; $('spells').classList.toggle('few', few); $('left').classList.toggle('many', $('spells').querySelectorAll('[data-s]').length > 12); for (const k of TABS) $(k).hidden = false; const h = $('build').offsetHeight + $('folk').offsetHeight + 62, room = B.clientHeight + (both ? 0 : $('tabs').offsetHeight + 8), v = h <= room - (both ? 0 : 6); if (v !== both) { both = v; L.classList.toggle('both', v); } for (const k of TABS) $(k).hidden = !both && k !== tab; }
+const columns = n => n < 3 ? 2 : n === 4 ? 2 : n === 7 || n === 8 || n > 9 ? 4 : 3; // le moins de cases vides possible
+let stackKey = '';
+function stack() { // tout ce qui reste de hauteur agrandit les boutons : la barre est toujours pleine
+  const L = $('left'), B = $('body'), S = $('spells'), nb = $('build').childElementCount, ns = S.querySelectorAll('[data-s]').length, rows = [...$('folk').children].filter(e => !e.hidden).length;
+  const key = [innerHeight, document.documentElement.style.getPropertyValue('--z'), nb, ns, rows, $('who').offsetHeight].join(); if (key !== stackKey) { stackKey = key;
+    L.style.setProperty('--x', '0px'); $('build').style.removeProperty('--x'); L.classList.toggle('many', ns > 12); $('build').style.gridTemplateColumns = `repeat(${columns(nb)},minmax(0,1fr))`; S.style.gridTemplateColumns = `repeat(${columns(ns)},minmax(0,1fr))`;
+    L.classList.add('both'); for (const k of TABS) $(k).hidden = false; both = B.scrollHeight <= B.clientHeight + 1; L.classList.toggle('both', both); const used = both ? [...B.children].reduce((m, e) => Math.max(m, e.offsetTop + e.offsetHeight), 0) - B.offsetTop + 4 : Math.max($('build').offsetHeight, $('folk').offsetHeight);
+    L.style.setProperty('--x', Math.max(0, Math.min(56, (B.clientHeight - used) / (Math.ceil(nb / columns(nb)) + Math.ceil(ns / columns(ns)) + (both ? rows * 0.4 : 0)))).toFixed(1) + 'px');
+    if (!both) $('build').style.setProperty('--x', Math.max(0, Math.min(84, parseFloat(L.style.getPropertyValue('--x')) + (B.clientHeight - $('build').offsetHeight - 2) / Math.ceil(nb / columns(nb)))).toFixed(1) + 'px'); }
+  for (const k of TABS) $(k).hidden = !both && k !== tab;
+}
 function setTab(v) { if (!TABS.includes(v)) return bars(); tab = v; for (const k of TABS) { $(k).hidden = !both && k !== v; $('tabs').querySelector(`[data-tab=${k}]`).setAttribute('aria-selected', k === v); } $('body').scrollTop = 0; hoverS = null; $('sinfo').hidden = true; bars(); }
 let stayFolk = false; // on compose une sélection dans l'onglet Population : il reste ouvert pour les clics suivants
 $('folk').addEventListener('pointerdown', () => { stayFolk = true; }, true); $('c').addEventListener('pointerdown', () => { stayFolk = false; }, true); $('tabs').addEventListener('pointerdown', () => { stayFolk = false; }, true);
@@ -467,7 +477,7 @@ const GLOBE = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke
 const markOf = t => t.deed ? ['world', GLOBE, tr('Totem du monde')] : t.again ? ['obel', ICON[t.gifts[0].id], t.cool > 0 ? `${Math.ceil(t.cool)} s` : tr('Obélisque')] : t.offer ? ['offer', ICON[t.gifts[0].id], gifts(t)] : t.vault != null ? ['vault', ICON[t.gifts[0].id], gifts(t)] : t.statue ? ['know', ICON[t.gifts[0].id], gifts(t)] : ['rite', ICON[t.gift], SPELL[t.gift].nom + (t.n > 1 ? ` ×${t.n}` : '')];
 const chips = new Map();
 function marks() {
-  const box = $('marks'), on = !demo && !over && $('ui').hidden; box.hidden = !on; if (!on) return; const zz = parseFloat(document.documentElement.style.getPropertyValue('--z')) || 1, edge = 300 * zz + 20; for (const [t, e] of chips) if (!t.left || !g.totems.includes(t)) { e.remove(); chips.delete(t); }
+  const box = $('marks'), on = !demo && !over && $('ui').hidden; box.hidden = !on; if (!on) return; const zz = parseFloat(document.documentElement.style.getPropertyValue('--z')) || 1, edge = 252 * zz + 20; for (const [t, e] of chips) if (!t.left || !g.totems.includes(t)) { e.remove(); chips.delete(t); }
   for (const t of g.totems) if (t.left) { let e = chips.get(t); const far = dist(t, cam), s = far < 62 && Sim.sight(g, t) ? V.toScreen(t.x, t.z, Math.max(0, alt(t)) + (t.offer && !t.again ? 2 : 6.2)) : null; if (!s || s.x < edge || s.x > innerWidth + 20 || s.y > innerHeight) { if (e) e.hidden = true; continue; } s.y = Math.max(s.y, 104 * zz); s.x = Math.min(s.x, innerWidth - 84 * zz);
     const [k, ic, n] = markOf(t); if (!e) { e = document.createElement('div'); e.innerHTML = '<i></i><b></b><u><s></s></u>'; e.firstChild.innerHTML = ic; box.append(e); chips.set(t, e); }
     e.className = k + (cam.dist > 62 && k !== 'know' && k !== 'vault' ? ' mini' : ''); e.hidden = false; txt(e.children[1], n); e.lastChild.hidden = !(t.prog > 0.01); e.lastChild.firstChild.style.width = Math.min(100, (t.race && t.gift === 'arma' ? 0 : t.prog) * 100) + '%'; e.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,-100%) scale(${Sim.clamp(38 / cam.dist, 0.62, 1.05).toFixed(2)})`; }

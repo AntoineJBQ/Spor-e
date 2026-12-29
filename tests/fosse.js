@@ -9,4 +9,5 @@ ok('la statue enseigne la fosse', run(90, () => T.builds.includes('fire')), `${g
 const f = put('fire', 5), t0 = g.time; run(200, () => f.done >= 1); ok('des habitants viennent aider au chantier', f.done >= 1 && g.time - t0 < 65, `${g.time - t0 | 0} s`);
 run(5); ok('puis ils rentrent', g.units.filter(u => u.t === 0 && (u.inB || u.st === 'enter')).length >= 3, mine('brave').map(u => u.st).join());
 S.act(g, 0, { k: 'order', y: 'train', u: mine('brave').slice(0, 3).map(u => u.id), o: {}, r: { b: S.refOf(f) } }); const t1 = g.time; ok('trois cracheurs formés', run(60, () => mine('fire').length >= 3), `${g.time - t1 | 0} s`);
+for (const m of [0, 1, 2]) { const g = S.newGame({ map: m, level: 2, learn: m, spells: S.known(m, 's'), builds: S.known(m, 'b'), mission: true, camp: true, seed: 0 }); let seen = 0; for (let i = 0; i < 480 * 20 && g.winner == null; i++) { S.step(g, .05); g.fx.length = 0; if (i % 40 === 0) seen += g.units.filter(u => u.t > 0 && u.k === 'fire').length + g.buildings.filter(b => b.t > 0 && b.type === 'fire').length; } ok(`planète ${m + 1} : aucun cracheur rival tant que la fosse n’est pas apprise`, !seen, seen); }
 process.exit(bad ? 1 : 0);

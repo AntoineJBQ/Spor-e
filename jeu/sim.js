@@ -343,7 +343,8 @@ function newGame(opts) {
   for (const t of g.tribes) { t.spells.convert.n = 3; t.spells.blast.n = 2; }
   for (const t of g.tribes) level(g, t.base.x, t.base.z, 8, 2.2, 1, 7);
   for (const [x, z, gift, left, n] of M.totems) { level(g, x, z, 2.7, Math.max(1.6, heightAt(g, x, z)), 1, 1.3); g.totems.push({ k: g.totems.length, x, z, gift, n: n || 1, left, prog: 0, r: 1.4, by: -1, pray: [] }); }
-  if (opts.learn >= 0) g.kinds = new Set(['shaman', 'brave', 'warrior', ...known(opts.learn, 'b').map(b => BUILD[b].trains).filter(Boolean)]);
+  g.wait = opts.learn >= 0 ? UNLOCK[opts.learn].b.filter(b => BUILD[b].trains && b !== 'war') : []; // ce qu'une statue enseigne ici, la rivale ne s'en sert qu'une fois que le joueur l'a appris
+  if (opts.learn >= 0) g.kinds = new Set(['shaman', 'brave', 'warrior', ...known(opts.learn, 'b').filter(b => !g.wait.includes(b)).map(b => BUILD[b].trains).filter(Boolean)]);
   g.multi = !!opts.humans; g.side = opts.humans && opts.side || null; if (g.mission === 'ally') { const a = g.tribes.find(t => t.id && t.who === 2); g.side = g.tribes.map(t => t.id === a.id ? 0 : t.id); } if (g.mission === 'league') g.side = g.tribes.map(t => t.id ? 1 : 0); if (g.mission === 'race') g.race = g.tribes.map(() => 0); SIDE = g.side;
   if (g.mission === 'league') { const T0 = g.tribes[0]; for (let i = 0; i < 12; i++) addUnit(g, 0, i < 8 ? 'brave' : i < 10 ? 'warrior' : 'fire', T0.base.x - 5 + i, T0.base.z + 6); T0.spells.lightning.n = 2; T0.spells.hypno.n = 1; T0.gifted = new Set(['hypno']); }
   if (g.mission === 'league') g.tribes.forEach(t => { if (t.id) t.brain.attackAt = [900, 780, 600][g.level]; });
@@ -1284,7 +1285,8 @@ function brain(g, T, dt) {
   const annex = cnt('hut') >= 5 ? posts.filter(p => dist(p, home) < 48) : []; // on ne s'installe au loin qu'une fois le village debout
   // Construire : des toits d'abord quand la tribu est à l'étroit
   if (g.time > B.nextB && bl.filter(b => b.done < 1).length < (braves.length > 14 ? 2 : 1)) {
-    const plan = Y.plan.filter(k => T.builds.includes(k)), have = {}; let want = null; const tight = T.pop >= T.room - 2 && T.room < g.popmax && !bl.some(b => b.type === 'hut' && b.done < 1);
+    if (g.wait && g.wait.length) g.wait = g.wait.filter(b => !g.tribes[0].builds.includes(b) || !g.kinds.add(BUILD[b].trains));
+    const plan = Y.plan.filter(k => T.builds.includes(k) && !(g.wait && g.wait.includes(k))), have = {}; let want = null; const tight = T.pop >= T.room - 2 && T.room < g.popmax && !bl.some(b => b.type === 'hut' && b.done < 1);
     for (const p of plan) { have[p] = (have[p] || 0) + 1; if (cnt(p) < have[p]) { want = p; break; } }
     if (T.builds.includes('port') && isle && !cnt('port') && cnt('hut') >= 5 && g.time > (B.portT || 0) && bl.some(b => BUILD[b.type].trains && b.done >= 1)) { want = 'port'; B.portT = g.time + 20; }
     if (tight && lv && cnt('hut') < 15 && (cnt('war') || !T.builds.includes('war') || cnt('hut') < 3)) want = 'hut'; else if (!want && T.pop >= T.room - 6 && T.room < g.popmax && cnt('hut') < 15) want = 'hut';
