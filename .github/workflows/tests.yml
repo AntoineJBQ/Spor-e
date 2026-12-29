@@ -22,6 +22,7 @@ jobs:
       - run: node tests/economie.js
       - run: node tests/scenarios.js
       - run: node tests/prieres.js
+      - run: node tests/prier.js
       - run: node tests/fosse.js
       - run: node tests/reprise.js
       - run: node tests/reseau.js

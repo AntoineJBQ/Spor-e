@@ -419,7 +419,7 @@ function newGame(opts) {
     put('hut', B.x - 7, B.z - 3); put('hut', B.x - 7, B.z + 4); put('war', B.x + 7, B.z); const tw = g.sites.map(p => put('tower', p.x, p.z)); g.trees = g.trees.filter(t => !g.buildings.some(b => dist(b, t) < b.r + 1));
     ['warrior', 'warrior', 'warrior', 'warrior', 'fire', 'fire'].forEach((k, i) => { const u = addUnit(g, 0, k, B.x - 2 + i, B.z + 6), b = tw[i - 4]; if (b) { set(u, 'man', { b }); u.inB = b; b.inside.push(u); } }); for (let i = 0; i < 5; i++) addUnit(g, 0, 'brave', B.x - 3 + i, B.z + 8); updateNav(g);
   }
-  number(g); if (g.multi) evenOut(g); if (opts.fog) { g.seen = new Uint8Array(N * N); look(g); } return g;
+  g.learn = opts.learn >= 0 ? opts.learn : null; number(g); if (g.multi) evenOut(g); if (opts.fog) { g.seen = new Uint8Array(N * N); look(g); } return g;
 }
 /* ---------- Chemins ----------
    Tracés entre les lieux clés en suivant la pente la plus douce. Ils guident l'œil, écartent les arbres, et on y marche un peu plus vite. */
@@ -985,7 +985,7 @@ function unitStep(g, u, dt) {
       else if (r === 1) { const cap = b.type === 'hut' ? HUT.cap[b.lvl] : BUILD[b.type].makes ? 3 : 12; if (b.done >= 1 && b.inside.length < cap) { const s = u.st; set(u, 'in'); u.inB = b; b.inside.push(u); u.train = s === 'train'; } else if (b.type === 'hut' || b.done < 1 || BUILD[b.type].makes) set(u, 'idle'); }
       break;
     }
-    case 'pray': { const T = o.t; if (!T.left) { set(u, 'idle'); break; } const a = u.id * 2.4; const r = go(g, u, T.x + Math.cos(a) * 2.6, T.z + Math.sin(a) * 2.6, 0.5, dt, T); if (r === 1 || dist(u, T) < 3.4) { u.act = true; u.yaw = Math.atan2(wd(u.x, T.x), wd(u.z, T.z)); T.pray[u.t] = (T.pray[u.t] || 0) + (u.k === 'shaman' && T.statue ? 4 : 1); } else if (r === 2) set(u, 'idle'); break; }
+    case 'pray': { const T = o.t; if (!T.left) { set(u, 'idle'); break; } const a = u.id * 2.4; const r = go(g, u, T.x + Math.cos(a) * 2.6, T.z + Math.sin(a) * 2.6, 0.5, dt, T); if (r === 1 || dist(u, T) < 3.4) { u.act = true; u.yaw = Math.atan2(wd(u.x, T.x), wd(u.z, T.z)); T.pray[u.t] = (T.pray[u.t] || 0) + (u.k === 'shaman' ? PRIEST : 1); } else if (r === 2) set(u, 'idle'); break; }
     case 'cast': {
       const T = g.tribes[u.t]; if (!T.spells[o.spell].n) { set(u, 'idle'); break; }
       if (dist(u, o) > castRange(g, u, o.spell)) { const p = o.p || (o.p = reachable(g, u, o.x, o.z)); if (go(g, u, p.x, p.z, 0.6, dt)) { g.fx.push({ t: 'toofar', tribe: u.t, ui: 1 }); set(u, 'idle'); } }
@@ -1055,7 +1055,16 @@ function preach(g, dt) {
 
 
 /* ---------- Bâtiments, mana ---------- */
-const RACE = 1900, RITE = 720; // douze fidèles prient une minute, six en prient deux
+/* Prier : chaque lieu demande un nombre fixe de fidèles. Au complet, il va à sa pleine vitesse, et d'autres fidèles n'ajoutent rien ;
+   chaque absent la divise par deux, jusqu'à huit fois moins. La chamane compte pour trois. Sans personne, la prière s'efface lentement.
+   Durées au complet, calées sur le reste du jeu : une offrande le temps de former une ou deux unités, un savoir le temps d'un camp,
+   un totem du monde celui d'une fosse, un rituel celui de deux chantiers. */
+const PRIEST = 3;
+function prayer(g, T) {
+  const l = g.learn == null ? 9 : g.learn, [need, secs] = T.gift === 'arma' && g.race ? [12, 160] : !T.statue ? [6, 75] : T.offer ? [T.again ? 3 : 2, 15] : T.deed ? [T.deed.long > 1 ? 6 : 5, T.deed.long > 1 ? 90 : 50] : T.vault != null ? [5, 45] : l < 2 ? [3, 30] : l < 7 ? [3, 40] : [5, 45];
+  let a = 0, b = 0; T.pray.forEach((n, i) => { if (T.statue && i) return; if (n > a) { b = a; a = n; } else if (n > b) b = n; }); const n = Math.max(0, a - b), miss = need - n;
+  return { need, secs, n, pace: !n ? 0 : need === 12 ? Math.min(1, n / need) : miss <= 0 ? 1 : Math.max(0.125, 0.5 ** miss) }; // l'Armageddon, course de fond, avance au prorata
+}
 const FAITH = 25, thin = m => m <= FAITH ? m : FAITH + (m - FAITH) * 0.35; // une grande tribu ne noie pas le jeu sous les sorts : au-delà de 25, chaque fidèle rapporte trois fois moins
 const REBIRTH = (g, T) => g.mission === 'solo' && !T.id ? 8 : g.calm || g.mission === 'captives' && !T.id ? 14 : Math.min(60, 20 + 10 * (T.shDead || 1)); // absence de la chamane : 30 s, puis 10 s de plus à chaque mort
 const FLOW = 1.5; // mana de la tribu : 1,5 × racine de ce que donnent ses fidèles, plus les sources
@@ -1338,7 +1347,7 @@ function brain(g, T, dt) {
   if (R0) { // une partie prie, le reste monte la garde ; on reprend la prière après chaque combat
     const danger = force(g, R0, 13, foeU), here = troop.reduce((a, u) => a + (dist(u, R0) < 14 ? worth(u) : 0), 0);
     if (!R0.left || g.time > B.riteEnd || troop.length < 4 || B.hot > 5 || danger > 6 && danger > here * 1.6) { B.myRite = null; B.nextRite = g.time + 110; for (const u of troop) if (u.st === 'pray') set(u, 'idle'); }
-    else { const pr = troop.filter(u => u.st === 'pray').length, want = Math.min(10, Math.ceil(troop.length * 0.6)); if (danger < 1.5 && pr < want) order(g, troop.filter(u => u.st === 'idle' && !u.tgt).sort((a, b) => dist(a, R0) - dist(b, R0)).slice(0, want - pr), 'pray', { t: R0 }); order(g, troop.filter(u => u.st === 'idle' && !u.tgt && dist(u, R0) > 9), 'move', { x: R0.x + 3, z: R0.z + 3 }); }
+    else { const pr = troop.filter(u => u.st === 'pray').length, { need } = prayer(g, R0), want = Math.min(need, Math.max(Math.min(6, troop.length - 2), Math.ceil(troop.length * 0.6))); if (danger < 1.5 && pr < want) order(g, troop.filter(u => u.st === 'idle' && !u.tgt).sort((a, b) => dist(a, R0) - dist(b, R0)).slice(0, want - pr), 'pray', { t: R0 }); order(g, troop.filter(u => u.st === 'idle' && !u.tgt && dist(u, R0) > 9), 'move', { x: R0.x + 3, z: R0.z + 3 }); }
   } else if (!B.attacking && !B.rite && !(B.hot > 0) && !((T.ease || 0) > 0.5) && g.time > (B.nextRite || [480, 330, 230][lv] + T.who * 30) && troop.length >= 8) {
     const t = g.totems.filter(t => t.left && !t.statue && g.comp[cell(t)] === C && force(g, t, 13, foeU) < troop.length * 0.7).sort((a, b) => dist(a, home) - dist(b, home))[0]; B.nextRite = g.time + (g.race ? 45 : 90); if (t) { B.myRite = t; B.riteEnd = g.time + (g.race ? 420 : 230); } }
 
@@ -1490,17 +1499,17 @@ function step(g, dt) {
     if (l.length === 1 && +l[0] !== p.by) { if (p.claim !== +l[0]) { p.claim = +l[0]; p.hold = 0; } p.hold += 0.5 / 6; if (p.hold >= 1) { const old = p.by; p.by = p.claim; p.hold = 0; g.fx.push({ t: 'spring', x: p.x, z: p.z, tribe: p.by, old }); } } else p.hold = Math.max(0, p.hold - 0.08); } }
   // Totems : la tribu la plus nombreuse en prière reçoit un sort en cadeau
   for (const T of g.totems) if (T.left) {
-    if (T.statue) { if (T.cool > 0) { T.cool -= dt; continue; } const n = Math.min(12, T.pray[0] || 0); if (!n) continue; T.by = 0; T.prog += n * dt / (T.offer ? 60 : T.deed ? 160 * T.deed.long : 130); if (T.prog < 1) continue; // savoir : réservé au joueur
+    if (T.statue) { if (T.cool > 0) { T.cool -= dt; continue; } const P = prayer(g, T); if (!P.n) { if (!g.calm) T.prog = Math.max(0, T.prog - dt / P.secs / 4); continue; } T.by = 0; T.prog += P.pace * dt / P.secs; if (T.prog < 1) continue; // savoir : réservé au joueur
       T.left = 0; if (T.again) { T.left = 1; T.prog = 0; T.cool = T.again; } if (T.deed) { deed(g, T); continue; } const q = g.tribes[0]; for (const x of T.gifts) if (x.n) { q.spells[x.id].n = T.again ? Math.max(q.spells[x.id].n, Math.min(SPELL[x.id].max, q.spells[x.id].n + x.n)) : q.spells[x.id].n + x.n; (q.gifted = q.gifted || new Set()).add(x.id); } else if (x.b) { if (!q.builds.includes(x.id)) q.builds.push(x.id); } else { q.allow.add(x.id); q.spells[x.id].n = Math.max(1, q.spells[x.id].n); } g.fx.push({ t: 'learn', x: T.x, z: T.z, tribe: 0, gifts: T.gifts, vault: T.vault }); continue; }
     let t = -1, a = 0, b = 0; T.pray.forEach((n, i) => { if (n > a) { b = a; a = n; t = i; } else if (n > b) b = n; }); // totem : sort bonus, long rituel que toutes les tribus entendent
     if (t < 0 && g.race && T.gift === 'arma') { T.cry = null; T.prog = 0; continue; }
     if (t < 0 || a <= b) { if (t < 0 && T.prog > 0) { T.prog = Math.max(0, T.prog - dt / 90); if (!T.prog) T.cry = null; } continue; }
     if (g.race && T.gift === 'arma') {
-      if (T.by !== t) { T.by = t; T.cry = null; } g.race[t] += Math.min(12, a - b) * dt / RACE * (t ? [0.6, 0.85, 1][g.level] : 1); T.prog = g.race[t]; if (T.cry == null) { T.cry = g.time; if (g.time > (T.loudT || 0)) { T.loudT = g.time + 45; g.fx.push({ t: 'rite', tribe: t, x: T.x, z: T.z, gift: T.gift }); } }
+      if (T.by !== t) { T.by = t; T.cry = null; } g.race[t] += prayer(g, T).pace * dt / prayer(g, T).secs * (t ? [0.6, 0.85, 1][g.level] : 1); T.prog = g.race[t]; if (T.cry == null) { T.cry = g.time; if (g.time > (T.loudT || 0)) { T.loudT = g.time + 45; g.fx.push({ t: 'rite', tribe: t, x: T.x, z: T.z, gift: T.gift }); } }
       if (g.race[t] >= 1 && g.winner == null) { T.left = 0; g.tribes[t].rites = (g.tribes[t].rites || 0) + 1; g.fx.push({ t: 'arma', x: T.x, z: T.z }); g.winner = t; if (t) g.lostBy = 'race'; else g.won = 'race'; } continue;
     }
     if (T.by !== t) { T.by = t; T.prog = 0; T.cry = null; }
-    T.prog += Math.min(12, a - b) * dt / RITE * (g.calm ? 4 : 1); if (T.cry == null && T.prog > 0.015) { T.cry = g.time; g.fx.push({ t: 'rite', tribe: t, x: T.x, z: T.z, gift: T.gift }); }
+    { const P = prayer(g, T); T.prog += P.pace * dt / P.secs * (g.calm ? 2 : 1); } if (T.cry == null && T.prog > 0.015) { T.cry = g.time; g.fx.push({ t: 'rite', tribe: t, x: T.x, z: T.z, gift: T.gift }); }
     if (T.prog >= 1) { T.prog = 0; T.left--; T.cry = null; g.tribes[t].rites = (g.tribes[t].rites || 0) + 1; g.tribes[t].spells[T.gift].n += T.n || 1; for (const u of g.units) if (u.t === t && u.st === 'pray' && u.o.t === T) set(u, 'idle'); g.fx.push({ t: 'totem', x: T.x, z: T.z, tribe: t, gift: T.gift }); } }
   // Sol
   g.lavaT += dt; if (g.lavaT > 0.1) { g.lavaT = 0; if (g.lavaOn) lavaStep(g); }
@@ -1558,5 +1567,5 @@ function chronicle(g, dt, from) {
 }
 
 
-root.Sim = { BONUS, DEEDS, RIFT, act, refOf, canCast, print, loads, FAITH, GAP, stop, enemy, preachR, FOG, fits, sight, look, SIEGE, drowns, birthRate, PREACH, field, reachable, roads, ramp, TOWER, STEEP, passes, crowded, manned, pending, ORDER, RARE, LEARN, mapOf, PLAN, SPRING, inLand, landR, knownAt, lessons, save, load, STYLE, WILD, KIND, BUILD, SPELL, VEH, HUT, MAPS, UNLOCK, HEAVY, mayUse, known, ALLB, ALLS, POPMAX, wrap, wd, dist, heightAt, clamp, terrain, newGame, step, order, place, canPlace, castOrder, castRange, housing, pop, leave, near, sendVehicle, unload, pileNeed, vehiclesOf, door };
+root.Sim = { prayer, PRIEST, BONUS, DEEDS, RIFT, act, refOf, canCast, print, loads, FAITH, GAP, stop, enemy, preachR, FOG, fits, sight, look, SIEGE, drowns, birthRate, PREACH, field, reachable, roads, ramp, TOWER, STEEP, passes, crowded, manned, pending, ORDER, RARE, LEARN, mapOf, PLAN, SPRING, inLand, landR, knownAt, lessons, save, load, STYLE, WILD, KIND, BUILD, SPELL, VEH, HUT, MAPS, UNLOCK, HEAVY, mayUse, known, ALLB, ALLS, POPMAX, wrap, wd, dist, heightAt, clamp, terrain, newGame, step, order, place, canPlace, castOrder, castRange, housing, pop, leave, near, sendVehicle, unload, pileNeed, vehiclesOf, door };
 })(typeof window !== 'undefined' ? window : globalThis);
