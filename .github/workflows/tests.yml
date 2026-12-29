@@ -18,4 +18,6 @@ jobs:
       - run: node tests/duels.js
       - run: node tests/melee.js
       - run: node tests/oisifs.js
+      - run: node tests/reseau.js
+      - run: node tests/liaison.js
       - run: node tests/parties.js 4

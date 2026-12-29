@@ -21,6 +21,7 @@ Le jeu charge Three.js 0.160 et ses polices depuis internet. Il est prévu pour 
 | `jeu/ui.js` | Menus, commandes, panneau à onglets, plan, bilan de partie, son. |
 | `jeu/lang.js` | Version anglaise. Le français reste écrit dans le code et sert de clé : `tr('texte')` ou `` tr`texte ${x}` ``. Une ligne absente s'affiche en français. |
 | `jeu/touches.js` | Touches modifiables : le code parle toujours de la touche d'origine (« KeyT »), ce fichier la traduit et donne le nom à afficher. |
+| `jeu/reseau.js` | Parties à plusieurs : salon par code et tours synchronisés. Seuls les ordres circulent ; chaque machine calcule la même partie, compare une empreinte et se recale sur l'hôte en cas d'écart. Liaison par la salle de la page Claude, ou directe entre navigateurs (PeerJS) ailleurs. |
 | `jeu/son.js` | Bruitages synthétisés, avec délai minimal par son et budget commun en combat, et enchaînement des musiques. |
 | `jeu/musique/` | Cinq morceaux mp3, composés et rendus par `outils/musique.py`. Pour en remplacer un, garder le même nom et ajuster sa durée dans `DUR` (`son.js`). |
 | `jeu/index.html` | Page et styles. |
@@ -55,6 +56,8 @@ node tests/charge.js        # recharge ouverte ou coupée, partage du mana
 node tests/duels.js         # triangle des unités et armées variées
 node tests/melee.js         # prêcheurs en pleine bataille, poursuites et retour en place
 node tests/oisifs.js        # personne ne reste figé ou sans travail sur de vraies parties
+node tests/reseau.js        # deux à quatre machines calculent exactement la même partie
+node tests/liaison.js       # salon, retards, pertes, départs et recalage
 node tests/parties.js 5     # cinq minutes de partie sur chaque planète, avec sauvegarde et reprise
 ```
 
