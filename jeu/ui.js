@@ -58,9 +58,9 @@ function safeColors(mine) { // une couleur par rivale, distincte pour tous
   const col = [mine]; for (const pool of SAFE) { const c = [...pool, ...SPARE].filter(x => !col.includes(x)), far = x => Math.min(...col.map(y => apart(x, y))); col.push(c.find(x => far(x) >= 17) || c.sort((a, b) => far(b) - far(a))[0]); } return col;
 }
 const VOLS = [tr('Non'), tr('Faible'), tr('Moyen'), tr('Fort')], SIZES = [0.85, 1, 1.15, 1.3];
-const shift = () => { V.offset = demo ? 0.2 : 126 * (parseFloat(document.documentElement.style.getPropertyValue('--z')) || 1) / innerWidth; }; // le panneau cache la gauche : la scène se centre sur le reste
+const shift = () => { V.offset = demo ? 0.2 : 150 * (parseFloat(document.documentElement.style.getPropertyValue('--z')) || 1) / innerWidth; }; // le panneau cache la gauche : la scène se centre sur le reste
 function fit() { // la taille choisie, bridée si la fenêtre est trop petite pour tout loger
-  const z = opt.size || 1, r = document.documentElement.style; r.setProperty('--z', z <= 1 ? z : Math.max(1, Math.min(z, innerWidth / 1180, innerHeight / 700)).toFixed(3)); r.setProperty('--zm', z);
+  const z = opt.size || 1, big = Sim.clamp(Math.min(innerWidth / 1250, innerHeight / 830), 1, 1.45), r = document.documentElement.style; r.setProperty('--z', z < 1 ? z * big : Math.max(1, Math.min(z * big, innerWidth / 1150, innerHeight / 660)).toFixed(3)); // l'interface grandit avec la fenêtre r.setProperty('--zm', z);
 }
 let MW = 0; // rang de ma tribu parmi les quatre apparences
 function wear() { // le joueur choisit son espèce et sa couleur ; la rivale qui les portait prend les nôtres
@@ -125,7 +125,7 @@ function begin(isDemo) {
   $('pause').hidden = $('spd').hidden = !!g.multi; $('net').hidden = true; if (g.multi) speed = 1; past.clear(); here.clear();
   $('voice').hidden = $('find').hidden = true; fresh.clear(); voiceT = voiceN = 0; sel.clear(); selB = selV = null; mode = null; over = false; ping = null; msgT = 0; saveT = 20; tabSig = ''; groups = g.groups || (g.groups = [[], [], [], []]); $('msg').textContent = ''; paused = false; $('pause').textContent = tr('Pause'); V.clear(); view.me = isDemo ? null : ME; shift();
   const b = g.tribes[ME].base; cam.x = b.x; cam.z = b.z + (isDemo ? 8 : 3); cam.yaw = 0; cam.want = 0; cam.dist = isDemo ? 66 : 34; cam.tx = null; $('hud').hidden = isDemo; window.SPOREE.g = g;
-  if (!isDemo) { if (T().shaman) sel.add(T().shaman); makeBars(); setTab('spells'); running = true; $('ui').hidden = true; $('hud').classList.remove('back'); $('alarm').hidden = true; bars(); } else running = false;
+  if (!isDemo) { if (T().shaman) sel.add(T().shaman); makeBars(); setTab('build'); running = true; $('ui').hidden = true; $('hud').classList.remove('back'); $('alarm').hidden = true; bars(); } else running = false;
   Tuto.begin(g, { cam, sel, groups: () => groups, key: k => sMap[k] || '', foe: () => tribe(1), good: () => { snd('built'); } });
 }
 /* ---------- À plusieurs : ce que le réseau (reseau.js) demande à l'interface ---------- */
@@ -335,9 +335,14 @@ function charge(k, solo) { // ouvre ou coupe la recharge d'un sort ; solo : ne g
 }
 function chargeAll(v) { act({ k: 'charge', l: [...T().allow], v: v ? 1 : 0 }); snd('sel'); bars(); }
 /* Onglets du panneau : ils suivent la sélection, un clic garde l'onglet jusqu'à la sélection suivante. */
-const TABS = ['build', 'spells', 'folk']; let tab = 'spells', tabSig = '';
-function setTab(v) { tab = v; for (const k of TABS) { $(k).hidden = k !== v; $('tabs').querySelector(`[data-tab=${k}]`).setAttribute('aria-selected', k === v); } $('body').scrollTop = 0; hoverS = null; $('sinfo').hidden = true; bars(); }
-function followTab() { let v = ''; for (const u of sel) { if (u.k === 'shaman') { v = 'spells'; break; } v = FIGHT.includes(u.k) || u.k === 'spy' ? 'folk' : v || 'build'; } if (v === tabSig) return; tabSig = v; if (v && v !== tab && !mode) setTab(v); }
+const TABS = ['build', 'folk']; let tab = 'build', tabSig = '';
+/* Les sorts restent en bas du panneau. Au-dessus, bâtiments et population : ensemble si la hauteur le permet, sinon en deux onglets. */
+let both = false;
+function stack() { const B = $('body'), L = $('left'), few = $('spells').querySelectorAll('[data-s]').length < 10; $('spells').classList.toggle('few', few); $('left').classList.toggle('many', $('spells').querySelectorAll('[data-s]').length > 12); for (const k of TABS) $(k).hidden = false; const h = $('build').offsetHeight + $('folk').offsetHeight + 62, room = B.clientHeight + (both ? 0 : $('tabs').offsetHeight + 8), v = h <= room - (both ? 0 : 6); if (v !== both) { both = v; L.classList.toggle('both', v); } for (const k of TABS) $(k).hidden = !both && k !== tab; }
+function setTab(v) { if (!TABS.includes(v)) return bars(); tab = v; for (const k of TABS) { $(k).hidden = !both && k !== v; $('tabs').querySelector(`[data-tab=${k}]`).setAttribute('aria-selected', k === v); } $('body').scrollTop = 0; hoverS = null; $('sinfo').hidden = true; bars(); }
+let stayFolk = false; // on compose une sélection dans l'onglet Population : il reste ouvert pour les clics suivants
+$('folk').addEventListener('pointerdown', () => { stayFolk = true; }, true); $('c').addEventListener('pointerdown', () => { stayFolk = false; }, true); $('tabs').addEventListener('pointerdown', () => { stayFolk = false; }, true);
+function followTab() { let v = ''; for (const u of sel) { if (u.k === 'shaman') { break; } v = FIGHT.includes(u.k) || u.k === 'spy' ? 'folk' : v || 'build'; } if (v === tabSig) return; tabSig = v; if (stayFolk) return; if (v && v !== tab && !mode) setTab(v); }
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { b.blur(); setTab(b.dataset.tab); } });
 function pickSpell(k) { if (!k) return; if (mode && mode.spell === k) return setMode(null); const s = T().spells[k]; if (!T().allow.has(k) && !s.n) return goLearn(k); if (!T().shaman) { snd('no'); return say(tr('La chamane renaît bientôt.')); } if (!s.n) { if (!s.on) return charge(k); snd('no'); return say(tr`${SPELL[k].nom} : encore ${secs((SPELL[k].cost - s.m) / (s.r || 0.01))} de recharge.`); } setMode({ spell: k }); }
 const busy = u => u.st === 'build' || u.st === 'train' || u.st === 'fetch' || u.st === 'pray' ? 60 : u.st === 'in' ? 25 : 0;
@@ -457,8 +462,18 @@ function sKeys() { // chaque sort garde sa touche ; un nouveau sort prend la pre
 }
 let sMap = {}, hoverS = null;
 function bindKey(k, d) { const was = sMap[k], o = Object.keys(sMap).find(q => sMap[q] === d); if (o === k) return; opt.skeys = { ...opt.skeys, ...sMap, [k]: d }; if (o) { if (was) opt.skeys[o] = was; else delete opt.skeys[o]; } store.set('sporee-options', opt); barKey = ''; snd('order'); say(tr`${SPELL[k].nom} : touche ${d}.`, 4); bars(); }
+/* Étiquettes au-dessus des lieux de prière : l'icône dit ce qu'on y gagne, la couleur et la taille disent ce que ça vaut */
+const GLOBE = '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="16" cy="16" r="11"/><path d="M5 16h22M16 5c-6 7-6 15 0 22M16 5c6 7 6 15 0 22"/></svg>';
+const markOf = t => t.deed ? ['world', GLOBE, tr('Totem du monde')] : t.again ? ['obel', ICON[t.gifts[0].id], t.cool > 0 ? `${Math.ceil(t.cool)} s` : tr('Obélisque')] : t.offer ? ['offer', ICON[t.gifts[0].id], gifts(t)] : t.vault != null ? ['vault', ICON[t.gifts[0].id], gifts(t)] : t.statue ? ['know', ICON[t.gifts[0].id], gifts(t)] : ['rite', ICON[t.gift], SPELL[t.gift].nom + (t.n > 1 ? ` ×${t.n}` : '')];
+const chips = new Map();
+function marks() {
+  const box = $('marks'), on = !demo && !over && $('ui').hidden; box.hidden = !on; if (!on) return; const zz = parseFloat(document.documentElement.style.getPropertyValue('--z')) || 1, edge = 300 * zz + 20; for (const [t, e] of chips) if (!t.left || !g.totems.includes(t)) { e.remove(); chips.delete(t); }
+  for (const t of g.totems) if (t.left) { let e = chips.get(t); const far = dist(t, cam), s = far < 62 && Sim.sight(g, t) ? V.toScreen(t.x, t.z, Math.max(0, alt(t)) + (t.offer && !t.again ? 2 : 6.2)) : null; if (!s || s.x < edge || s.x > innerWidth + 20 || s.y > innerHeight) { if (e) e.hidden = true; continue; } s.y = Math.max(s.y, 104 * zz); s.x = Math.min(s.x, innerWidth - 84 * zz);
+    const [k, ic, n] = markOf(t); if (!e) { e = document.createElement('div'); e.innerHTML = '<i></i><b></b><u><s></s></u>'; e.firstChild.innerHTML = ic; box.append(e); chips.set(t, e); }
+    e.className = k + (cam.dist > 62 && k !== 'know' && k !== 'vault' ? ' mini' : ''); e.hidden = false; txt(e.children[1], n); e.lastChild.hidden = !(t.prog > 0.01); e.lastChild.firstChild.style.width = Math.min(100, (t.race && t.gift === 'arma' ? 0 : t.prog) * 100) + '%'; e.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,-100%) scale(${Sim.clamp(38 / cam.dist, 0.62, 1.05).toFixed(2)})`; }
+}
 const teacher = (id, b) => g.totems.find(t => t.statue && t.left && !t.offer && !t.deed && t.gifts.some(x => x.id === id && !!x.b === !!b));
-function goLearn(id, b) { const t = teacher(id, b), n = (b ? BUILD[id] : SPELL[id]).nom; snd('no'); if (t) { V.focus(t.x, t.z); ping = { x: t.x, z: t.z, t: 5 }; mark(t, SUN, 2.8); say(t.vault != null ? tr`Les ${foeOfVault(t)} gardent ce savoir dans leur camp : ${n}. Ouvre-toi un chemin, puis fais prier la chamane.` : tr`${n} s’apprend ici : envoie la chamane prier.`, 7); } else say(tr`${n} n’est pas encore connu.`); }
+function goLearn(id, b) { const t = teacher(id, b), n = (b ? BUILD[id] : SPELL[id]).nom; snd('no'); if (t) { V.focus(t.x, t.z); ping = { x: t.x, z: t.z, t: 5 }; mark(t, SUN, 2.8); say(t.vault != null ? tr`Quelques ${foeOfVault(t)} gardent ce savoir, à l’écart de leur camp : ${n}. Bats les gardes, puis fais prier la chamane.` : tr`${n} s’apprend ici : envoie la chamane prier.`, 7); } else say(tr`${n} n’est pas encore connu.`); }
 /* Changer une touche : écran « Touches » des options. */
 let asking = null, keyNote = '';
 function askKey(d) { asking = asking === d ? null : d; keyNote = ''; keysScreen(); }
@@ -503,11 +518,11 @@ function spellBtn(b) { const k = b.dataset.s; b.classList.toggle('fresh', fresh.
 function place(b, h) { // fiche à droite du panneau, à hauteur du bouton
   const e = $('sinfo'), z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1; if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } e.hidden = false; e.style.top = Math.max(8, Math.min(b.getBoundingClientRect().top / z, innerHeight / z - e.offsetHeight - 10)) + 'px';
 }
-/* Partage du mana en tête de l'onglet Sorts ; dans les autres onglets, une ligne garde les sorts prêts ou en charge. */
+/* Partage du mana en tête des sorts */
 let readyKey = '';
 function loadBar() {
   const t = T(), l = Sim.loads(g, t), c = (t.income / (l.length || 1)).toFixed(1).replace('.', LANG === 'en' ? '.' : ','); txt($('share').firstChild, l.length ? tr`${l.length} en charge, ${c}/s chacun` : tr('Aucun sort en charge')); $('share').classList.toggle('warn', !l.length);
-  const r = tab === 'spells' ? [] : slots().filter(k => t.spells[k].n || l.includes(k)), rk = r.join(), q = $('ready'); if (rk !== readyKey) { readyKey = rk; q.hidden = !r.length; q.innerHTML = `<h3>${tr('Sorts')}</h3>` + r.map(k => `<button data-s="${k}" style="--f:${hueOf(k)}" aria-label="${SPELL[k].nom}"><i class="f"></i><i class="desk">${sMap[k] || ''}</i>${ICON[k]}<b></b></button>`).join(''); q.querySelectorAll('[data-s]').forEach(spellBtn); }
+  const r = [], rk = r.join(), q = $('ready'); if (rk !== readyKey) { readyKey = rk; q.hidden = !r.length; q.innerHTML = `<h3>${tr('Sorts')}</h3>` + r.map(k => `<button data-s="${k}" style="--f:${hueOf(k)}" aria-label="${SPELL[k].nom}"><i class="f"></i><i class="desk">${sMap[k] || ''}</i>${ICON[k]}<b></b></button>`).join(''); q.querySelectorAll('[data-s]').forEach(spellBtn); }
   for (const b of q.querySelectorAll('[data-s]')) { const k = b.dataset.s, s = t.spells[k]; b.classList.toggle('some', s.n > 0); b.classList.toggle('on', !!mode && mode.spell === k); b.firstChild.style.transform = `scaleX(${l.includes(k) ? s.m / SPELL[k].cost : 0})`; txt(b.lastChild, s.n || (s.r ? short((SPELL[k].cost - s.m) / s.r) : '…')); }
   if (!opt.tipLoad && t.allow.size > 2 && msgT <= 0 && !g.calm) { opt.tipLoad = 1; store.set('sporee-options', opt); say(tr('Le mana se partage entre les sorts en charge. Clic droit sur un sort pour le couper ou le relancer.'), 12); }
 }
@@ -521,7 +536,7 @@ const short = s => s < 100 ? Math.ceil(s) : s < 600 ? Math.ceil(s / 60) + '′' 
 const secs = s => s >= 600 ? 'long' : s >= 100 ? Math.ceil(s / 60) + ' min' : Math.ceil(s) + ' s';
 const txt = (e, v) => { v = '' + v; if (e.textContent !== v) e.textContent = v; };
 function bars() {
-  if (demo) return; const t = T(); goal(); followTab(); if (slots().join() !== barKey) spellBar(); loadBar();
+  if (demo) return; const t = T(); goal(); followTab(); if (slots().join() !== barKey) spellBar(); loadBar(); stack();
   $('spells').querySelectorAll('[data-s]').forEach(b => { const k = b.dataset.s, s = t.spells[k], m = SPELL[k].max, ok = t.allow.has(k), locked = !ok && !s.n, c = b.classList;
     c.toggle('ready', s.n > 0); c.toggle('locked', locked); const at = ok && t.load.includes(k); c.toggle('load', at); c.toggle('off', ok && !s.on); c.toggle('on', !!mode && mode.spell === k); b.querySelector('.f').style.transform = `scaleY(${locked || s.n >= m ? 0 : s.m / SPELL[k].cost})`;
     txt(b.querySelector('.t'), ok && !s.on ? '❚❚' : locked || !ok || s.n || !at ? '' : s.r ? short((SPELL[k].cost - s.m) / s.r) : '…'); const d = locked ? LOCK : ok ? Array.from({ length: m }, (_, i) => `<i${i < s.n ? ' class="x"' : ''}></i>`).join('') : `<i class="x"></i>`.repeat(Math.min(5, s.n)); if (b.dataset.d !== d) { b.dataset.d = d; b.querySelector('u').innerHTML = d; } });
@@ -655,7 +670,7 @@ function frame(dt) {
   if (mode && !demo) { const p = mouse.in && V.pick(mouse.x, mouse.y), sh = T().shaman; if (mode.patrol) { if (p) view.cursor = { x: p.x, z: p.z, r: 1.6, col: SUN }; } else if (mode.spell) { if (!T().spells[mode.spell].n) setMode(null); else { const rr = sh ? Sim.castRange(g, sh, mode.spell) : 0; if (sh) view.range = { x: sh.x, z: sh.z, r: rr }; if (p) view.cursor = { x: p.x, z: p.z, r: SPELL[mode.spell].r, col: sh && dist(sh, p) <= rr ? '#8ff0dc' : '#ffcb4d' }; } } else if (p) { const ok = Sim.canPlace(g, mode.build, p.x, p.z, ME); if (ok && Sim.drowns(g, p)) say(tr('Cet endroit sera noyé par la marée.'), 1); view.ghost = { type: mode.build, x: p.x, z: p.z, ok, rot }; view.cursor = { x: p.x, z: p.z, r: BUILD[mode.build].r + 0.4, col: ok ? opt.cvd ? LK.good : '#8dffb0' : LK.bad }; } }
   view.beacon = !demo && running ? Tuto.tick(dt) : null;
   if (!demo && running && !paused && (chantT -= dt) <= 0) { chantT = 0.5; let v = 0; for (const u of g.units) if (u.k === 'preacher' && u.preachT != null && g.time - u.preachT < 0.4) v = Math.max(v, 1 - dist(u, cam) / 38); if (v > 0.05) { snd('chant', v); chantT = 6; } }
-  if (Net.live) between(() => V.draw(g, dt, view)); else V.draw(g, dt, view); if ((uiT -= dt) <= 0) { uiT = 0.15; if (!demo) { bars(); minimap(); chatter(); const hv = running && mouse.in && !mode && !drag && matchMedia('(hover:hover)').matches, a = !hv ? null : sel.size || selV || selB ? plan(mouse.x, mouse.y) : about(mouse.x, mouse.y), e = $('tip'); view.hover = hv ? uAt(mouse.x, mouse.y, 22, u => u.t !== WILD && !u.ghost && Sim.sight(g, u) === 255 && !(foeT(u.t) && u.inv > 0)) : null; e.hidden = !(a && a.t); if (a && a.t) { txt(e, a.t); e.style.background = a.c; } } } if (!demo && g.winner != null && !over) finish();
+  if (Net.live) between(() => V.draw(g, dt, view)); else V.draw(g, dt, view); marks(); if ((uiT -= dt) <= 0) { uiT = 0.15; if (!demo) { bars(); minimap(); chatter(); const hv = running && mouse.in && !mode && !drag && matchMedia('(hover:hover)').matches, a = !hv ? null : sel.size || selV || selB ? plan(mouse.x, mouse.y) : about(mouse.x, mouse.y), e = $('tip'); view.hover = hv ? uAt(mouse.x, mouse.y, 22, u => u.t !== WILD && !u.ghost && Sim.sight(g, u) === 255 && !(foeT(u.t) && u.inv > 0)) : null; e.hidden = !(a && a.t); if (a && a.t) { txt(e, a.t); e.style.background = a.c; } } } if (!demo && g.winner != null && !over) finish();
 }
 window.SPOREE = { frame, launch, setup, opt, manual: false, sel, show, get g2() { return g; } };
 let ok3d = true; setup.map = nextMap();

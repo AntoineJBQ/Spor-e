@@ -64,6 +64,8 @@ node tests/vehicules.js     # barques et ballons, et débarquements des rivales
 node tests/economie.js      # durée des chantiers et croissance de la population
 node tests/scenarios.js     # ronde, escorte, vol, totems du monde, failles, planètes bonus
 node tests/prieres.js       # prier au bon totem, par les mêmes ordres que la souris
+node tests/fosse.js         # planète 3 : la fosse et trois cracheurs en temps raisonnable
+node tests/reprise.js       # les effets en cours survivent à une sauvegarde
 node tests/reseau.js        # deux à quatre machines calculent exactement la même partie
 node tests/liaison.js       # salon, retards, pertes, départs et recalage
 node tests/parties.js 5     # cinq minutes de partie sur chaque planète, avec sauvegarde et reprise
