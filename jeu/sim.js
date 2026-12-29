@@ -46,7 +46,7 @@ const BUILD = { // quantités de bois de l'original pour les huttes et les engin
   port:    { nom: tr('Chantier naval'), r: 2.0, wood: 5, hp: 360, makes: 'boat',    vwood: 4 },
   hangar:  { nom: tr('Atelier à ballons'), r: 2.1, wood: 8, hp: 360, makes: 'balloon', vwood: 3 }
 };
-const VEH = { boat: { nom: tr('Barque'), cap: 5, spd: 5.2, hp: 240 }, balloon: { nom: tr('Ballon'), cap: 3, spd: 4.6, hp: 150 } };
+const VEH = { boat: { nom: tr('Barque'), cap: 5, spd: 5.2, hp: 240 }, balloon: { nom: tr('Ballon'), cap: 2, spd: 4.6, hp: 150 } };
 const HUT = { cap: [0, 3, 4, 5], room: [0, 3, 6, 9], birth: [0, 46, 32, 23], nom: ['', tr('Petite hutte'), tr('Hutte moyenne'), tr('Grande hutte')] };
 const SPELL = {
   blast:     { nom: tr('Souffle'),       cost: 26,  max: 4, range: 9,  r: 3.4 },
@@ -1208,7 +1208,7 @@ function brain(g, T, dt) {
       const rich = b => force(g, b, 10, u => u.t === b.t), alt = boat ? g.tribes.filter(q => q !== T && !q.out && enemy(q.id, T.id)) : [E], to = alt[(B.landN || 0) % alt.length], q = g.buildings.filter(b => b.t === to.id && b.type === 'hut' && b.done >= 1).sort((a, b) => rich(a) - rich(b)); let ok = false;
       for (const b of lv ? q.slice(0, 5) : q.sort((a, b) => a.id * 7 % 11 - b.id * 7 % 11).slice(0, 5)) { const a = g.rand() * 7, p = { x: b.x + Math.cos(a) * 5, z: b.z + Math.sin(a) * 5 }; sendVehicle(g, v, p.x, p.z); if (boat) { const w = v.goal && shore(g, v.goal, 6); if (!w || g.comp[cell(w)] !== g.comp[cell(b)]) continue; v.dest = w; } ok = true; break; } // la barque ne part que si l'on peut ensuite rejoindre la hutte à pied
       if (ok) { if (g.time >= (B.seaT || 0)) { B.seaGo = g.time + 9; B.seaT = g.time + [120, 80, 55][lv] * (g.tribes.length > 2 && boat ? 1.5 : 1); } v.inside.forEach(u => { u.raid = true; }); } else { v.goal = null; B.landN = (B.landN || 0) + 1; unload(g, v); v.rest = g.time + 20; } }
-    else if (!coming && !v.inside.length && near1 && !(v.rest > g.time) && !(B.hot > 3)) { const l = troop.filter(u => (u.k === 'fire' || boat && u.k === 'warrior') && (u.st === 'idle' || B.attacking && isle && u.st === 'move') && g.comp[cell(u)] === C).sort((a, b) => dist(a, v) - dist(b, v)).slice(0, boat ? 5 : 3); if (l.length > (boat ? 2 : 1)) order(g, l, 'board', { v }); }
+    else if (!coming && !v.inside.length && near1 && !(v.rest > g.time) && !(B.hot > 3)) { const l = troop.filter(u => (u.k === 'fire' || boat && u.k === 'warrior') && (u.st === 'idle' || B.attacking && isle && u.st === 'move') && g.comp[cell(u)] === C).sort((a, b) => dist(a, v) - dist(b, v)).slice(0, VEH[v.type].cap); if (l.length > (boat ? 2 : 1)) order(g, l, 'board', { v }); }
     else if (!coming && v.inside.length === 1 && near1) unload(g, v);
     else if (boat && !near1 && !coming) { // une troupe restée au loin sans cible remonte à bord, puis la barque rentre
       const lost = v.inside.length < 5 && !(v.pick > g.time) ? army.filter(u => u.st === 'idle' && !u.tgt && !u.post && dist(u, v) < 30 && g.comp[cell(u)] !== C && g.comp[cell(u)] === g.comp[cell(shore(g, v, 6) || home)]).slice(0, 5 - v.inside.length) : [];
