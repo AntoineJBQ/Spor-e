@@ -589,6 +589,16 @@ function foe(g, u, r) { // ennemi visible le plus proche, sans interrompre une c
   if (!best && u.k === 'fire') for (const v of g.vehicles) if (enemy(v.t, u.t) && v.inside.length) { const d = dist(u, v); if (d < r && d < bd) { bd = d; best = v; } }
   return best;
 }
+/* Assaut d'un bâtiment sur ordre du joueur : seuls comptent ceux qui s'en prennent aux nôtres, de près, ou de plus loin si l'un du groupe vient d'être touché. Un cracheur, lui, tire dès qu'ils approchent.
+   Tout se déduit de l'instant présent : dès que l'agresseur tombe, fuit ou s'occupe d'autre chose, l'assaut reprend. */
+const onAssault = (g, u) => u.st === 'attack' && u.o.target.bld && !g.tribes[u.t].ai;
+function aggressor(g, u) {
+  let hot = false, best = null, bd = 1e9; const far = KIND.fire.reach + 1; near(g, u.x, u.z, 5, q => { if (q.t === u.t && g.time - (q.hitAt == null ? -99 : q.hitAt) < 3) hot = true; });
+  near(g, u.x, u.z, hot || u.k === 'fire' ? far : 4, (o, d) => { if (!foeOf(o, u.t) || o.st === 'listen' || o.y > 3 || o.inv > 0 && d > 1.8 || o.k === 'spy' && o.reveal <= 0 && d > 1.2) return;
+    const T = o.tgt || o.st === 'attack' && o.o.target, bad = T && !T.bld && T.t === u.t || o.k === 'preacher' && g.time - (o.preachT == null ? -9 : o.preachT) < 0.5 || o.k === 'shaman' && hot; if (!bad) return;
+    if (o === u.tgt) d -= 1.5; if (d < bd) { bd = d; best = o; } });
+  return best;
+}
 function foeB(g, u, r) { if (g.calm && u.t) return null; let best = null, bd = r; for (const b of g.buildings) if (enemy(b.t, u.t) && b.type !== 'circle' && !b.razed && b.hp > 0) { const d = dist(u, b) - b.r; if (d < bd) { bd = d; best = b; } } return best; }
 
 
@@ -956,7 +966,8 @@ function unitStep(g, u, dt) {
     if (fighter && u.tgt && !u.tgt.bld && u.st !== 'attack' && u.st !== 'man' && !passive) { // on ne court pas après un fuyard quand un autre ennemi est là, et une troupe au repos ne s'éloigne pas
       const far = dist(u, u.tgt); if (far > reachOf(g, u, u.tgt) + 1) { const q = foe(g, u, Math.min(far, 9)); if (q && q !== u.tgt && dist(u, q) + 2 < far) u.tgt = q; }
       if (u.camp && u.st === 'idle' && dist(u, u.tgt) > 3 && dist(u, u.camp) > LEASH) { const p = u.camp; set(u, 'move', { x: p.x, z: p.z, back: 1 }); u.camp = p; return; } }
-    if (!passive && (!u.tgt || u.tgt.bld)) u.tgt = foe(g, u, u.st === 'man' ? TOWER + 5 : fighter ? o && o.back ? 5 : u.st === 'move' && u.k !== 'fire' ? 9 : 12.5 : hand ? 3 : u.k === 'brave' ? 5 : 3.2) || u.tgt;
+    if (fighter && onAssault(g, u)) u.tgt = aggressor(g, u);
+    else if (!passive && (!u.tgt || u.tgt.bld)) u.tgt = foe(g, u, u.st === 'man' ? TOWER + 5 : fighter ? o && o.back ? 5 : u.st === 'move' && u.k !== 'fire' ? 9 : 12.5 : hand ? 3 : u.k === 'brave' ? 5 : 3.2) || u.tgt;
     if (!passive && fighter && !u.post && !u.tgt && u.st !== 'attack' && u.st !== 'patrol' && u.st !== 'escort') u.tgt = foeB(g, u, u.st === 'move' ? 7 : 12); // personne en vue : on s'en prend aux bâtiments à portée
     if (fighter && u.st === 'idle' && !u.post && !(u.q && u.q.length) && !g.tribes[u.t].ai && !u.ghost) { // troupe du joueur au repos : elle retient sa place et y revient après le combat
       if (u.tgt) u.camp = u.camp || { x: u.x, z: u.z }; else if (u.camp) { const p = u.camp; if (dist(u, p) < 3) u.camp = null; else if (u.idle > 1.5) { set(u, 'move', { x: p.x, z: p.z, back: 1 }); return; } } }
@@ -1027,7 +1038,7 @@ function shotAt(g, T, s) {
   if (A.inB && (brave || !A.inB.hp || !enemy(A.inB.t, T.t))) return; near(g, T.x, T.z, 4, q => { if (q.t === T.t && q.k === T.k && q.st === 'idle' && !q.tgt && !q.post && !q.ghost) { q.tgt = A.inB || A; q.sore = g.time; q.think = 0.4; } });
 }
 function fight(g, u, T, dt) {
-  if (T.st === 'listen' && T.ear != null && !enemy(T.ear, u.t)) { u.tgt = null; if (u.st === 'attack') set(u, 'idle'); u.think = 0; return; } // il écoute un des nôtres : on ne le réveille pas
+  if (T.st === 'listen' && T.ear != null && !enemy(T.ear, u.t)) { u.tgt = null; if (u.st === 'attack' && u.o.target === T) set(u, 'idle'); u.think = 0; return; } // il écoute un des nôtres : on ne le réveille pas
   const K = KIND[u.k], reach = reachOf(g, u, T) + (T.bld ? T.r + 0.3 : 0), d = dist(u, T);
   if (u.k === 'fire' && !T.bld && !u.inB && T.k !== 'fire' && u.st !== 'ride') { // le cracheur se décale quand on lui arrive dessus
     if (u.backT > 0) { u.backT -= dt; const q = Math.max(0.1, d), p = { x: wrap(u.x - wd(u.x, T.x) / q * 2.5), z: wrap(u.z - wd(u.z, T.z) / q * 2.5) }; if (g.walk[cell(p)]) { go(g, u, p.x, p.z, 0.2, dt); return; } u.backT = 0; }
@@ -1035,7 +1046,7 @@ function fight(g, u, T, dt) {
   }
   if (d > reach) { u.run = (u.run || 0) + dt; let X = T.x, Z = T.z, lim = reach * 0.95;
     if (!T.bld && T.mob > 1 && d < 5 && u.k !== 'fire' && u.k !== 'preacher') { const a = Math.atan2(wd(T.x, u.x), wd(T.z, u.z)) + ((u.id % 5) - 2) * 0.55, p = { x: wrap(T.x + Math.sin(a) * reach * 0.8), z: wrap(T.z + Math.cos(a) * reach * 0.8) }; if (g.walk[cell(p)]) { X = p.x; Z = p.z; lim = 0.25; } } // à plusieurs, on encercle
-    const r = go(g, u, X, Z, lim, dt); if (r === 2) { u.tgt = null; if (u.st === 'attack') set(u, 'idle'); } return; }
+    const r = go(g, u, X, Z, lim, dt); if (r === 2) { u.tgt = null; if (u.st === 'attack' && u.o.target === T) set(u, 'idle'); } return; }
   u.yaw = Math.atan2(wd(u.x, T.x), wd(u.z, T.z)); u.act = true;
   if (u.k === 'preacher' && !T.bld && hears(T) && (open2(g, T) || d > KIND.preacher.reach)) return; // il prêche, voir preach() ; sinon il attend, sans frapper de loin
   if (u.cd > 0) return;
