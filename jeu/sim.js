@@ -210,10 +210,10 @@ PLAN.push(
 RIDGES.push([], []); RELIEF.push({ mesas: [], sites: [] }, { mesas: [], sites: [] });
 const OBELISKS = [[0, 9, [['lightning', 3], ['blast', 4], ['swarm', 2]]], [1, 13, [['tornado', 1], ['swarm', 3], ['ghost', 2]]], [2, 13, [['hypno', 2], ['lightning', 3], ['shield', 2]]], [3, 13, [['firestorm', 1], ['quake', 1], ['lightning', 2]]]];
 const passes = M => (M.ridges || []).flatMap(([a, b, c, d, , , l]) => l.map(([t]) => ({ x: a + (c - a) * t, z: b + (d - b) * t })));
-/* Échelle classique : corps plus petits et plus serrés, grandes cartes resserrées, 200 habitants par tribu, naissances plus rapides. */
-const TINY = 0.72, small0 = () => !!root.SPOREE_SMALL, big = new Map();
-function mapOf(i, small = small0()) {
-  const P = PLAN[i], F = RELIEF[i], M = Object.assign({ rivers: [] }, MAPS[i], P, { ridges: RIDGES[i] }, F), K = P.k > 1 && small ? 1 + (P.k - 1) * 0.45 : P.k, key = i + (small ? 's' : ''); if (!K || K === 1) return M; if (big.has(key)) return big.get(key);
+/* Échelle classique (small) : corps plus petits et plus serrés, 200 habitants par tribu, naissances plus rapides. Les grandes cartes peuvent en plus être resserrées (tight). */
+const TINY = 0.72, small0 = () => !!root.SPOREE_SMALL, tight0 = () => small0() && !root.SPOREE_VAST, big = new Map();
+function mapOf(i, tight = tight0()) { // tight : grande carte resserrée
+  const P = PLAN[i], F = RELIEF[i], M = Object.assign({ rivers: [] }, MAPS[i], P, { ridges: RIDGES[i] }, F), K = P.k > 1 && tight ? 1 + (P.k - 1) * 0.45 : P.k, key = i + (tight ? 's' : ''); if (!K || K === 1) return M; if (big.has(key)) return big.get(key);
   const c = v => Math.round(128 + (v - 64) * K), B = Object.assign({}, M, { size: 256, tree: M.tree * K * K, isles: M.isles.map(([x, z, r]) => [c(x), c(z), r * K]), paths: (M.paths || []).map(([a, b, d, e, w]) => [c(a), c(b), c(d), c(e), w * (1 + (K - 1) * 0.5)]), lakes: (M.lakes || []).map(([x, z, r]) => [c(x), c(z), r * (1 + (K - 1) * 0.8)]), peaks: (M.peaks || []).map(([x, z, r, h]) => [c(x), c(z), r * K, h * 1.1]), starts: M.starts.map(([x, z]) => [c(x), c(z)]), totems: M.totems.map(([x, z, ...q]) => [c(x), c(z), ...q]), packs: M.packs.flatMap(([x, z, n]) => [[c(x), c(z), n], [c(x) + 9, c(z) - 6, 5]]), steps: P.steps.map(([x, z, q]) => [c(x), c(z), q]), springs: P.springs.map(([x, z]) => [c(x), c(z)]), cages: P.cages && P.cages.map(([x, z, n]) => [c(x), c(z), n]), ridges: RIDGES[i].map(([a, b, d, e, w, h, l]) => [c(a), c(b), c(d), c(e), w * 1.15, h, l.map(([t, q]) => [t, q * 1.2])]), mesas: F.mesas.map(([x, z, r, h, a]) => [c(x), c(z), r * (1 + (K - 1) * 0.6), h, a]), rivers: (F.rivers || []).map(([a, b, d, e, w, l]) => [c(a), c(b), c(d), c(e), w * 1.15, l]), sites: F.sites.map(([x, z, n]) => [c(x), c(z), n]), deeds: P.deeds && P.deeds.map(d => Object.assign({}, d, d.to ? { to: d.to.map(c) } : {})), groves: P.groves.map(([x, z]) => [c(x), c(z)]) });
   big.set(key, B); return B;
 }
@@ -295,8 +295,8 @@ function noiseLayer(R, base) { let period = base; // bruit de valeur qui se racc
   };
 }
 
-function terrain(map, seed, small) {
-  const M = mapOf(map, small), was = N; setSize(M.size || 128); const out = shape(M, seed); out.N = N; setSize(was); return out;
+function terrain(map, seed, tight) {
+  const M = mapOf(map, tight), was = N; setSize(M.size || 128); const out = shape(M, seed); out.N = N; setSize(was); return out;
 }
 function shape(M, seed) {
   const R = rng(seed || M.seed), n1 = noiseLayer(R, 8), n2 = noiseLayer(R, 20), n3 = noiseLayer(R, 44), H = new Float32Array(N * N);
@@ -327,7 +327,7 @@ function shape(M, seed) {
 const WOODS = 135, REGROW = 0.02, SAPLING = 16;
 function newGame(opts) {
   opts = Object.assign({ map: 1, level: 1, foes: 9, spells: LEARN, builds: ALLB, ease: 0, learn: -1 }, opts); if (!opts.demo) opts.builds = opts.builds.filter(b => fits(opts.map, b));
-  const small = opts.small == null ? small0() : !!opts.small, M = mapOf(opts.map, small); setSize(M.size || 128); const who = [0, ...(opts.who || M.foes)], { H, R, n2 } = shape(M, opts.seed), nt = Math.min(M.starts.length, who.length, 1 + opts.foes);
+  const small = opts.small == null ? small0() : !!opts.small, M = mapOf(opts.map, opts.tight == null ? tight0() : !!opts.tight); setSize(M.size || 128); const who = [0, ...(opts.who || M.foes)], { H, R, n2 } = shape(M, opts.seed), nt = Math.min(M.starts.length, who.length, 1 + opts.foes);
   const g = {
     N, large: !!M.size, small, popmax: small ? 200 : M.size ? 130 : 100, map: opts.map, biome: M.biome, meteors: M.meteors || 0, riftEvery: M.rifts || 0, rifts: [], level: opts.level, demo: !!opts.demo, rand: R, time: 0, nextId: 1, H,
     L: new Float32Array(N * N), S: new Float32Array(N * N), W: new Float32Array(N * N), walk: new Uint8Array(N * N), sail: new Uint8Array(N * N), comp: new Int16Array(N * N),
@@ -1098,7 +1098,7 @@ function tribeStep(g, T, dt) {
   }
 }
 const CROWD = [0, 1, 2, 3, 4, 5].map(n => [0, 1, 2, 3, 4, 5].map(c => c ? n / c * Math.sqrt(n / c) : 0));
-const birthRate = (g, b) => { const T = g.tribes[b.t], n = b.inside.length; return (g.small ? 1.7 : 1) * (T.human ? 1 : STYLE[T.who].birth) * (T.id && !T.human ? [0.75, 1, 1.12][g.level] : 1) * (0.06 + 0.94 * CROWD[Math.min(n, HUT.cap[b.lvl])][HUT.cap[b.lvl]]) / HUT.birth[b.lvl]; }; // naissances par seconde : une hutte pleine vaut mieux que trois huttes à moitié vides
+const birthRate = (g, b) => { const T = g.tribes[b.t], n = b.inside.length; return (g.small ? 2.1 / (1 + T.pop / 90) : 1) * (T.human ? 1 : STYLE[T.who].birth) * (T.id && !T.human ? [0.75, 1, 1.12][g.level] : 1) * (0.06 + 0.94 * CROWD[Math.min(n, HUT.cap[b.lvl])][HUT.cap[b.lvl]]) / HUT.birth[b.lvl]; }; // naissances par seconde : une hutte pleine vaut mieux que trois huttes à moitié vides
 function buildingStep(g, b, dt) {
   if (b.hitT > 0) b.hitT -= dt; if (b.burn > 0) { b.burn -= dt; hurtB(g, b, 11 * dt, b.burnBy); if (g.rand() < dt * 5) g.fx.push({ t: 'burn', x: b.x + g.rand() * 2 - 1, z: b.z + g.rand() * 2 - 1, high: 1 }); } if (b.razed) { b.hp -= b.max * dt / 2.5; b.hitT = 0.1; return; } if (b.done < 1) return;
   const n = b.inside.length;
