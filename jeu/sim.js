@@ -210,11 +210,12 @@ PLAN.push(
 RIDGES.push([], []); RELIEF.push({ mesas: [], sites: [] }, { mesas: [], sites: [] });
 const OBELISKS = [[0, 9, [['lightning', 3], ['blast', 4], ['swarm', 2]]], [1, 13, [['tornado', 1], ['swarm', 3], ['ghost', 2]]], [2, 13, [['hypno', 2], ['lightning', 3], ['shield', 2]]], [3, 13, [['firestorm', 1], ['quake', 1], ['lightning', 2]]]];
 const passes = M => (M.ridges || []).flatMap(([a, b, c, d, , , l]) => l.map(([t]) => ({ x: a + (c - a) * t, z: b + (d - b) * t })));
-const big = new Map();
-function mapOf(i) {
-  const P = PLAN[i], F = RELIEF[i], M = Object.assign({ rivers: [] }, MAPS[i], P, { ridges: RIDGES[i] }, F), K = P.k; if (!K || K === 1) return M; if (big.has(i)) return big.get(i);
+/* Échelle classique : corps plus petits et plus serrés, grandes cartes resserrées, 200 habitants par tribu, naissances plus rapides. */
+const TINY = 0.72, small0 = () => !!root.SPOREE_SMALL, big = new Map();
+function mapOf(i, small = small0()) {
+  const P = PLAN[i], F = RELIEF[i], M = Object.assign({ rivers: [] }, MAPS[i], P, { ridges: RIDGES[i] }, F), K = P.k > 1 && small ? 1 + (P.k - 1) * 0.45 : P.k, key = i + (small ? 's' : ''); if (!K || K === 1) return M; if (big.has(key)) return big.get(key);
   const c = v => Math.round(128 + (v - 64) * K), B = Object.assign({}, M, { size: 256, tree: M.tree * K * K, isles: M.isles.map(([x, z, r]) => [c(x), c(z), r * K]), paths: (M.paths || []).map(([a, b, d, e, w]) => [c(a), c(b), c(d), c(e), w * (1 + (K - 1) * 0.5)]), lakes: (M.lakes || []).map(([x, z, r]) => [c(x), c(z), r * (1 + (K - 1) * 0.8)]), peaks: (M.peaks || []).map(([x, z, r, h]) => [c(x), c(z), r * K, h * 1.1]), starts: M.starts.map(([x, z]) => [c(x), c(z)]), totems: M.totems.map(([x, z, ...q]) => [c(x), c(z), ...q]), packs: M.packs.flatMap(([x, z, n]) => [[c(x), c(z), n], [c(x) + 9, c(z) - 6, 5]]), steps: P.steps.map(([x, z, q]) => [c(x), c(z), q]), springs: P.springs.map(([x, z]) => [c(x), c(z)]), cages: P.cages && P.cages.map(([x, z, n]) => [c(x), c(z), n]), ridges: RIDGES[i].map(([a, b, d, e, w, h, l]) => [c(a), c(b), c(d), c(e), w * 1.15, h, l.map(([t, q]) => [t, q * 1.2])]), mesas: F.mesas.map(([x, z, r, h, a]) => [c(x), c(z), r * (1 + (K - 1) * 0.6), h, a]), rivers: (F.rivers || []).map(([a, b, d, e, w, l]) => [c(a), c(b), c(d), c(e), w * 1.15, l]), sites: F.sites.map(([x, z, n]) => [c(x), c(z), n]), deeds: P.deeds && P.deeds.map(d => Object.assign({}, d, d.to ? { to: d.to.map(c) } : {})), groves: P.groves.map(([x, z]) => [c(x), c(z)]) });
-  big.set(i, B); return B;
+  big.set(key, B); return B;
 }
 /* Tempérament des tribus : 0 = joueur, 1 = Amanites, 2 = Girolles, 3 = Cortinaires.
    first / pause : délai avant la première attaque et entre deux vagues · army : taille d'une vague · kinds : proportions de l'armée */
@@ -294,8 +295,8 @@ function noiseLayer(R, base) { let period = base; // bruit de valeur qui se racc
   };
 }
 
-function terrain(map, seed) {
-  const M = mapOf(map), was = N; setSize(M.size || 128); const out = shape(M, seed); out.N = N; setSize(was); return out;
+function terrain(map, seed, small) {
+  const M = mapOf(map, small), was = N; setSize(M.size || 128); const out = shape(M, seed); out.N = N; setSize(was); return out;
 }
 function shape(M, seed) {
   const R = rng(seed || M.seed), n1 = noiseLayer(R, 8), n2 = noiseLayer(R, 20), n3 = noiseLayer(R, 44), H = new Float32Array(N * N);
@@ -326,9 +327,9 @@ function shape(M, seed) {
 const WOODS = 135, REGROW = 0.02, SAPLING = 16;
 function newGame(opts) {
   opts = Object.assign({ map: 1, level: 1, foes: 9, spells: LEARN, builds: ALLB, ease: 0, learn: -1 }, opts); if (!opts.demo) opts.builds = opts.builds.filter(b => fits(opts.map, b));
-  const M = mapOf(opts.map); setSize(M.size || 128); const who = [0, ...(opts.who || M.foes)], { H, R, n2 } = shape(M, opts.seed), nt = Math.min(M.starts.length, who.length, 1 + opts.foes);
+  const small = opts.small == null ? small0() : !!opts.small, M = mapOf(opts.map, small); setSize(M.size || 128); const who = [0, ...(opts.who || M.foes)], { H, R, n2 } = shape(M, opts.seed), nt = Math.min(M.starts.length, who.length, 1 + opts.foes);
   const g = {
-    N, large: !!M.size, popmax: M.size ? 130 : 100, map: opts.map, biome: M.biome, meteors: M.meteors || 0, riftEvery: M.rifts || 0, rifts: [], level: opts.level, demo: !!opts.demo, rand: R, time: 0, nextId: 1, H,
+    N, large: !!M.size, small, popmax: small ? 200 : M.size ? 130 : 100, map: opts.map, biome: M.biome, meteors: M.meteors || 0, riftEvery: M.rifts || 0, rifts: [], level: opts.level, demo: !!opts.demo, rand: R, time: 0, nextId: 1, H,
     L: new Float32Array(N * N), S: new Float32Array(N * N), W: new Float32Array(N * N), walk: new Uint8Array(N * N), sail: new Uint8Array(N * N), comp: new Int16Array(N * N),
     mission: opts.mission && M.mission || null, cages: [], tide: opts.mission && M.mission === 'tide' ? { max: 2.6, from: 90, to: 750, now: 0, t: 0 } : null,
     navVer: 0, bVer: 0, bmap: new Int16Array(N * N), navDirty: true, navT: 0, texDirty: true, fields: new Map(), units: [], buildings: [], vehicles: [], trees: [], shots: [], tornados: [], swarms: [], angels: [], jobs: [], omens: [], rings: [], fx: [], buckets: [],
@@ -381,7 +382,7 @@ function newGame(opts) {
   for (const t of g.tribes) {
     const c = addBuilding(g, t.id, 'circle', t.base.x, t.base.z); c.done = 1; c.prep = 1; t.circle = c;
     t.shaman = addUnit(g, t.id, 'shaman', t.base.x, t.base.z + 3);
-    if (t.id || g.mission !== 'captives' && g.mission !== 'solo') for (let i = 0; i < 7; i++) addUnit(g, t.id, 'brave', t.base.x + Math.cos(i) * 4, t.base.z + Math.sin(i) * 4);
+    if (t.id || g.mission !== 'captives' && g.mission !== 'solo') for (let i = 0; i < (g.small && g.mission !== 'flee' ? 12 : 7); i++) addUnit(g, t.id, 'brave', t.base.x + Math.cos(i) * 4, t.base.z + Math.sin(i) * 4);
   }
   /* Avant-postes : une tour gardée par une poignée d'unités, à mi-chemin et jamais près du joueur */
   if (opts.posts !== false && g.mission !== 'solo' && g.mission !== 'flee') for (const T of g.tribes.slice(1)) {
@@ -611,11 +612,11 @@ function formation(g, list, o) { // rangs face à la destination : guerriers dev
   for (const u of list) { const c = u.inB ? g.comp[cell(door(u.inB))] : g.comp[cell(u)]; (groups[c] = groups[c] || []).push(u); }
   for (const c in groups) {
     const l = groups[c], f = l[0], to = reachable(g, f.inB ? door(f.inB) : f, o.x, o.z); let mx = 0, mz = 0; for (const u of l) { mx += wd(u.x, to.x) / l.length; mz += wd(u.z, to.z) / l.length; }
-    const face = Math.hypot(mx, mz) > 1.5 ? Math.atan2(mx, mz) : f.yaw, fx = Math.sin(face), fz = Math.cos(face), n = l.length, w = n < 5 ? n : Math.ceil(Math.sqrt(n * 2));
+    const sp = g.small ? TINY : 1, face = Math.hypot(mx, mz) > 1.5 ? Math.atan2(mx, mz) : f.yaw, fx = Math.sin(face), fz = Math.cos(face), n = l.length, w = n < 5 ? n : Math.ceil(Math.sqrt(n * 2));
     l.sort((a, b) => RANK[a.k] - RANK[b.k] || a.id - b.id);
     for (let row = 0; row * w < n; row++) {
       const line = l.slice(row * w, row * w + w).sort((a, b) => (wd(to.x, a.x) * fz - wd(to.z, a.z) * fx) - (wd(to.x, b.x) * fz - wd(to.z, b.z) * fx));
-      line.forEach((u, i) => { const k = (i - (line.length - 1) / 2) * 1.05, d = row * 1.05; let p = { x: to.x + fz * k - fx * d, z: to.z - fx * k - fz * d }; if (!g.pass[cell(p)] || g.comp[cell(p)] !== g.comp[cell(to)] || taken.some(q => dist(q, p) < 0.8)) p = freeSpot(g, p.x, p.z, taken, g.comp[cell(to)]); taken.push(p); out.set(u, { x: p.x, z: p.z, ax: to.x, az: to.z, face, calm: !!o.calm, post: o.post }); });
+      line.forEach((u, i) => { const k = (i - (line.length - 1) / 2) * 1.05 * sp, d = row * 1.05 * sp; let p = { x: to.x + fz * k - fx * d, z: to.z - fx * k - fz * d }; if (!g.pass[cell(p)] || g.comp[cell(p)] !== g.comp[cell(to)] || taken.some(q => dist(q, p) < 0.8 * sp)) p = freeSpot(g, p.x, p.z, taken, g.comp[cell(to)]); taken.push(p); out.set(u, { x: p.x, z: p.z, ax: to.x, az: to.z, face, calm: !!o.calm, post: o.post }); });
     }
   }
   return out;
@@ -807,7 +808,8 @@ const CAST = {
 };
 function meteor(g, t, x, z) { g.shots.push({ kind: 'meteor', x: wrap(x), z: wrap(z), y: 22, t, id: g.nextId++ }); }
 const pop = (g, t) => { let n = 0; for (const u of g.units) if (u.t === t && u.hp > 0 && !u.ghost) n++; return n; };
-function housing(g, t) { let n = 10; for (const b of g.buildings) if (b.t === t && b.done >= 1) n += b.type === 'hut' ? HUT.room[b.lvl] : 0; return n; }
+const baseRoom = g => g.small ? 16 : 10, SMALLROOM = [0, 4, 8, 12];
+function housing(g, t) { let n = baseRoom(g); for (const b of g.buildings) if (b.t === t && b.done >= 1) n += b.type === 'hut' ? (g.small ? SMALLROOM : HUT.room)[b.lvl] : 0; return n; }
 
 /* ---------- Bois et chantiers ---------- */
 const vehiclesOf = (g, b) => g.vehicles.filter(v => v.from === b).length;
@@ -1096,13 +1098,13 @@ function tribeStep(g, T, dt) {
   }
 }
 const CROWD = [0, 1, 2, 3, 4, 5].map(n => [0, 1, 2, 3, 4, 5].map(c => c ? n / c * Math.sqrt(n / c) : 0));
-const birthRate = (g, b) => { const T = g.tribes[b.t], n = b.inside.length; return (T.human ? 1 : STYLE[T.who].birth) * (T.id && !T.human ? [0.75, 1, 1.12][g.level] : 1) * (0.06 + 0.94 * CROWD[Math.min(n, HUT.cap[b.lvl])][HUT.cap[b.lvl]]) / HUT.birth[b.lvl]; }; // naissances par seconde : une hutte pleine vaut mieux que trois huttes à moitié vides
+const birthRate = (g, b) => { const T = g.tribes[b.t], n = b.inside.length; return (g.small ? 1.7 : 1) * (T.human ? 1 : STYLE[T.who].birth) * (T.id && !T.human ? [0.75, 1, 1.12][g.level] : 1) * (0.06 + 0.94 * CROWD[Math.min(n, HUT.cap[b.lvl])][HUT.cap[b.lvl]]) / HUT.birth[b.lvl]; }; // naissances par seconde : une hutte pleine vaut mieux que trois huttes à moitié vides
 function buildingStep(g, b, dt) {
   if (b.hitT > 0) b.hitT -= dt; if (b.burn > 0) { b.burn -= dt; hurtB(g, b, 11 * dt, b.burnBy); if (g.rand() < dt * 5) g.fx.push({ t: 'burn', x: b.x + g.rand() * 2 - 1, z: b.z + g.rand() * 2 - 1, high: 1 }); } if (b.razed) { b.hp -= b.max * dt / 2.5; b.hitT = 0.1; return; } if (b.done < 1) return;
   const n = b.inside.length;
   if (b.type === 'hut') {
     const T = g.tribes[b.t]; // naissance : proportionnelle aux habitants + 1, plus rapide dans une grande hutte
-    if (T.pop < Math.min(T.room, T.id && g.mission === 'captives' ? [30, 38, 50][g.level] : T.id && g.mission === 'solo' ? 0 : T.id && g.calm ? 22 : T.id && g.mission === 'league' ? [42, 55, 70][g.level] : g.popmax)) { b.breed += dt * birthRate(g, b); if (b.breed >= 1) { b.breed = 0; T.pop++; const p = door(b); addUnit(g, b.t, 'brave', p.x, p.z); g.fx.push({ t: 'born', x: b.x, z: b.z }); } }
+    if (T.pop < Math.min(T.room, T.id && g.mission === 'captives' ? [30, 38, 50][g.level] : T.id && g.mission === 'solo' ? 0 : T.id && g.calm ? 22 : T.id && g.mission === 'league' ? [42, 55, 70][g.level] : T.id && g.small && g.rally != null ? 60 + g.rally * 16 : g.popmax)) { b.breed += dt * birthRate(g, b); if (b.breed >= 1) { b.breed = 0; T.pop++; const p = door(b); addUnit(g, b.t, 'brave', p.x, p.z); g.fx.push({ t: 'born', x: b.x, z: b.z }); } }
     if (b.lvl < 3) {
       if (b.work) { if (n) { b.work += dt / 10 * (0.6 + n * 0.25); b.inside.forEach(u => { u.act = true; }); if (g.rand() < dt * 2) g.fx.push({ t: 'dust', x: b.x + g.rand() * 3 - 1.5, z: b.z + g.rand() * 3 - 1.5 }); } if (b.work >= 1) { b.lvl++; b.work = 0; b.up = 0; b.max += 130; b.hp = Math.min(b.max, b.hp + 130); g.fx.push({ t: 'built', x: b.x, z: b.z, tribe: b.t, type: 'hut', lvl: b.lvl }); } }
       else if (b.up < 1) { if (n) b.up = Math.min(1, b.up + dt / 38 * (0.7 + 0.3 * n / HUT.cap[b.lvl])); }
@@ -1293,7 +1295,7 @@ function brain(g, T, dt) {
     const plan = Y.plan.filter(k => T.builds.includes(k) && !(g.wait && g.wait.includes(k))), have = {}; let want = null; const tight = T.pop >= T.room - 2 && T.room < g.popmax && !bl.some(b => b.type === 'hut' && b.done < 1);
     for (const p of plan) { have[p] = (have[p] || 0) + 1; if (cnt(p) < have[p]) { want = p; break; } }
     if (T.builds.includes('port') && isle && !cnt('port') && cnt('hut') >= 5 && g.time > (B.portT || 0) && bl.some(b => BUILD[b.type].trains && b.done >= 1)) { want = 'port'; B.portT = g.time + 20; }
-    if (tight && lv && cnt('hut') < 15 && (cnt('war') || !T.builds.includes('war') || cnt('hut') < 3)) want = 'hut'; else if (!want && T.pop >= T.room - 6 && T.room < g.popmax && cnt('hut') < 15) want = 'hut';
+    if (tight && lv && cnt('hut') < (g.small ? 22 : 15) && (cnt('war') || !T.builds.includes('war') || cnt('hut') < 3)) want = 'hut'; else if (!want && T.pop >= T.room - 6 && T.room < g.popmax && cnt('hut') < (g.small ? 22 : 15)) want = 'hut';
     if (want) for (let i = 0; i < 70; i++) { const at = annex.length && g.rand() < 0.4 ? annex[Math.floor(g.rand() * annex.length)] : home, a = g.rand() * 7, r = (at === home ? 5 : 3.5) + g.rand() * (at === home ? want === 'port' ? 32 : 14 : 8), x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r; if (g.comp[I(Math.round(x), Math.round(z))] === C && !(g.tide && i < 45 && drowns(g, { x, z })) && canPlace(g, want, x, z, T.id)) { B.nextB = g.time + [24, 14, 8][lv]; place(g, T.id, want, x, z, braves.filter(u => u.st !== 'build' && u.st !== 'train' && u.st !== 'fetch').sort((p, q) => dist(p, { x, z }) - dist(q, { x, z })).slice(0, 4), Math.atan2(wd(x, home.x), wd(z, home.z))); break; } }
   }
 
@@ -1460,7 +1462,7 @@ function step(g, dt) {
   // Écartement
   const shove = (o, a, b, k) => { const x = wrap(o.x + a * k), z = wrap(o.z + b * k); const i = I(Math.round(x), Math.round(z)); if (g.walk[i] && (g.pass[i] || !g.pass[cell(o)])) { o.x = x; o.z = z; } }; fresh(g);
   for (const u of g.units) if (!u.inB && !u.air && u.hp > 0) near(g, u.x, u.z, 1.3, (o, d) => { // les unités à l'arrêt cèdent le passage à celles qui marchent
-    if (o.id <= u.id || o.air) return; const m = u.moving, n = o.moving, R = (u.tgt || o.tgt) && (g.time - (u.brawl || -9) < 1.5 || g.time - (o.brawl || -9) < 1.5) ? 1.3 : m && n ? 0.55 : 0.84; if (d >= R) return;
+    if (o.id <= u.id || o.air) return; const m = u.moving, n = o.moving, R = (g.small ? TINY : 1) * ((u.tgt || o.tgt) && (g.time - (u.brawl || -9) < 1.5 || g.time - (o.brawl || -9) < 1.5) ? 1.3 : m && n ? 0.55 : 0.84); if (d >= R) return;
     const a = d ? wd(u.x, o.x) / d : Math.cos(u.id), b = d ? wd(u.z, o.z) / d : Math.sin(u.id), k = (R - d) * 0.25;
     if (m === n) { shove(o, a, b, k); shove(u, -a, -b, k * 0.5); } else if (m) shove(o, a - b * 0.6, b + a * 0.6, k * 2); else shove(u, -a - b * 0.6, -b + a * 0.6, k * 2); });
   for (const u of g.units) if (u.moving && !u.inB && !u.air && !(u.sq > g.time)) { const b = g.buildings[g.bmap[cell(u)] - 1]; if (!b || b.done <= 0.05 || u.o && (u.o.b === b || u.o.target === b) || u.tgt === b) continue; const ox = wd(b.x, u.x), oz = wd(b.z, u.z), q = Math.hypot(ox, oz) || 0.01; if (q < b.r + 0.1) shove(u, ox / q, oz / q, Math.min(b.r + 0.1 - q, dt * 4)); } // personne ne traverse un mur
@@ -1562,5 +1564,5 @@ function chronicle(g, dt, from) {
 }
 
 
-root.Sim = { prayer, PRIEST, BONUS, DEEDS, RIFT, act, refOf, canCast, print, loads, FAITH, GAP, stop, enemy, preachR, FOG, fits, sight, look, SIEGE, drowns, birthRate, PREACH, field, reachable, roads, ramp, TOWER, STEEP, passes, crowded, manned, pending, ORDER, RARE, LEARN, mapOf, PLAN, SPRING, inLand, landR, knownAt, lessons, save, load, STYLE, WILD, KIND, BUILD, SPELL, VEH, HUT, MAPS, UNLOCK, HEAVY, mayUse, known, ALLB, ALLS, POPMAX, wrap, wd, dist, heightAt, clamp, terrain, newGame, step, order, place, canPlace, castOrder, castRange, housing, pop, leave, near, sendVehicle, unload, pileNeed, vehiclesOf, door };
+root.Sim = { baseRoom, prayer, PRIEST, BONUS, DEEDS, RIFT, act, refOf, canCast, print, loads, FAITH, GAP, stop, enemy, preachR, FOG, fits, sight, look, SIEGE, drowns, birthRate, PREACH, field, reachable, roads, ramp, TOWER, STEEP, passes, crowded, manned, pending, ORDER, RARE, LEARN, mapOf, PLAN, SPRING, inLand, landR, knownAt, lessons, save, load, STYLE, WILD, KIND, BUILD, SPELL, VEH, HUT, MAPS, UNLOCK, HEAVY, mayUse, known, ALLB, ALLS, POPMAX, wrap, wd, dist, heightAt, clamp, terrain, newGame, step, order, place, canPlace, castOrder, castRange, housing, pop, leave, near, sendVehicle, unload, pileNeed, vehiclesOf, door };
 })(typeof window !== 'undefined' ? window : globalThis);

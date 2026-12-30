@@ -27,4 +27,22 @@ jobs:
       - run: node tests/reprise.js
       - run: node tests/reseau.js
       - run: node tests/liaison.js
+      - run: node -r ./tests/aide/classique.js tests/lieux.js
+      - run: node -r ./tests/aide/classique.js tests/traversees.js
+      - run: node -r ./tests/aide/classique.js tests/coherence.js
+      - run: node -r ./tests/aide/classique.js tests/foule.js
+      - run: node -r ./tests/aide/classique.js tests/ordres.js
+      - run: node -r ./tests/aide/classique.js tests/charge.js
+      - run: node -r ./tests/aide/classique.js tests/duels.js
+      - run: node -r ./tests/aide/classique.js tests/melee.js
+      - run: node -r ./tests/aide/classique.js tests/oisifs.js
+      - run: node -r ./tests/aide/classique.js tests/vehicules.js
+      - run: node -r ./tests/aide/classique.js tests/economie.js
+      - run: node -r ./tests/aide/classique.js tests/scenarios.js
+      - run: node -r ./tests/aide/classique.js tests/prieres.js
+      - run: node -r ./tests/aide/classique.js tests/prier.js
+      - run: node -r ./tests/aide/classique.js tests/fosse.js
+      - run: node -r ./tests/aide/classique.js tests/reprise.js
+      - run: node -r ./tests/aide/classique.js tests/reseau.js
+      - run: node -r ./tests/aide/classique.js tests/liaison.js
       - run: node tests/parties.js 4
