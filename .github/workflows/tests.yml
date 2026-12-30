@@ -48,4 +48,5 @@ jobs:
       - run: node -r ./tests/aide/classique.js tests/reprise.js
       - run: node -r ./tests/aide/classique.js tests/reseau.js
       - run: node -r ./tests/aide/classique.js tests/liaison.js
+      - run: node tests/niveaux.js
       - run: node tests/parties.js 4

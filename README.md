@@ -74,6 +74,7 @@ node tests/reprise.js       # les effets en cours survivent à une sauvegarde
 node -r ./tests/aide/classique.js tests/fosse.js   # n'importe quel test, joué à l'échelle par défaut du jeu (grandes cartes, petites unités)
 node tests/reseau.js        # deux à quatre machines calculent exactement la même partie
 node tests/liaison.js       # salon, retards, pertes, départs et recalage
+node tests/niveaux.js       # les seize planètes avec les réglages du vrai jeu, missions spéciales comprises
 node tests/parties.js 5     # cinq minutes de partie sur chaque planète, avec sauvegarde et reprise
 ```
 
