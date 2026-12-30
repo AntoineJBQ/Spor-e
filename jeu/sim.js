@@ -899,7 +899,7 @@ function buildStep(g, u, b, dt) {
     if (n >= 2) { const next = nextSite(g, u); if (next) { set(u, 'build', { b: next }); return; } const h = u.lent && g.buildings.find(q => q.id === u.lent); u.lent = 0; if (h && h.hp > 0 && h.done >= 1 && !h.razed && h.inside.length < HUT.cap[h.lvl || 1]) { set(u, 'enter', { b: h }); return; } } if (n < HUT.cap[b.lvl || 1]) set(u, 'enter', { b }); return; } // deux bâtisseurs s'installent dans leur hutte, les autres vont au chantier suivant
   if (b.prep >= 1 && (u.carry || u.tree || wants(g, b, u) > 0) && !u.carry) { const r = chop(g, u, b, dt); if (r !== 'none') return; }
   if (u.o.a == null || dist(u, b) > b.r + 2.5) u.o.a = Math.atan2(wd(b.z, u.z), wd(b.x, u.x)) + (u.id % 5 - 2) * 0.42;
-  const a = b.prep < 1 ? u.id * 2.4 : u.o.a, k = b.prep < 1 ? b.r * (0.35 + (u.id % 3) * 0.3) : b.r + 0.1, p = u.carry ? door(b) : { x: b.x + Math.cos(a) * k, z: b.z + Math.sin(a) * k }, r = go(g, u, p.x, p.z, 0.6, dt, b.prep < 1 ? b : null);
+  const a = b.prep < 1 ? u.id * 2.4 : u.o.a, k = b.prep < 1 ? b.r * (0.35 + (u.id % 3) * 0.3) : b.r + 0.1, p = u.carry ? door(b) : { x: b.x + Math.cos(a) * k, z: b.z + Math.sin(a) * k }, r = u.carry ? atDoor(g, u, b, p, 0.6, dt) : go(g, u, p.x, p.z, 0.6, dt, b.prep < 1 ? b : null);
   if (r === 2) { u.carry = 0; set(u, 'idle'); return; }
   if (r !== 1) return;
   if (u.carry) { u.carry = 0; b.wood = Math.min(b.need, b.wood + 1); g.fx.push({ t: 'drop', x: u.x, z: u.z }); return; }
