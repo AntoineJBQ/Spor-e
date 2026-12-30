@@ -14,6 +14,7 @@ jobs:
       - run: node tests/langue.js
       - run: node tests/foule.js
       - run: node tests/ordres.js
+      - run: node tests/assaut.js
       - run: node tests/charge.js
       - run: node tests/duels.js
       - run: node tests/melee.js
@@ -35,6 +36,7 @@ jobs:
       - run: node -r ./tests/aide/classique.js tests/coherence.js
       - run: node -r ./tests/aide/classique.js tests/foule.js
       - run: node -r ./tests/aide/classique.js tests/ordres.js
+      - run: node -r ./tests/aide/classique.js tests/assaut.js
       - run: node -r ./tests/aide/classique.js tests/charge.js
       - run: node -r ./tests/aide/classique.js tests/duels.js
       - run: node -r ./tests/aide/classique.js tests/melee.js

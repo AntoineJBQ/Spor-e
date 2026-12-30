@@ -58,6 +58,7 @@ node tests/coherence.js     # textes, objectifs et cartes d'accord
 node tests/langue.js        # chaque texte a sa traduction anglaise
 node tests/foule.js         # foules, ruelles entre huttes, sorties de bâtiments
 node tests/ordres.js        # repli, déplacement, arrêt
+node tests/assaut.js        # l'ordre d'attaquer un bâtiment tient : riposte, puis reprise de l'assaut
 node tests/charge.js        # recharge ouverte ou coupée, partage du mana
 node tests/duels.js         # triangle des unités et armées variées
 node tests/melee.js         # prêcheurs en pleine bataille, poursuites et retour en place
