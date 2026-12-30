@@ -2,6 +2,8 @@
 
 Jeu de stratégie en 3D dans le navigateur, inspiré des god games de la fin des années 90. On guide une chamane et sa tribu de champignons, de planète en planète.
 
+Pour reprendre le développement, lire d'abord [CONTEXTE.md](CONTEXTE.md) : décisions, pièges et marche à suivre.
+
 ## Lancer le jeu
 
 Aucune installation. Servir le dossier `jeu/` puis ouvrir la page :
@@ -63,9 +65,11 @@ node tests/oisifs.js        # personne ne reste figé ou sans travail sur de vra
 node tests/vehicules.js     # barques et ballons, et débarquements des rivales
 node tests/economie.js      # durée des chantiers et croissance de la population
 node tests/scenarios.js     # ronde, escorte, vol, totems du monde, failles, planètes bonus
+node tests/incantation.js   # la chamane lance un sort sans perdre sa route
+node tests/file.js          # file d'attente devant un camp : calme et par ordre d'arrivée
 node tests/prieres.js       # prier au bon totem, par les mêmes ordres que la souris
 node tests/prier.js         # nombre fixe de fidèles par lieu, durées comparées aux chantiers
-node tests/fosse.js         # planète 3 : la fosse et trois cracheurs en temps raisonnable
+node tests/fosse.js         # planète 5 : la fosse et trois cracheurs en temps raisonnable
 node tests/reprise.js       # les effets en cours survivent à une sauvegarde
 node -r ./tests/aide/classique.js tests/fosse.js   # n'importe quel test, joué à l'échelle par défaut du jeu (grandes cartes, petites unités)
 node tests/reseau.js        # deux à quatre machines calculent exactement la même partie

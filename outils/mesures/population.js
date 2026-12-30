@@ -1,0 +1,4 @@
+// Habitants / places de chaque tribu à 3, 5, 8, 12 et 15 minutes, selon l'échelle. Le joueur est tenu par l'ordinateur. Usage : node outils/mesures/population.js
+require("../../jeu/lang.js");require("../../jeu/sim.js");const S=globalThis.Sim;
+for(const m of [2,4,5,8,10,12]){for(const [small,tight,nom] of [[true,false,"petites unités"],[false,false,"grosses unités"]]){const g=S.newGame({map:m,small,tight,level:1,learn:m,spells:S.known(m,'s'),builds:S.known(m,'b'),mission:true,camp:true,seed:0});let land=0;for(const v of g.walk)land+=!!v;g.tribes[0].ai=true;const o=[];let ms=0;for(let i=1;i<=900*20;i++){const a=performance.now();S.step(g,.05);ms+=performance.now()-a;g.fx.length=0;if([180,300,480,720,900].includes(i/20))o.push(g.tribes.map(t=>t.pop+'/'+t.room).join(' '));if(g.winner!=null)break}
+console.log(m+1,nom,'terre',land,'|',o.join(' | '),'| fin',g.time|0,'ms/pas',(ms/g.time/20).toFixed(2))}}

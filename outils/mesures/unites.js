@@ -1,0 +1,3 @@
+// Première apparition de chaque unité rivale (en secondes), par niveau et par planète. Usage : node outils/mesures/unites.js
+globalThis.SPOREE_SMALL=globalThis.SPOREE_VAST=true;require("../../jeu/lang.js");require("../../jeu/sim.js");const S=globalThis.Sim;
+for(const lv of [0,1,2])for(const m of [0,1,2,3]){const g=S.newGame({map:m,level:lv,learn:m,spells:S.known(m,'s'),builds:S.known(m,'b'),mission:true,camp:true,seed:0});const first={};let pits=0;for(let i=0;i<600*20;i++){S.step(g,.05);g.fx.length=0;if(i%20==0){for(const u of g.units)if(u.t>0&&u.t<9&&first[u.k]==null)first[u.k]=g.time|0;pits=Math.max(pits,g.buildings.filter(b=>b.t>0&&b.type==='fire').length)}if(g.winner!=null)break}console.log('niveau',lv,'planete',m+1,JSON.stringify(first),'fosses rivales',pits)}
