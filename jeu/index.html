@@ -86,6 +86,12 @@ h1,h2{font-family:Caprasimo,Georgia,serif;font-weight:400;line-height:1.05;margi
 #sinfo{background:var(--panel);border:2px solid var(--edge);border-radius:14px;padding:10px 14px}
 #sinfo{position:absolute;left:262px;width:340px;pointer-events:none!important;display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:baseline}#sinfo b{font-size:17px}#sinfo span{color:var(--mint);text-align:right}#sinfo p,#sinfo small{grid-column:1/-1;margin:0}#sinfo small{color:var(--dim);font-size:13px}
 @media(max-height:820px){#map{width:112px;height:112px}#left{gap:6px;padding:8px;--bh:56px;--sh:52px;--fh:32px}#left.many{--sh:52px}}
+/* Panneau trop court (squeeze, dans ui.js) : lignes plus fines, puis Population sur deux colonnes, puis boutons plus bas, puis carte réduite, puis marges. */
+#left.thin{--fh:28px}#left.thin #folk svg{width:22px;height:22px}#left.thin #grp button{min-height:28px}
+#left.pair #folk{grid-template-columns:repeat(10,minmax(0,1fr))}#left.pair #folk>div{grid-column:span 5}#left.pair #folk [data-k] span{display:none}#left.pair #folk [data-h]{gap:4px;white-space:nowrap;font-size:14px}#left.pair #folk [data-k]{gap:4px;padding:0 7px 0 4px}#left.pair #folk [data-k] b{font-size:15px}#left.pair #folk>div:has([data-k=army]){grid-column:span 4}#left.pair #folk>#grp{grid-column:span 6}#left.pair #folk [data-i]{width:32px}#left.pair #grp button{font-size:12px}
+#left.low{--sh:44px;--bh:47px}#left.low #spells button>svg,#left.low #build svg:not(.lock){--i:22px;top:3px}#left.low #spells .t{inset:2px 0 auto;font-size:18px;line-height:24px}#left.low #spells .n{height:15px;line-height:15px}#left.low .bar u{top:3px;gap:1px}#left.low #body .n{font-size:13px;height:16px;line-height:16px}
+#left.tiny #map{width:84px;height:84px}#left.tiny #head small{display:inline;margin-right:4px}#left.tiny #sx{margin-left:6px}#left.tiny #sp,#left.tiny #sm{font-size:15px}#left.tiny #who button{height:30px}#left.tiny #tabs button{height:30px}
+#left.mini{--sh:41px;gap:4px;padding:6px 8px}#left.mini #map{width:72px;height:72px}#left.mini #who button{height:28px}
 </style>
 <canvas id="c" aria-label="Planète de jeu"></canvas><div id="box" hidden></div>
 <div id="hud" hidden>

@@ -341,12 +341,17 @@ const TABS = ['build', 'folk']; let tab = 'build', tabSig = '';
 let both = false;
 const columns = n => n < 3 ? 2 : n === 4 ? 2 : n === 7 || n === 8 || n > 9 ? 4 : 3; // le moins de cases vides possible
 let stackKey = '';
+function squeeze() { // rien ne doit être caché : on resserre par étapes, seulement ce qu'il faut
+  const h = $('body'), S = $('spells'), c = $('left').classList, folk = () => $('folk').offsetHeight > h.clientHeight, any = () => folk() || $('build').offsetHeight > h.clientHeight || S.scrollHeight > S.clientHeight + 1;
+  if (folk()) c.add('thin'); if (folk()) c.add('pair'); if (any()) c.add('low'); if (any()) c.add('tiny'); if (any()) c.add('mini');
+}
 function stack() { // tout ce qui reste de hauteur agrandit les boutons : la barre est toujours pleine
   const L = $('left'), B = $('body'), S = $('spells'), nb = $('build').childElementCount, ns = S.querySelectorAll('[data-s]').length, rows = [...$('folk').children].filter(e => !e.hidden).length;
-  const key = [innerHeight, document.documentElement.style.getPropertyValue('--z'), nb, ns, rows, $('who').offsetHeight].join(); if (key !== stackKey) { stackKey = key;
-    L.style.setProperty('--x', '0px'); $('build').style.removeProperty('--x'); L.classList.toggle('many', ns > 12); $('build').style.gridTemplateColumns = `repeat(${columns(nb)},minmax(0,1fr))`; S.style.gridTemplateColumns = `repeat(${columns(ns)},minmax(0,1fr))`;
-    L.classList.add('both'); for (const k of TABS) $(k).hidden = false; both = B.scrollHeight <= B.clientHeight + 1; L.classList.toggle('both', both); const used = both ? [...B.children].reduce((m, e) => Math.max(m, e.offsetTop + e.offsetHeight), 0) - B.offsetTop + 4 : Math.max($('build').offsetHeight, $('folk').offsetHeight);
+  const key = [innerHeight, document.documentElement.style.getPropertyValue('--z'), nb, ns, rows, [...$('who').children].filter(e => !e.hidden).length].join(); if (key !== stackKey) { stackKey = key;
+    L.style.setProperty('--x', '0px'); $('build').style.removeProperty('--x'); $('folk').style.removeProperty('--x'); L.classList.remove('thin', 'pair', 'low', 'tiny', 'mini'); L.classList.toggle('many', ns > 12); $('build').style.gridTemplateColumns = `repeat(${columns(nb)},minmax(0,1fr))`; S.style.gridTemplateColumns = `repeat(${columns(ns)},minmax(0,1fr))`;
+    L.classList.add('both'); for (const k of TABS) $(k).hidden = false; both = B.scrollHeight <= B.clientHeight + 1; L.classList.toggle('both', both); if (!both) squeeze(); const used = both ? [...B.children].reduce((m, e) => Math.max(m, e.offsetTop + e.offsetHeight), 0) - B.offsetTop + 4 : Math.max($('build').offsetHeight, $('folk').offsetHeight);
     L.style.setProperty('--x', Math.max(0, Math.min(56, (B.clientHeight - used) / (Math.ceil(nb / columns(nb)) + Math.ceil(ns / columns(ns)) + (both ? rows * 0.4 : 0)))).toFixed(1) + 'px');
+    if (!both) $('folk').style.setProperty('--x', '0px'); // sinon les lignes grandissent aussi et débordent
     if (!both) $('build').style.setProperty('--x', Math.max(0, Math.min(84, parseFloat(L.style.getPropertyValue('--x')) + (B.clientHeight - $('build').offsetHeight - 2) / Math.ceil(nb / columns(nb)))).toFixed(1) + 'px'); }
   for (const k of TABS) $(k).hidden = !both && k !== tab;
 }
@@ -354,6 +359,8 @@ function setTab(v) { if (!TABS.includes(v)) return bars(); tab = v; for (const k
 let stayFolk = false; // on compose une sélection dans l'onglet Population : il reste ouvert pour les clics suivants
 $('folk').addEventListener('pointerdown', () => { stayFolk = true; }, true); $('c').addEventListener('pointerdown', () => { stayFolk = false; }, true); $('tabs').addEventListener('pointerdown', () => { stayFolk = false; }, true);
 function followTab() { let v = ''; for (const u of sel) { if (u.k === 'shaman') { break; } v = FIGHT.includes(u.k) || u.k === 'spy' ? 'folk' : v || 'build'; } if (v === tabSig) return; tabSig = v; if (stayFolk) return; if (v && v !== tab && !mode) setTab(v); }
+$('hud').addEventListener('contextmenu', e => e.preventDefault()); // le clic droit commande : pas de menu du navigateur par-dessus le jeu
+$('left').addEventListener('click', e => { const b = e.detail && e.target.closest('button'); if (b) b.blur(); }); // sinon Entrée rejoue le dernier bouton cliqué
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { b.blur(); setTab(b.dataset.tab); } });
 function pickSpell(k) { if (!k) return; if (mode && mode.spell === k) return setMode(null); const s = T().spells[k]; if (!T().allow.has(k) && !s.n) return goLearn(k); if (!T().shaman) { snd('no'); return say(tr('La chamane renaît bientôt.')); } if (!s.n) { if (!s.on) return charge(k); snd('no'); return say(tr`${SPELL[k].nom} : encore ${secs((SPELL[k].cost - s.m) / (s.r || 0.01))} de recharge.`); } setMode({ spell: k }); }
 const busy = u => u.st === 'build' || u.st === 'train' || u.st === 'fetch' || u.st === 'pray' ? 60 : u.st === 'in' ? 25 : 0;
@@ -499,7 +506,7 @@ addEventListener('keydown', e => {
   if (!running) { if (e.code === 'Escape' && !$('ui').hidden && screen !== 'home' && screen !== 'end') { screen === 'pause' || screen === 'plan' ? $('scr').querySelector('[data-go=resume]').click() : $('scr').querySelector('[data-go=back]').click(); } return; }
   if (code === 'Tab') { e.preventDefault(); return openPlan(); } if (code !== e.code || /^(Tab|Space)$/.test(e.code)) e.preventDefault(); keys[code] = 1; const d = /^Digit(\d)$/.exec(e.code); if (/^(Arrow|Space|Digit)/.test(e.code)) e.preventDefault(); if (e.repeat) return;
   const gk = GKEY.indexOf(code), bk = ALLB.find(k => 'Key' + BKEY[k] === code);
-  if (gk >= 0) return group(gk, e.shiftKey); if (bk) { if (T().builds.includes(bk)) setMode(mode && mode.build === bk ? null : { build: bk }); else if (teacher(bk, 1)) goLearn(bk, 1); return; } if (code === 'KeyF') return selectIdle(e.shiftKey ? 'army' : 'brave'); if (code === 'KeyB') return takeOut(5); if (code === 'KeyO') return stopSel(); if (code === 'KeyM') return patrol(); if (code === 'Period') return escort(); if (code === 'KeyN') return setTab(TABS[(TABS.indexOf(tab) + 1) % 3]);
+  if (gk >= 0) return group(gk, e.shiftKey); if (bk) { if (T().builds.includes(bk)) setMode(mode && mode.build === bk ? null : { build: bk }); else if (teacher(bk, 1)) goLearn(bk, 1); return; } if (code === 'KeyF') return selectIdle(e.shiftKey ? 'army' : 'brave'); if (code === 'KeyB') return takeOut(5); if (code === 'KeyO') return stopSel(); if (code === 'KeyM') return patrol(); if (code === 'Period') return escort(); if (code === 'KeyN') return setTab(TABS[(TABS.indexOf(tab) + 1) % TABS.length]);
   if (d) { if (hoverS) return bindKey(hoverS, d[1]); const k = Object.keys(sMap).find(k => sMap[k] === d[1]); if (k && mode && mode.spell === k && mouse.in) click(mouse.x, mouse.y, e.shiftKey); else pickSpell(k); } else if (e.code === 'Escape') { if (mode) setMode(null); else if (sel.size || selB || selV) { sel.clear(); selB = selV = null; } else menu(); } else if (code === 'Space') selectKind('shaman');
   else if (code === 'KeyP') pause(); else if (code === 'KeyR') rot = (rot + Math.PI / 4) % (Math.PI * 2); else if (code === 'KeyH') V.focus(T().base.x, T().base.z);
 });
