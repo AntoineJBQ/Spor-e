@@ -66,6 +66,7 @@ node tests/oisifs.js        # personne ne reste figé ou sans travail sur de vra
 node tests/vehicules.js     # barques et ballons, et débarquements des rivales
 node tests/economie.js      # durée des chantiers et croissance de la population
 node tests/scenarios.js     # ronde, escorte, vol, totems du monde, failles, planètes bonus
+node tests/pression.js      # traque au Labyrinthe, sondes des tribus en guerre
 node tests/incantation.js   # la chamane lance un sort sans perdre sa route
 node tests/file.js          # file d'attente devant un camp : calme et par ordre d'arrivée
 node tests/prieres.js       # prier au bon totem, par les mêmes ordres que la souris

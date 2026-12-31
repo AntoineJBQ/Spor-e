@@ -35,6 +35,10 @@ Jeu de stratégie 3D dans le navigateur, inspiré de *Populous: The Beginning*, 
 - La chamane réapparaît après un délai assez long, et le mana est rare : les sorts doivent compter.
 - La chamane lance un sort sans perdre son déplacement. À portée elle ne s'arrête pas ; trop loin, elle s'approche, lance, puis reprend sa route. La téléportation annule l'ordre en cours.
 
+**Pression sur le joueur (proposé le 30 décembre, à confirmer en jouant)**
+- Le Labyrinthe : chaque enclos ouvert, sauf le dernier, lance une traque depuis la rivale la plus proche (`hunt`, `huntStep`), qui renonce après 70 secondes.
+- Les Dunes et Le Continent, où les rivales se font la guerre : si personne n'attaque le joueur, la plus forte envoie une petite troupe, dès 8 min en Paisible et 7 min en Normal (`PROBE`). Rien de plus en Féroce, ni sur La Grande Faille : essayé, elle s'enlisait.
+
 **Habitants et chantiers**
 - Choisir des habitants (« En hutte ») ne les fait pas sortir. Seul un ordre le fait. Ne jamais les rappeler automatiquement vers un chantier.
 - Les bâtisseurs remplissent la hutte qu'ils viennent de finir, sauf si un chantier militaire manque de bras.
@@ -102,7 +106,7 @@ python3 outils/ecran/tuto.py            # le tutoriel de bout en bout, finit par
 python3 outils/ecran/duo.py room        # deux navigateurs dans la même partie
 ```
 
-4. Pour l'équilibre, comparer avant et après : `node outils/mesures/population.js`, `joueur.js`, `chantier.js`, `unites.js`.
+4. Pour l'équilibre, comparer avant et après : `node outils/mesures/population.js`, `joueur.js`, `chantier.js`, `unites.js`. `missions.js` joue chaque planète jusqu'au bout avec un joueur témoin (durée, assauts, temps morts) ; il ne mesure pas le plaisir, joue mal les îles et ne sait pas jouer La Chamane seule.
 5. Envoyer sur `main`, vérifier les tests GitHub.
 6. Mettre à jour l'artifact « grandes cartes » : relire sa version en ligne, puis envoyer les fichiers modifiés de `jeu/`, en gardant son titre. Il déclare la capacité `room`, nécessaire au jeu à plusieurs.
 7. Refaire le paquet itch.io si besoin.

@@ -1303,6 +1303,7 @@ function lastStand(g, T, mine) { // une rivale condamnée jette tout dans un der
   if (s && T.spells.blast.n) { const e = g.units.find(u => foeOf(u, T.id) && u.hp > 0 && !u.inB && dist(u, s) < 8); if (e) castOrder(g, T.id, 'blast', e.x, e.z); }
   return true;
 }
+const PROBE = { maps: [5, 11], first: [480, 420], every: [300, 240], size: [5, 9], min: 6 }; // en secondes et en unités, en Facile et en Normal ; en Féroce, comme sur La Grande Faille, les assauts suffisent
 function brain(g, T, dt) {
   const B = T.brain; B.t -= dt; if (B.t > 0 || T.out) return; B.t = 1;
   if (T.id && !g.demo && lastStand(g, T, g.units.filter(u => u.t === T.id && u.hp > 0 && !u.ghost))) return;
@@ -1396,7 +1397,7 @@ function brain(g, T, dt) {
     const us = p + force(g, threat, 10, u => u.t === T.id); if (lv && dist(threat, home) < 14 && us < hot && us + 2.8 > hot * 0.8 && braves.length > 14) order(g, spare.sort((a, b) => dist(a, threat) - dist(b, threat)).slice(0, 8), 'attack', { target: threat }); // quelques fidèles en renfort, seulement si cela suffit à gagner
   }
   function ref0(l) { return l.length ? l[Math.floor(l.length / 2)] : null; }
-  function retreat() { if (B.attacking && B.foe === 0) talk(g, T, 'repel'); B.attacking = false; for (const u of army) u.keep = false; B.goal = null; B.attackAt = g.time + [130, 85, 50][lv] * Y.pause * (g.mission === 'siege' ? [0.75, 0.75, 2.0][lv] : 1) * (lv ? clamp(1.35 - g.time / 1500, 0.45, 1) : 1); // la pression monte avec le temps
+  function retreat() { if (B.attacking && B.foe === 0) talk(g, T, 'repel'); B.attacking = false; if (B.probe) { B.probe = false; T.fix = 0; } for (const u of army) u.keep = false; B.goal = null; B.attackAt = g.time + [130, 85, 50][lv] * Y.pause * (g.mission === 'siege' ? [0.75, 0.75, 2.0][lv] : 1) * (lv ? clamp(1.35 - g.time / 1500, 0.45, 1) : 1); // la pression monte avec le temps
     order(g, troop, 'move', threat ? { x: threat.x, z: threat.z } : { x: home.x, z: home.z + 5, calm: 1 }); if (s && s.st !== 'cast') order(g, [s], 'move', { x: home.x, z: home.z + 3, calm: 1 }); }
 
   // Attaquer : seulement une cible à sa portée
@@ -1409,14 +1410,16 @@ function brain(g, T, dt) {
     else if (T.who === 3 && hot < 2) { const A = g.units.filter(u => u.t === 0 && u.hp > 0 && u.st !== 'man' && (u.k === 'warrior' || u.k === 'fire' || u.k === 'preacher')); if (A.length >= 6 && A.filter(u => dist(u, me0.base) > 42).length > A.length * 0.65) why = 'far'; }
     if (why) { T.grudgeAt = B.peak = 0; B.moodT = g.time + [0, 200, 130][lv]; T.fix = g.time + 120; B.foe = 0; B.attackAt = g.time - 0.1; B.wait = 0; talk(g, T, why); }
   }
-  // Une voisine qui grandit sans se défendre invite au raid
+  // Deux tribus en guerre n'oublient pas le joueur : quand personne ne l'a attaqué depuis un moment, la plus forte envoie une petite troupe tâter ses défenses, puis retourne à sa querelle
+  const probe = lv < 2 && PROBE.maps.includes(g.map) && T.hate != null && g.tribes[T.hate] && !g.tribes[T.hate].out && !g.multi && !g.calm && !me0.out && enemy(T.id, 0) && !B.attacking && !B.rite && !praying && hot < 2 && troop.length >= PROBE.min && g.time > PROBE.first[lv] && g.time > (g.probeT || 0) && !g.tribes.some(q => q.id && q !== T && !q.out && enemy(q.id, 0) && q.pop > T.pop) && g.comp[cell(me0.base)] === C;
+  if (probe) { g.probeT = g.time + 30; B.probe = true; T.fix = g.time + 120; B.foe = 0; B.attackAt = g.time - 0.1; }
   const bold = lv && !g.calm && free(g, T) && !B.attacking && !B.rite && hot < 2 && troop.length >= 6 && g.time > [0, 170, 125][lv] * (1 + (T.ease || 0) * 0.4) && g.time > (B.boldT || 0) && !(g.large && T.hate != null && g.time < 420) && g.comp[cell(E.base)] === C && g.units.reduce((n, u) => n + (u.t === E.id && u.hp > 0 && (u.k === 'warrior' || u.k === 'fire' || u.k === 'preacher') ? 1 : 0), 0) < troop.length * 0.45;
   if (bold) { B.boldT = g.time + 110; B.attackAt = Math.min(B.attackAt, g.time - 0.1); }
-  if (!B.attacking && !B.rite && !praying && g.time > B.attackAt && hot < 3 && troop.length >= Math.min(waveSize(g, T), Math.max(5, g.popmax * 0.4), g.mission === 'siege' ? 3 : why ? 5 : bold ? 6 : 99)) {
+  if (!B.attacking && !B.rite && !praying && g.time > B.attackAt && hot < 3 && troop.length >= Math.min(waveSize(g, T), Math.max(5, g.popmax * 0.4), g.mission === 'siege' ? 3 : why ? 5 : bold ? 6 : probe ? PROBE.min : 99)) {
     const t = pickTarget(g, T, home); if (t) { const q = g.tribes[t.t], near2 = dist(t, q.base) < 30, def = force(g, t, 22, u => u.t === t.t) + (near2 ? magic(q) * 0.8 : 0), me = troop.reduce((a, u) => a + worth(u), 0) + magic(T) * 0.8;
-      if (lv && me < def * [0, 1.15, 1.05][lv] * (why ? 0.6 : 1) * (brisk(g) ? 0.85 : 1) && (B.wait || 0) < (brisk(g) ? 4 : 9)) { B.wait = (B.wait || 0) + 1; B.attackAt = g.time + 18; } // pas encore : on grossit la troupe
+      if (lv && me < def * [0, 1.15, 1.05][lv] * (why ? 0.6 : probe ? 0 : 1) * (brisk(g) ? 0.85 : 1) && (B.wait || 0) < (brisk(g) ? 4 : 9)) { B.wait = (B.wait || 0) + 1; B.attackAt = g.time + 18; } // pas encore : on grossit la troupe
       else { B.wait = 0; B.attacking = true; B.wave++; if (T.id && g.mission === 'league') for (const q of g.tribes) if (q.id && q !== T && !q.out && !q.brain.attacking) q.brain.attackAt = Math.min(q.brain.attackAt, g.time + 15); // la ligue frappe ensemble
-        if (t.t === 0 && !why) talk(g, T, 'attack'); B.since = B.gather = g.time; B.goal = t; B.foe = t.t; B.phase = 0; if (lv && troop.length > 9 && g.mission !== 'siege') troop.slice().sort((a, b) => (b.k === 'fire') - (a.k === 'fire') || dist(a, home) - dist(b, home)).slice(0, Math.round(troop.length * 0.2)).forEach(u => { u.keep = true; }); if (bold && lv < 2) troop.slice(8).forEach(u => { u.keep = true; }); B.start = troop.filter(u => !u.keep).length; } } else B.attackAt = g.time + 30;
+        if (t.t === 0 && lv < 2) g.probeT = g.time + PROBE.every[lv]; if (t.t === 0 && !why) talk(g, T, 'attack'); B.since = B.gather = g.time; B.goal = t; B.foe = t.t; B.phase = 0; if (lv && troop.length > 9 && g.mission !== 'siege') troop.slice().sort((a, b) => (b.k === 'fire') - (a.k === 'fire') || dist(a, home) - dist(b, home)).slice(0, Math.round(troop.length * 0.2)).forEach(u => { u.keep = true; }); if (bold && lv < 2) troop.slice(8).forEach(u => { u.keep = true; }); if (probe) troop.filter(u => !u.keep).slice(PROBE.size[lv]).forEach(u => { u.keep = true; }); B.start = troop.filter(u => !u.keep).length; } } else { B.attackAt = g.time + 30; if (probe) { B.probe = false; T.fix = 0; } }
   }
   const goalOk = b => b && b.hp > 0 && enemy(b.t, T.id) && !spared(g, T, g.tribes[b.t]) && !b.razed && g.buildings.includes(b);
   if (B.attacking) {
@@ -1569,8 +1572,8 @@ function missionStep(g, dt) {
   const T = g.tribes[0], win = () => { g.winner = 0; g.won = g.mission; }, lose = why => { g.winner = 1; g.lostBy = why; };
   if (g.mission === 'captives') {
     for (const c of g.cages) if (!c.free) { let guard = 0, mine = 0; near(g, c.x, c.z, 8, (u, d) => { if (u.st === 'captive') return; if (u.t === 0) { if (d < 3.6) mine++; } else if (u.t !== WILD && u.st !== 'listen') guard++; }); c.guard = guard;
-      c.prog = mine && !guard ? c.prog + dt / 2.5 : Math.max(0, c.prog - dt); if (c.prog >= 1) { c.free = true; for (const u of g.units) if (u.st === 'captive' && u.o.c === c) { set(u, 'idle'); u.stay = 30; } const k = ['lightning', 'hypno', 'volcano'][g.cages.filter(q => q.free).length - 1]; if (k) { T.spells[k].n += k === 'lightning' ? 2 : 1; (T.gifted = T.gifted || new Set()).add(k); } g.fx.push({ t: 'freed', x: c.x, z: c.z, tribe: 0, n: g.cages.filter(q => q.free).length, gift: k }); } }
-    if (g.cages.every(c => c.free)) win();
+      c.prog = mine && !guard ? c.prog + dt / 2.5 : Math.max(0, c.prog - dt); if (c.prog >= 1) { c.free = true; for (const u of g.units) if (u.st === 'captive' && u.o.c === c) { set(u, 'idle'); u.stay = 30; } const k = ['lightning', 'hypno', 'volcano'][g.cages.filter(q => q.free).length - 1]; if (k) { T.spells[k].n += k === 'lightning' ? 2 : 1; (T.gifted = T.gifted || new Set()).add(k); hunt(g, c, g.cages.filter(q => q.free).length); } g.fx.push({ t: 'freed', x: c.x, z: c.z, tribe: 0, n: g.cages.filter(q => q.free).length, gift: k }); } }
+    if (g.cages.every(c => c.free)) win(); else huntStep(g, dt);
   } else if (g.mission === 'siege') {
     if (g.time > 150) { g.bare = g.buildings.some(b => b.t === 0 && b.type === 'hut' && b.done >= 1 && !b.razed) ? 0 : (g.bare || 0) + dt; if (g.bare > 15) return lose('huts'); }
     if (g.time >= SIEGE) win();
@@ -1579,6 +1582,18 @@ function missionStep(g, dt) {
   else if (g.mission === 'tide') { const M = g.tide; if ((M.t += dt) < 2.5) return; M.t = 0;
     const goal = M.max * clamp((g.time - M.from) / (M.to - M.from), 0, 1), d = goal - M.now; if (d > 0) { M.now = goal; for (let i = 0; i < N * N; i++) g.H[i] -= d; for (const b of g.buildings) if (b.base != null) b.base -= d; g.springs = g.springs.filter(p => heightAt(g, p.x, p.z) > 0.05); for (const t of g.totems) if (t.left && heightAt(g, t.x, t.z) < 0.05) t.left = 0; touch(g); }
     if (g.time > M.to + 5) T.pop >= 15 ? win() : lose('tide'); }
+}
+/* Un enclos ouvert donne l'alerte : la rivale la plus proche lance une troupe sur la piste des évadés, plus nombreuse à chaque fois. Elle renonce après HUNT secondes. */
+const HUNT = 70;
+function hunt(g, c, n) {
+  const T = g.tribes.filter(t => t.id && !t.out).sort((a, b) => dist(a.base, c) - dist(b.base, c))[0]; if (!T) return;
+  const want = Math.max(1, n + [-1, 0, 2][g.level]), l = g.units.filter(u => u.t === T.id && u.hp > 0 && (u.k === 'warrior' || u.k === 'fire') && u.st === 'idle' && !u.post && !u.tgt && !u.inB).sort((a, b) => dist(a, T.base) - dist(b, T.base)).slice(0, want);
+  for (let i = l.length; i < want; i++) l.push(addUnit(g, T.id, i % 3 === 2 ? 'fire' : 'warrior', T.base.x + Math.cos(i) * 3, T.base.z + Math.sin(i) * 3));
+  for (const u of l) { u.raid = true; u.hunt = g.time + HUNT; } order(g, l, 'move', { x: c.x, z: c.z }); talk(g, T, 'hunt');
+}
+function huntStep(g, dt) { // toutes les trois secondes, les traqueuses repartent vers l'évadé le plus proche
+  if ((g.huntT = (g.huntT || 0) + dt) < 3) return; g.huntT = 0; const prey = g.units.filter(u => u.t === 0 && u.hp > 0 && !u.inB && u.st !== 'captive' && !(u.inv > 0));
+  for (const u of g.units) if (u.hunt) { if (u.t === 0 || g.time > u.hunt || !prey.length) { u.hunt = 0; u.raid = false; continue; } if (u.tgt || u.st === 'listen' || u.air) continue; const q = prey.reduce((a, b) => dist(b, u) < dist(a, u) ? b : a); if (u.st !== 'move' || !u.o || dist(u.o, q) > 6) order(g, [u], 'move', { x: q.x, z: q.z }); }
 }
 /* L'île condamnée se ronge par les bords ; dès qu'une partie de la tribu a pris pied ailleurs, son rond de sorcières y repousse */
 function fleeStep(g, dt) {
