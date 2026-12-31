@@ -58,7 +58,7 @@ node tests/coherence.js     # textes, objectifs et cartes d'accord
 node tests/langue.js        # chaque texte a sa traduction anglaise
 node tests/foule.js         # foules, ruelles entre huttes, sorties de bâtiments
 node tests/ordres.js        # repli, déplacement, arrêt
-node tests/assaut.js        # l'ordre d'attaquer un bâtiment tient : riposte, puis reprise de l'assaut
+node tests/assaut.js        # l'ordre tient : riposte puis reprise de l'assaut, reprise après un sermon, fuyards lâchés
 node tests/charge.js        # recharge ouverte ou coupée, partage du mana
 node tests/duels.js         # triangle des unités et armées variées
 node tests/melee.js         # prêcheurs en pleine bataille, poursuites et retour en place
@@ -66,6 +66,7 @@ node tests/oisifs.js        # personne ne reste figé ou sans travail sur de vra
 node tests/vehicules.js     # barques et ballons, et débarquements des rivales
 node tests/economie.js      # durée des chantiers et croissance de la population
 node tests/scenarios.js     # ronde, escorte, vol, totems du monde, failles, planètes bonus
+node tests/pression.js      # traque au Labyrinthe, sondes des tribus en guerre
 node tests/incantation.js   # la chamane lance un sort sans perdre sa route
 node tests/file.js          # file d'attente devant un camp : calme et par ordre d'arrivée
 node tests/prieres.js       # prier au bon totem, par les mêmes ordres que la souris
