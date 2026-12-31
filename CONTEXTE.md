@@ -31,6 +31,7 @@ Jeu de stratégie 3D dans le navigateur, inspiré de *Populous: The Beginning*, 
 - Ordre des découvertes inspiré du jeu d'origine, ramené de 25 à 14 planètes : guerriers à la 1, prêcheurs à la 3, cracheurs à la 5 (monde 8 sur 25 à l'origine), espions à la 7, ballons à la 8.
 - Un cracheur ne blesse que sa cible, pas ses voisins.
 - Les villageois se défendent quand un ennemi est tout près.
+- Un ordre donné tient. À l'assaut d'un bâtiment, on riposte aux agresseurs puis on reprend (`aggressor`). Assis par un sermon, on reprend son ordre en se relevant (`hush`). En marche ou en ronde, on lâche un fuyard au bout de 16 cases (`LEASH`).
 - La chamane réapparaît après un délai assez long, et le mana est rare : les sorts doivent compter.
 - La chamane lance un sort sans perdre son déplacement. À portée elle ne s'arrête pas ; trop loin, elle s'approche, lance, puis reprend sa route. La téléportation annule l'ordre en cours.
 
