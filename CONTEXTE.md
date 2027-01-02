@@ -38,6 +38,8 @@ Jeu de stratégie 3D dans le navigateur, inspiré de *Populous: The Beginning*, 
 **Pression sur le joueur (proposé le 30 décembre, à confirmer en jouant)**
 - Le Labyrinthe : chaque enclos ouvert, sauf le dernier, lance une traque depuis la rivale la plus proche (`hunt`, `huntStep`), qui renonce après 70 secondes.
 - Les Dunes et Le Continent, où les rivales se font la guerre : si personne n'attaque le joueur, la plus forte envoie une petite troupe, dès 8 min en Paisible et 7 min en Normal (`PROBE`). Rien de plus en Féroce, ni sur La Grande Faille : essayé, elle s'enlisait.
+- L'Archipel, en Normal : les barques ennemies chargent dès 3 min 10 (`LANDING`), pour un premier débarquement de cinq unités vers 4 min au lieu de 5 min 30. Paisible et Féroce inchangés. Une barque en route qui frôle la rive ne débarque plus son équipage.
+- Le bilan de partie note les assauts ennemis (`hist.raids`) : trois combattants ou plus à moins de 13 cases d'un bâtiment du joueur.
 
 **Habitants et chantiers**
 - Choisir des habitants (« En hutte ») ne les fait pas sortir. Seul un ordre le fait. Ne jamais les rappeler automatiquement vers un chantier.

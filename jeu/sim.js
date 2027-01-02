@@ -1219,9 +1219,9 @@ function vehicleStep(g, v, dt) {
       if (!fly || v.y > 3) { v.away = 0; v.x = wrap(v.x + vx * spd); v.z = wrap(v.z + vz * spd); }
       const a = Math.atan2(vx, vz); v.rot += Math.atan2(Math.sin(a - v.rot), Math.cos(a - v.rot)) * Math.min(1, dt * 4); }
   } else if (fly) v.goal = null;
-  if (!fly && !g.sail[cell(v)]) { // le sol est monté sous la coque : on débarque, puis la barque glisse vers l'eau ou se brise
+  if (!fly && !g.sail[cell(v)]) { // le sol est monté sous la coque : on débarque, puis la barque glisse vers l'eau ou se brise ; en route, frôler la rive ne débarque personne
     let best = null, bd = 1e9; disc(v.x, v.z, 9, (i, d) => { if (g.sail[i] && d < bd) { bd = d; best = i; } });
-    if (g.H[cell(v)] > 0.05 && v.inside.length) { v.dest = null; unload(g, v); } if (best == null) v.hp -= VEH.boat.hp / 6 * dt; else if (!v.goal || bd > 1.6) { const dx = wd(v.x, best & MK), dz = wd(v.z, best >> SH), l = Math.hypot(dx, dz) || 1; v.x = wrap(v.x + dx / l * Math.min(l, spd * 0.6)); v.z = wrap(v.z + dz / l * Math.min(l, spd * 0.6)); } }
+    if (g.H[cell(v)] > 0.05 && v.inside.length && (!v.goal || bd > 1.6)) { v.dest = null; unload(g, v); } if (best == null) v.hp -= VEH.boat.hp / 6 * dt; else if (!v.goal || bd > 1.6) { const dx = wd(v.x, best & MK), dz = wd(v.z, best >> SH), l = Math.hypot(dx, dz) || 1; v.x = wrap(v.x + dx / l * Math.min(l, spd * 0.6)); v.z = wrap(v.z + dz / l * Math.min(l, spd * 0.6)); } }
   const T = g.tribes[v.t]; if (!v.inside.length && !v.goal && (T.out || T.ai && dist(v, T.base) > 45 && !(v.from && v.from.hp > 0 && dist(v, v.from) < 14))) { v.away = (v.away || 0) + dt; if (v.away > 30) v.hp -= v.max / 12 * dt; } // abandonné au loin par une rivale : il s'affaisse, et l'atelier peut en refaire un
   if (fly) { const over = g.H[cell(v)] < 0.05; if (over && !up) up = 1; v.y += clamp((up ? 5 : 0) - v.y, -2.5 * dt, 2.5 * dt); if (v.land && v.y < 0.2) { v.land = false; unload(g, v); } }
 }
@@ -1304,6 +1304,7 @@ function lastStand(g, T, mine) { // une rivale condamnée jette tout dans un der
   return true;
 }
 const PROBE = { maps: [5, 11], first: [480, 420], every: [300, 240], size: [5, 9], min: 6 }; // en secondes et en unités, en Facile et en Normal ; en Féroce, comme sur La Grande Faille, les assauts suffisent
+const LANDING = { map: 4, level: 1, at: 190 }; // L'Archipel, en Normal : les barques chargent dès 3 min 10, pour un premier débarquement vers 4 min au lieu de 5 min 30
 function brain(g, T, dt) {
   const B = T.brain; B.t -= dt; if (B.t > 0 || T.out) return; B.t = 1;
   if (T.id && !g.demo && lastStand(g, T, g.units.filter(u => u.t === T.id && u.hp > 0 && !u.ghost))) return;
@@ -1358,7 +1359,7 @@ function brain(g, T, dt) {
   for (const b of bl) if (BUILD[b.type].makes && b.done >= 1 && !b.inside.length && vehiclesOf(g, b) < 2 && braves.length > 12) order(g, spare.slice(0, 2), 'enter', { b });
   if (B.seaGo && g.time > B.seaGo) { B.seaGo = 0; B.landN = (B.landN || 0) + 1; }
   const fleetN = g.vehicles.filter(v => v.t === T.id && v.type === 'boat' && mine.some(u => u.st === 'board' && u.o.v === v)).length;
-  if ((g.time > B.attackAt * 0.8 || B.wave) && !g.calm) for (const v of g.vehicles) if (v.t === T.id && !v.goal && v.y < 0.3) {
+  if ((g.time > B.attackAt * 0.8 || B.wave || g.map === LANDING.map && lv === LANDING.level && !g.multi && g.time > LANDING.at) && !g.calm) for (const v of g.vehicles) if (v.t === T.id && !v.goal && v.y < 0.3) {
     const boat = v.type === 'boat', coming = mine.filter(u => u.st === 'board' && u.o.v === v).length, near1 = dist(v, home) < 26 || v.from && v.from.hp > 0 && dist(v, v.from) < 14;
     if (v.inside.length >= 2 && !coming && near1) { if (g.time < (B.seaT || 0) && g.time > (B.seaGo || 0) || boat && fleetN) continue; // les barques partent ensemble, une fois toutes chargées
       const rich = b => force(g, b, 10, u => u.t === b.t), alt = boat ? g.tribes.filter(q => q !== T && !q.out && enemy(q.id, T.id)) : [E], to = alt[(B.landN || 0) % alt.length], q = g.buildings.filter(b => b.t === to.id && b.type === 'hut' && b.done >= 1).sort((a, b) => rich(a) - rich(b)); let ok = false;
@@ -1606,6 +1607,7 @@ function fleeStep(g, dt) {
 const SIEGE = 720, drowns = (g, p) => g.tide && heightAt(g, p.x, p.z) < g.tide.max - g.tide.now + 0.25; // cet endroit sera-t-il sous l'eau à la fin ?
 /* Bilan de partie : une mesure toutes les cinq secondes, et les moments qui ont compté */
 const TELL = new Set(['freed', 'learn', 'outpost', 'totem', 'rite', 'shamandead', 'out', 'last', 'surrender', 'spring']);
+const FIGHT = new Set(['warrior', 'fire', 'preacher']);
 function chronicle(g, dt, from) {
   const H = g.hist || (g.hist = { every: 5, next: 0, pop: g.tribes.map(() => []), army: g.tribes.map(() => []), mana: g.tribes.map(() => []), marks: [], full: 0, waste: 0, idle: 0, inHut: 0, faith: 0 }), t = g.tribes[g.me || 0];
   for (let i = from; i < g.fx.length; i++) { const e = g.fx[i]; if (TELL.has(e.t) && H.marks.length < 400) H.marks.push({ at: Math.round(g.time), t: e.t, tribe: e.tribe, by: e.by, old: e.old, to: e.to, gift: e.gift || (e.gifts ? e.gifts.map(q => q.id).join('+') : undefined) }); }
@@ -1613,6 +1615,8 @@ function chronicle(g, dt, from) {
   if (!t.out && t.load) { const L = H.load || (H.load = {}); H.loadT = (H.loadT || 0) + dt; for (const k of t.load) L[k] = (L[k] || 0) + dt; }
   if (g.time < H.next) return; H.next = g.time + H.every; const pop = g.tribes.map(() => 0), army = g.tribes.map(() => 0);
   for (const u of g.units) if (u.t < WILD && u.hp > 0 && !u.ghost && u.k !== 'shaman') { pop[u.t]++; if (u.k !== 'brave') army[u.t]++; else if (u.t === (g.me || 0)) { H.faith++; if (u.st === 'in') H.inHut++; else if (u.st === 'idle') H.idle++; } }
+  const home = g.buildings.filter(b => b.t === (g.me || 0) && !b.razed), n = t.out || !home.length ? 0 : g.units.reduce((k, u) => k + (u.hp > 0 && !u.ghost && u.st !== 'captive' && u.t < WILD && FIGHT.has(u.k) && enemy(u.t, t.id) && home.some(b => dist(b, u) < 13) ? 1 : 0), 0), R = H.raids || (H.raids = []), last = R[R.length - 1]; // un assaut : trois combattants ennemis ou plus près d'un bâtiment ; moins de 20 s d'accalmie, c'est le même
+  if (n >= 3) { if (last && g.time - last.end <= 20) { last.end = Math.round(g.time); last.n = Math.max(last.n, n); } else if (R.length < 60) R.push({ at: Math.round(g.time), end: Math.round(g.time), n }); }
   g.tribes.forEach((q, i) => { H.pop[i].push(pop[i]); H.army[i].push(army[i]); H.mana[i].push(q.out ? 0 : Math.round(q.income)); });
 }
 
