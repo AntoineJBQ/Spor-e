@@ -51,7 +51,7 @@ Jeu de stratégie 3D dans le navigateur, inspiré de *Populous: The Beginning*, 
 - Les savoirs gardés par une rivale doivent être accessibles à pied sans traverser sa base.
 
 **Interface**
-- Panneau de gauche : largeur modérée, toute la hauteur utilisée, sorts toujours visibles en bas. Le joueur choisit lui-même quels sorts se chargent.
+- Panneau de gauche : largeur modérée, toute la hauteur utilisée. Deux pages, à toutes les tailles d'écran (2 janvier) : bâtiments et sorts ensemble, population dans l'autre onglet. La page ne change que par un clic ou la touche N, jamais selon la sélection. Le joueur choisit lui-même quels sorts se chargent.
 - Les clics dans Population s'ajoutent à la sélection et ne changent pas d'onglet.
 - Chaque type de statue a sa silhouette, sa couleur et une étiquette ; le plus important doit sauter aux yeux.
 - Pas de fenêtres de tutoriel ni de tracés au sol, hors du petit panneau du premier niveau.

@@ -24,7 +24,7 @@ with jeu() as pg:
     O("Sim.order(g,[S],'pray',{t:g.totems.find(t=>t.statue&&t.left&&t.gifts.some(x=>x.id=='war'))})"); print('statue',sim("g.tribes[0].builds.includes('war')")); fr(2); print(st())
     O("let ok=0;for(let i=0;i<900&&!ok;i++){const a=i*2.4,r=5+Math.sqrt(i)*.5,x=B.x+Math.cos(a)*r,z=B.z+Math.sin(a)*r;if(Sim.canPlace(g,'war',x,z,0)){Sim.place(g,0,'war',x,z,g.units.filter(u=>u.t==0&&u.k=='brave').slice(0,5),0);ok=1}}"); print('camp',sim("g.buildings.some(b=>b.t==0&&b.type=='war'&&b.done>=1)")); fr(2); print(st())
     O("const b=g.buildings.find(b=>b.t==0&&b.type=='war');Sim.order(g,g.units.filter(u=>u.t==0&&u.k=='brave').slice(0,6),'train',{b})"); print('guerriers',sim("g.units.filter(u=>u.t==0&&u.k=='warrior').length>=5")); fr(2); print(st())
-    pg.click('#folk [data-k=warrior]'); pg.keyboard.press('Shift+Z'); fr(2); print(st())
+    fr(2); print('onglet Population signalé', pg.locator('#tabs .tut').count() == 1); pg.click('[data-tab=folk]'); pg.click('#folk [data-k=warrior]'); pg.keyboard.press('Shift+Z'); fr(2); print(st())
     O("Sim.order(g,[S],'pray',{t:g.totems.find(t=>t.statue&&t.left)})"); print('statue 2',sim("g.tribes[0].builds.includes('tower')")); fr(2); print(st()); fr(2); m=ev("Tuto.tick(0)"); print('repere tour',m); ev("m=>{View.focus(m.x,m.z);for(let i=0;i<14;i++)SPOREE.frame(.05)}",m); shot()
     ev("m=>{const g=SPOREE.g;console.log('tour posee',!!Sim.place(g,0,'tower',m.x,m.z,g.units.filter(u=>u.t==0&&u.k=='brave').slice(0,5),0))}",m); print('tour',sim("g.buildings.some(b=>b.t==0&&b.type=='tower'&&b.done>=1)")); fr(2); print(st())
     O("Sim.order(g,[S],'man',{b:g.buildings.find(b=>b.t==0&&b.type=='tower')})"); print(sim("g.tuto>99",25)); fr(2); print(st())

@@ -957,6 +957,7 @@
     "Groupe 3": "Group 3",
     "Groupe 4": "Group 4",
     "Bâtir": "Build",
+    "Bâtir et sorts": "Build & spells",
     "Tourner le bâtiment": "Rotate building",
     "Partie": "Game",
     "Espace": "Space",

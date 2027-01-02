@@ -123,7 +123,7 @@ function launch(isDemo) {
 }
 function begin(isDemo) {
   $('pause').hidden = $('spd').hidden = !!g.multi; $('net').hidden = true; if (g.multi) speed = 1; past.clear(); here.clear();
-  $('voice').hidden = $('find').hidden = true; fresh.clear(); voiceT = voiceN = 0; sel.clear(); selB = selV = null; mode = null; over = false; ping = null; msgT = 0; saveT = 20; tabSig = ''; groups = g.groups || (g.groups = [[], [], [], []]); $('msg').textContent = ''; paused = false; $('pause').textContent = tr('Pause'); V.clear(); view.me = isDemo ? null : ME; shift();
+  $('voice').hidden = $('find').hidden = true; fresh.clear(); voiceT = voiceN = 0; sel.clear(); selB = selV = null; mode = null; over = false; ping = null; msgT = 0; saveT = 20; groups = g.groups || (g.groups = [[], [], [], []]); $('msg').textContent = ''; paused = false; $('pause').textContent = tr('Pause'); V.clear(); view.me = isDemo ? null : ME; shift();
   const b = g.tribes[ME].base; cam.x = b.x; cam.z = b.z + (isDemo ? 8 : 3); cam.yaw = 0; cam.want = 0; cam.dist = isDemo ? 66 : 34; cam.tx = null; $('hud').hidden = isDemo; window.SPOREE.g = g;
   if (!isDemo) { if (T().shaman) sel.add(T().shaman); makeBars(); setTab('build'); running = true; $('ui').hidden = true; $('hud').classList.remove('back'); $('alarm').hidden = true; bars(); } else running = false;
   Tuto.begin(g, { cam, sel, groups: () => groups, key: k => sMap[k] || '', foe: () => tribe(1), good: () => { snd('built'); } });
@@ -182,7 +182,7 @@ function orders(list, y, o, q, s = hold) { const a = { k: 'order', y, u: idsOf(l
 function takeOut(n) { // sélectionne des habitants, une personne par hutte mise à part ; ils ne sortent qu'au premier ordre reçu
   const more = pickK === 'hut' && sel.size > 0, inn = new Map(g.buildings.filter(b => b.t === ME && b.type === 'hut' && b.inside.length).map(b => [b, b.inside.filter(u => !(more && sel.has(u)))])), h = [...inn.keys()], l = [];
   while (h.length && l.length < n) { h.sort((a, b) => inn.get(b).length - inn.get(a).length || dist(a, cam) - dist(b, cam)); const q = inn.get(h[0]); if (q.length < 2) break; l.push(q.pop()); }
-  if (!l.length) { snd('no'); return say(h.length ? tr('Il ne reste qu’un habitant par hutte.') : tr('Les huttes sont vides.')); } if (more) l.push(...sel); pickList(l, tr('habitants sélectionnés. Ils restent dans leur hutte jusqu’à ton ordre ; reclique pour cinq de plus')); pickK = 'hut'; stayFolk = true;
+  if (!l.length) { snd('no'); return say(h.length ? tr('Il ne reste qu’un habitant par hutte.') : tr('Les huttes sont vides.')); } if (more) l.push(...sel); pickList(l, tr('habitants sélectionnés. Ils restent dans leur hutte jusqu’à ton ordre ; reclique pour cinq de plus')); pickK = 'hut';
 }
 function group(i, assign) {
   if (assign) { groups[i] = g.groups[i] = [...sel]; snd('order'); say(sel.size ? tr`Groupe ${kn(GKEY[i])} : ${sel.size} unités.` : tr`Groupe ${kn(GKEY[i])} vidé.`); return bars(); }
@@ -329,36 +329,32 @@ function discover(e) {
   f.hidden = false; findT = 16;
 }
 $('find').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('find').hidden = true; const k = b.dataset.find; b.dataset.b ? setMode({ build: k }) : pickSpell(k); };
-function setMode(m) { mode = m; if (m) { fresh.delete(m.build || m.spell); document.querySelectorAll('.fresh').forEach(q => { if ((q.dataset.b || q.dataset.s) === (m.build || m.spell)) q.classList.remove('fresh'); }); $('find').hidden = true; } if (m) { selB = selV = null; if (m.build) rot = 0; } $('c').classList.toggle('aim', !!m); if (m && tab !== (m.build ? 'build' : 'spells') && !(m.spell && tab === 'folk')) setTab(m.build ? 'build' : 'spells'); else bars(); if (m) say(m.spell ? tr`${SPELL[m.spell].nom} : ${TIP[m.spell]}. Clique une cible.` : tr`${BUILD[m.build].nom} (${BUILD[m.build].wood} bûches) : ${BTIP[m.build]}. ${kn('KeyR')} pour tourner, clique pour poser.`, 9); else msgT = 0; }
+function setMode(m) { mode = m; if (m) { fresh.delete(m.build || m.spell); document.querySelectorAll('.fresh').forEach(q => { if ((q.dataset.b || q.dataset.s) === (m.build || m.spell)) q.classList.remove('fresh'); }); $('find').hidden = true; } if (m) { selB = selV = null; if (m.build) rot = 0; } $('c').classList.toggle('aim', !!m); bars(); if (m) say(m.spell ? tr`${SPELL[m.spell].nom} : ${TIP[m.spell]}. Clique une cible.` : tr`${BUILD[m.build].nom} (${BUILD[m.build].wood} bûches) : ${BTIP[m.build]}. ${kn('KeyR')} pour tourner, clique pour poser.`, 9); else msgT = 0; }
 function charge(k, solo) { // ouvre ou coupe la recharge d'un sort ; solo : ne garder que lui
   const t = T(), s = t.spells[k]; if (!t.allow.has(k)) return; const on = solo || !s.on; if (solo) act({ k: 'charge', l: [...t.allow].filter(q => q !== k), v: 0 }); act({ k: 'charge', l: [k], v: on ? 1 : 0 });
   const n = [...t.allow].filter(q => (q === k ? on : !solo && t.spells[q].on) && t.spells[q].n < SPELL[q].max).length; snd('sel'); say(solo ? tr`Seul ${SPELL[k].nom} se charge.` : on ? tr`${SPELL[k].nom} se charge.` : n ? tr`${SPELL[k].nom} ne se charge plus, les autres vont plus vite.` : tr('Plus aucun sort ne se charge : ton mana est perdu.'), 4); bars();
 }
 function chargeAll(v) { act({ k: 'charge', l: [...T().allow], v: v ? 1 : 0 }); snd('sel'); bars(); }
-/* Onglets du panneau : ils suivent la sélection, un clic garde l'onglet jusqu'à la sélection suivante. */
-const TABS = ['build', 'folk']; let tab = 'build', tabSig = '';
-/* Les sorts restent en bas du panneau. Au-dessus, bâtiments et population : ensemble si la hauteur le permet, sinon en deux onglets. */
-let both = false;
+/* Panneau de gauche, deux pages : bâtiments et sorts ensemble, population à part. Seul le joueur change de page (clic ou touche). */
+const TABS = ['build', 'folk']; let tab = 'build';
+function page(v) { for (const k of TABS) $(k).hidden = k !== v; $('sh').hidden = $('spells').hidden = v !== 'build'; }
 const columns = n => n < 3 ? 2 : n === 4 ? 2 : n === 7 || n === 8 || n > 9 ? 4 : 3; // le moins de cases vides possible
 let stackKey = '';
 function squeeze() { // rien ne doit être caché : on resserre par étapes, seulement ce qu'il faut
-  const h = $('body'), S = $('spells'), c = $('left').classList, folk = () => $('folk').offsetHeight > h.clientHeight, any = () => folk() || $('build').offsetHeight > h.clientHeight || S.scrollHeight > S.clientHeight + 1;
-  if (folk()) c.add('thin'); if (folk()) c.add('pair'); if (any()) c.add('low'); if (any()) c.add('tiny'); if (any()) c.add('mini');
+  const h = $('body'), S = $('spells'), over = () => $('build').offsetHeight > h.clientHeight || S.scrollHeight > S.clientHeight + 1;
+  for (const c of ['low', 'tiny', 'mini']) if (over()) $('left').classList.add(c);
 }
 function stack() { // tout ce qui reste de hauteur agrandit les boutons : la barre est toujours pleine
-  const L = $('left'), B = $('body'), S = $('spells'), nb = $('build').childElementCount, ns = S.querySelectorAll('[data-s]').length, rows = [...$('folk').children].filter(e => !e.hidden).length;
+  const L = $('left'), B = $('body'), S = $('spells'), F = $('folk'), nb = $('build').childElementCount, ns = S.querySelectorAll('[data-s]').length, rows = [...F.children].filter(e => !e.hidden).length;
   const key = [innerHeight, document.documentElement.style.getPropertyValue('--z'), nb, ns, rows, [...$('who').children].filter(e => !e.hidden).length].join(); if (key !== stackKey) { stackKey = key;
-    L.style.setProperty('--x', '0px'); $('build').style.removeProperty('--x'); $('folk').style.removeProperty('--x'); L.classList.remove('thin', 'pair', 'low', 'tiny', 'mini'); L.classList.toggle('many', ns > 12); $('build').style.gridTemplateColumns = `repeat(${columns(nb)},minmax(0,1fr))`; S.style.gridTemplateColumns = `repeat(${columns(ns)},minmax(0,1fr))`;
-    L.classList.add('both'); for (const k of TABS) $(k).hidden = false; both = B.scrollHeight <= B.clientHeight + 1; L.classList.toggle('both', both); if (!both) squeeze(); const used = both ? [...B.children].reduce((m, e) => Math.max(m, e.offsetTop + e.offsetHeight), 0) - B.offsetTop + 4 : Math.max($('build').offsetHeight, $('folk').offsetHeight);
-    L.style.setProperty('--x', Math.max(0, Math.min(56, (B.clientHeight - used) / (Math.ceil(nb / columns(nb)) + Math.ceil(ns / columns(ns)) + (both ? rows * 0.4 : 0)))).toFixed(1) + 'px');
-    if (!both) $('folk').style.setProperty('--x', '0px'); // sinon les lignes grandissent aussi et débordent
-    if (!both) $('build').style.setProperty('--x', Math.max(0, Math.min(84, parseFloat(L.style.getPropertyValue('--x')) + (B.clientHeight - $('build').offsetHeight - 2) / Math.ceil(nb / columns(nb)))).toFixed(1) + 'px'); }
-  for (const k of TABS) $(k).hidden = !both && k !== tab;
+    const rb = Math.ceil(nb / columns(nb)), rs = Math.ceil(ns / columns(ns)), x = (e, v, max) => e.style.setProperty('--x', Math.max(0, Math.min(max, v)).toFixed(1) + 'px');
+    x(L, 0, 0); $('build').style.removeProperty('--x'); x(F, 0, 0); L.classList.remove('low', 'tiny', 'mini'); L.classList.toggle('many', ns > 12); $('build').style.gridTemplateColumns = `repeat(${columns(nb)},minmax(0,1fr))`; S.style.gridTemplateColumns = `repeat(${columns(ns)},minmax(0,1fr))`;
+    page('build'); squeeze(); const free = (B.clientHeight - $('build').offsetHeight) / (rb + rs); x(L, free, 56);
+    x($('build'), parseFloat(L.style.getPropertyValue('--x')) + (B.clientHeight - $('build').offsetHeight - 2) / rb, 84);
+    page('folk'); x(F, (B.clientHeight - F.offsetHeight - 2) / rows / 0.4, 40); }
+  page(tab);
 }
-function setTab(v) { if (!TABS.includes(v)) return bars(); tab = v; for (const k of TABS) { $(k).hidden = !both && k !== v; $('tabs').querySelector(`[data-tab=${k}]`).setAttribute('aria-selected', k === v); } $('body').scrollTop = 0; hoverS = null; $('sinfo').hidden = true; bars(); }
-let stayFolk = false; // on compose une sélection dans l'onglet Population : il reste ouvert pour les clics suivants
-$('folk').addEventListener('pointerdown', () => { stayFolk = true; }, true); $('c').addEventListener('pointerdown', () => { stayFolk = false; }, true); $('tabs').addEventListener('pointerdown', () => { stayFolk = false; }, true);
-function followTab() { let v = ''; for (const u of sel) { if (u.k === 'shaman') { break; } v = FIGHT.includes(u.k) || u.k === 'spy' ? 'folk' : v || 'build'; } if (v === tabSig) return; tabSig = v; if (stayFolk) return; if (v && v !== tab && !mode) setTab(v); }
+function setTab(v) { tab = v; for (const k of TABS) $('tabs').querySelector(`[data-tab=${k}]`).setAttribute('aria-selected', k === v); $('body').scrollTop = 0; hoverS = null; $('sinfo').hidden = true; bars(); }
 $('hud').addEventListener('contextmenu', e => e.preventDefault()); // le clic droit commande : pas de menu du navigateur par-dessus le jeu
 $('left').addEventListener('click', e => { const b = e.detail && e.target.closest('button'); if (b) b.blur(); }); // sinon Entrée rejoue le dernier bouton cliqué
 $('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { b.blur(); setTab(b.dataset.tab); } });
@@ -506,7 +502,7 @@ addEventListener('keydown', e => {
   if (!running) { if (e.code === 'Escape' && !$('ui').hidden && screen !== 'home' && screen !== 'end') { screen === 'pause' || screen === 'plan' ? $('scr').querySelector('[data-go=resume]').click() : $('scr').querySelector('[data-go=back]').click(); } return; }
   if (code === 'Tab') { e.preventDefault(); return openPlan(); } if (code !== e.code || /^(Tab|Space)$/.test(e.code)) e.preventDefault(); keys[code] = 1; const d = /^Digit(\d)$/.exec(e.code); if (/^(Arrow|Space|Digit)/.test(e.code)) e.preventDefault(); if (e.repeat) return;
   const gk = GKEY.indexOf(code), bk = ALLB.find(k => 'Key' + BKEY[k] === code);
-  if (gk >= 0) return group(gk, e.shiftKey); if (bk) { if (T().builds.includes(bk)) setMode(mode && mode.build === bk ? null : { build: bk }); else if (teacher(bk, 1)) goLearn(bk, 1); return; } if (code === 'KeyF') return selectIdle(e.shiftKey ? 'army' : 'brave'); if (code === 'KeyB') return takeOut(5); if (code === 'KeyO') return stopSel(); if (code === 'KeyM') return patrol(); if (code === 'Period') return escort(); if (code === 'KeyN') return setTab(TABS[(TABS.indexOf(tab) + 1) % TABS.length]);
+  if (gk >= 0) return group(gk, e.shiftKey); if (bk) { if (T().builds.includes(bk)) setMode(mode && mode.build === bk ? null : { build: bk }); else if (teacher(bk, 1)) goLearn(bk, 1); return; } if (code === 'KeyF') return selectIdle(e.shiftKey ? 'army' : 'brave'); if (code === 'KeyB') return takeOut(5); if (code === 'KeyO') return stopSel(); if (code === 'KeyM') return patrol(); if (code === 'Period') return escort(); if (code === 'KeyN') return setTab(tab === 'build' ? 'folk' : 'build');
   if (d) { if (hoverS) return bindKey(hoverS, d[1]); const k = Object.keys(sMap).find(k => sMap[k] === d[1]); if (k && mode && mode.spell === k && mouse.in) click(mouse.x, mouse.y, e.shiftKey); else pickSpell(k); } else if (e.code === 'Escape') { if (mode) setMode(null); else if (sel.size || selB || selV) { sel.clear(); selB = selV = null; } else menu(); } else if (code === 'Space') selectKind('shaman');
   else if (code === 'KeyP') pause(); else if (code === 'KeyR') rot = (rot + Math.PI / 4) % (Math.PI * 2); else if (code === 'KeyH') V.focus(T().base.x, T().base.z);
 });
@@ -554,7 +550,7 @@ const short = s => s < 100 ? Math.ceil(s) : s < 600 ? Math.ceil(s / 60) + '′' 
 const secs = s => s >= 600 ? 'long' : s >= 100 ? Math.ceil(s / 60) + ' min' : Math.ceil(s) + ' s';
 const txt = (e, v) => { v = '' + v; if (e.textContent !== v) e.textContent = v; };
 function bars() {
-  if (demo) return; const t = T(); goal(); followTab(); if (slots().join() !== barKey) spellBar(); loadBar(); stack();
+  if (demo) return; const t = T(); goal(); if (slots().join() !== barKey) spellBar(); loadBar(); stack();
   $('spells').querySelectorAll('[data-s]').forEach(b => { const k = b.dataset.s, s = t.spells[k], m = SPELL[k].max, ok = t.allow.has(k), locked = !ok && !s.n, c = b.classList;
     c.toggle('ready', s.n > 0); c.toggle('locked', locked); const at = ok && t.load.includes(k); c.toggle('load', at); c.toggle('off', ok && !s.on); c.toggle('on', !!mode && mode.spell === k); b.querySelector('.f').style.transform = `scaleY(${locked || s.n >= m ? 0 : s.m / SPELL[k].cost})`;
     txt(b.querySelector('.t'), ok && !s.on ? '❚❚' : locked || !ok || s.n || !at ? '' : s.r ? short((SPELL[k].cost - s.m) / s.r) : '…'); const d = locked ? LOCK : ok ? Array.from({ length: m }, (_, i) => `<i${i < s.n ? ' class="x"' : ''}></i>`).join('') : `<i class="x"></i>`.repeat(Math.min(5, s.n)); if (b.dataset.d !== d) { b.dataset.d = d; b.querySelector('u').innerHTML = d; } });
