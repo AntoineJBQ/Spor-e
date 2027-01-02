@@ -15,17 +15,21 @@ with serveur() as url, sync_playwright() as p:
     b = p.chromium.launch(args=ARGS); pg = ouvrir(b.new_page(viewport={'width': 1366, 'height': 650}, locale=(sys.argv[1:] or ['fr-FR'])[0]), url); pg.set_default_timeout(8000)
     image = lambda: pg.evaluate("for(let i=0;i<4;i++)SPOREE.frame(.09)")  # le panneau se met à jour toutes les 0,15 s
     onglet = lambda: pg.evaluate("document.querySelector('#tabs [aria-selected=true]').dataset.tab"); vise = lambda: pg.evaluate("document.getElementById('c').classList.contains('aim')")
+    vus = lambda: [i for i in ('build', 'spells', 'folk') if pg.locator('#' + i).is_visible()]
     for planete, plein in ((6, 0), (13, 1)):
-        pg.evaluate(PARTIE, [planete, plein])
+        pg.evaluate(PARTIE, [planete, plein]); pg.click('[data-tab=build]')
         for w, h in ((1920, 1080), (1440, 780), (1366, 650), (1280, 600)):
             pg.set_viewport_size({'width': w, 'height': h}); image()
             for t in ('build', 'folk'):
-                if pg.locator(f'[data-tab={t}]').is_visible(): pg.click(f'[data-tab={t}]'); image()
+                pg.click(f'[data-tab={t}]'); image(); l = vus(); ok(f'  page {t}', l == (['build', 'spells'] if t == 'build' else ['folk']), l)
                 v = pg.evaluate(CACHE); ok(f'planète {planete + 1}, {w} x {h}, {t} : rien de caché', v == [0, 0], v)
     pg.click('[data-tab=build]'); l = []
     for _ in range(4): pg.keyboard.press('n'); image(); l.append(onglet())
     ok('la touche N alterne les deux onglets', l == ['folk', 'build'] * 2, l)
     pg.click("[data-tab=build]"); image()
+    pg.click('#who [data-k=warrior]'); image(); ok('choisir des guerriers ne change pas de page', onglet() == 'build')
+    pg.click('[data-tab=folk]'); pg.keyboard.press('1'); image(); ok('un sort se lance au clavier depuis Population', vise() and onglet() == 'folk'); pg.keyboard.press('Escape')
+    pg.keyboard.press('t'); image(); ok('un bâtiment aussi', vise() and onglet() == 'folk'); pg.keyboard.press('Escape'); pg.click('[data-tab=build]'); image()
     pg.evaluate("addEventListener('contextmenu',e=>{window.menu=!e.defaultPrevented})")
     for q in ('#map', '[data-tab=build]', '#build [data-b=hut]', '#share b', '#sp'):
         pg.click(q, button='right'); ok(f'clic droit sur {q} : pas de menu du navigateur', not pg.evaluate('menu'))
