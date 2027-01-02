@@ -102,6 +102,7 @@ L'auteur compte à partir de 1 : sa « planète 3 » est l'indice 2.
 pip install playwright
 python3 outils/ecran/photo.py 5 300 1   # planète, secondes simulées, tribu à cadrer : écrit photo.png
 python3 outils/ecran/souris.py court    # chaque commande à la souris (sans « court » : prières des 16 planètes en plus)
+python3 outils/ecran/panneau.py         # panneau de gauche : rien de caché, touches, clic droit
 python3 outils/ecran/tuto.py            # le tutoriel de bout en bout, finit par [True, -1]
 python3 outils/ecran/duo.py room        # deux navigateurs dans la même partie
 ```
@@ -118,7 +119,7 @@ python3 outils/ecran/duo.py room        # deux navigateurs dans la même partie
 - **Stratégie des dix huttes :** encore la plus rentable.
 - **Jeu à plusieurs :** vérifié entre navigateurs d'une même machine, jamais entre deux vrais joueurs à distance.
 - **Page itch.io :** les textes préparés dans Claude Docs disent encore « singleplayer » ; à corriger après un essai à deux.
-- **Petits écrans :** sous 700 pixels de haut, avec 17 sorts, le panneau défile encore.
+- **Petits écrans :** le panneau se resserre par étapes quand la hauteur manque (`squeeze`, dans `ui.js`) et ne défile plus, jusqu'à 600 pixels de haut avec 17 sorts et tous les types d'unités. En dessous, il défile encore.
 
 ## Règles de publication
 
