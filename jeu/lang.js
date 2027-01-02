@@ -60,6 +60,8 @@
     "Temps en charge : {0}.": "Time spent charging: {0}.",
     "En moyenne, {0} sorts en charge à la fois, sur {1} connus.": "On average, {0} spells charging at once, out of {1} known.",
     "Jamais lancés : {0}.": "Never cast: {0}.",
+    "Assauts ennemis près de tes bâtiments : {0}, avec le plus grand nombre de combattants vus ensemble : {1}.": "Enemy assaults near your buildings: {0}, with the most fighters seen at once: {1}.",
+    "Aucun assaut ennemi près de tes bâtiments.": "No enemy assault near your buildings.",
     "Moyen": "Medium",
     "Seul {0} se charge.": "Only {0} is charging.",
     "{0} ne se charge plus, les autres vont plus vite.": "{0} stopped charging, the others go faster.",
